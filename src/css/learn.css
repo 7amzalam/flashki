@@ -1,0 +1,55 @@
+/* Learning controls inherit the five paper palettes. */
+.lr-strip,.lr-tools,.lr-legend,.lr-dialog header{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lr-strip{padding:13px 16px;margin:12px 0;background:var(--sheet);border:1px solid var(--border);border-radius:16px}
+.lr-strip:empty,.lr-tools:empty,.lr-legend[hidden]{display:none}
+.lr-strip>strong,.lr-dialog header strong,#lrVault label{margin-inline-end:auto}
+:is(.lr-dialog,.lr-tools,.lr-strip) :is(button,input:not([type=checkbox]),textarea,select),#lrPhraseMeaning{
+ font:inherit;font-size:14px;min-height:39px;border:1px solid var(--border);border-radius:11px;padding:7px 13px;background:var(--surface-2);color:var(--ink);max-width:100%;overflow-wrap:anywhere}
+:is(.lr-dialog,.lr-tools,.lr-strip) button{font-weight:600;cursor:pointer}
+:is(.lr-dialog,.lr-tools,.lr-strip) :is(button:hover,button[aria-pressed=true],.lr-main){background:var(--tone);color:var(--sheet);border-color:transparent}
+:is(.lr-dialog,.lr-tools,.lr-strip) button:disabled{opacity:.55;cursor:default}
+:is(.lr-dialog,.lr-tools,.lr-strip) :focus-visible{outline:2px solid var(--tone);outline-offset:2px}
+:is(.lr-dialog,.lr-tools,.lr-strip) small{color:var(--text-3);font-size:13px}
+.lr-dialog{width:min(560px,94vw);max-height:88dvh;overflow-y:auto;overscroll-behavior:contain;margin:auto;padding:0;border-radius:20px;box-shadow:0 12px 66px #12162126;background:var(--sheet);color:var(--ink);border:1px solid var(--border);font:inherit}
+.lr-dialog::backdrop{background:#1216217a;backdrop-filter:blur(4px)}
+.lr-dialog.lr-full::backdrop{background:var(--paper)}
+.lr-dialog.lr-full{width:min(740px,94vw)}
+.lr-dialog header{position:sticky;top:0;z-index:1;justify-content:space-between;flex-wrap:nowrap;padding:14px 20px;border-bottom:1px solid var(--border);background:var(--sheet)}
+.lr-dialog header button{font-size:20px;line-height:1}
+.lr-dialog section{padding:20px;line-height:1.75;overflow-wrap:anywhere}
+.lr-dialog :is(input,textarea,audio,progress),#lrPhraseMeaning{width:100%;margin-block:12px;accent-color:var(--tone)}
+.lr-dialog section textarea,.lr-dialog section input{font-size:18px;padding:13px}
+.lr-dialog :is(article,h2,p){white-space:pre-line;margin-block:12px}
+.lr-dialog h2{font-size:clamp(20px,3vw,26px)}
+.lr-dialog progress{height:5px}
+.lr-list>div{padding-block:14px;border-bottom:1px solid var(--border)}
+.lr-list>div:last-child{border:0}
+.lr-list>button{display:block;width:100%;margin-block:7px}
+.lr-list small{display:block;margin-block:6px}
+.lr-list del,.lr-fail{color:color-mix(in srgb,#d83e53 65%,var(--ink))}
+.lr-good{color:color-mix(in srgb,#168b64 65%,var(--ink))}
+.lr-tools bdi,.lr-legend span{background:var(--surface-2);padding:3px 9px;border-radius:7px}
+#lrWeak,#lrRetell,#lrMap{margin-block:10px;justify-content:flex-start}
+#lrRetell{margin-block:18px 0}
+#lrMap button,#lrWeak button{font-size:13px;min-height:34px}
+.lr-legend{flex-basis:100%}
+.lr-legend span{font-size:14px}
+.lr-legend small,#lrVault small{flex:1 0 100%}
+[data-know="0"]{--lr-mark:var(--text-3)}
+[data-know="1"]{--lr-mark:#239862}
+[data-know="2"]{--lr-mark:#ce8c10}
+[data-know="3"]{--lr-mark:#e05164}
+#storiesViewText.lr-on .rx-token[data-know]:not([data-know="0"]),.lr-legend [data-know]{background:color-mix(in srgb,var(--lr-mark) 14%,transparent);box-shadow:inset 0 -2px var(--lr-mark)}
+#storiesViewText,#storiesViewText .rx-token{-webkit-user-select:text;user-select:text}
+#storyWordPopover{max-height:calc(100dvh - 34px);overflow:auto;overscroll-behavior:contain}
+.lr-totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:7px;flex-basis:100%;margin-block:5px}
+.lr-totals span{text-align:center;background:var(--surface-2);color:var(--text-2);padding:9px 5px;border-radius:10px;font-size:13px}
+.lr-totals b{font-size:21px;color:var(--tone);display:block}
+#lrReport small{margin-inline-end:auto}
+@media(max-width:570px){
+ .lr-strip{gap:7px;padding:11px}.lr-strip>strong{flex-basis:100%}
+ #lrCards button{flex:1 1 43%;padding:7px 4px;font-size:13px}
+ #lrToday .lr-tools{width:100%}#lrToday .lr-tools button{flex:1;padding:6px}
+ .lr-dialog section{padding:14px}.lr-dialog header{padding:10px 14px}
+ .lr-totals{grid-template-columns:repeat(3,1fr)}
+}

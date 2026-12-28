@@ -1,0 +1,4 @@
+ts-fsrs v5.4.2 — https://github.com/open-spaced-repetition/ts-fsrs
+MIT License (انظر ts-fsrs-LICENSE.txt) — صفر تبعيات، يعمل دون شبكة، UMD.
+ثُبِّت هذا الإصدار بعد مقارنة 6.0.1 (بحاجة إلى تبعية srs-kit ولم يمر شهران على إصداره).
+المصدر: npm registry — لم يُعد تعديل الملف المُصغَّر، ضُمّت لافتة تعليق فقط.

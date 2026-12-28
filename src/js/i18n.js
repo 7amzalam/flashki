@@ -19,7 +19,7 @@
 
   function loadJson(code) {
     /* ?v= لكسر كاش المتصفح عند نشر نسخة جديدة من القواميس */
-    return fetch('i18n/' + code + '.json?v=32').then(function (r) {
+    return fetch('i18n/' + code + '.json?v=77') /* المهمة 13: كسر الكاش بعد تحديث القواميس — (+29) v=47 — (+32) v=48: مفاتيح بطاقة الملف الأم (اختيار طريقة التعلم + قائمة الأقسام القابلة للطي) */.then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
     }).then(function (json) { dicts[code] = json || {}; })

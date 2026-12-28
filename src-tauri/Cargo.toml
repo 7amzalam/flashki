@@ -1,6 +1,6 @@
 [package]
 name = "flashki"
-version = "1.7.4"
+version = "1.19.0"
 description = "Flashki — Smart flashcards with spaced repetition (fully local + Gemini AI)"
 authors = ["Flashki"]
 edition = "2021"
@@ -24,6 +24,7 @@ tokio-tungstenite = { version = "0.23", features = ["rustls-tls-webpki-roots"] }
 tokio = { version = "1", features = ["time", "sync", "rt"] }
 futures-util = "0.3"
 base64 = "0.22"
+rusqlite = { version = "0.32", features = ["bundled"] }  # المهمة 01: معاملة التقييم الذري على اتصال واحد ثابت
 
 [profile.release]
 codegen-units = 1
@@ -31,3 +32,7 @@ lto = true
 opt-level = "s"
 panic = "abort"
 strip = true
+
+[dev-dependencies]
+# Test-only simulated transaction failures (commit_hook).
+rusqlite = { version = "0.32", features = ["hooks"] }

@@ -91,29 +91,73 @@
     if (!p) return;
     delete httpPending[id];
     clearTimeout(p.timer);
+    /* المهمة 11: -2 = ألغاه المستخدم عبر httpCancel (عندما يدعمه الجسر) —
+       يصنفه السياسة الموحدة cancelled بدل الخطأ الشبكي */
+    if (status === -2) { p.reject({ status: -2, body: body || 'cancelled', cancelled: true }); return; }
     if (typeof status === 'number' && status >= 200 && status < 400) p.resolve({ status: status, body: body });
     else p.reject({ status: status, body: body });
   };
-  App.androidHttp = {
-    post: function (url, jsonBody) {
-      if (typeof NA.httpPost !== 'function') return null;
-      return new Promise(function (resolve, reject) {
-        var id = 'h' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
-        httpPending[id] = {
-          resolve: resolve,
-          reject: reject,
-          timer: setTimeout(function () {
-            delete httpPending[id];
-            reject({ status: -1, body: 'timeout' });
-          }, 170000)
-        };
-        try { NA.httpPost(url, jsonBody, id); }
-        catch (e) {
-          clearTimeout(httpPending[id].timer);
+  /* المهمة 11: مهلة موحدة على الجسر الأصلي — post/get يقبلان timeoutMs اختيارياً،
+     وreq (رمز الطلب المنطقي) لتسجيل المعرف الأصلي فيه كي يلغيه cancelActive
+     عبر NA.httpCancel إن توفر في طبقة الأصل. الرد المتأخر بعد المهلة يُهمل. */
+  function bridgeRequest(kind, url, jsonBody, timeoutMs, req) {
+    if (kind === 'post' && typeof NA.httpPost !== 'function') return null;
+    if (kind === 'get' && typeof NA.httpGet !== 'function') return null;
+    var ms = Math.max(1000, Number(timeoutMs) || (kind === 'post' ? 170000 : 45000));
+    return new Promise(function (resolve, reject) {
+      var id = (kind === 'post' ? 'h' : 'g') + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
+      var entry = {
+        resolve: resolve,
+        reject: reject,
+        nativeId: id,
+        timer: setTimeout(function () {
           delete httpPending[id];
-          reject({ status: -1, body: String(e) });
+          reject({ status: -1, body: 'timeout' });
+        }, ms)
+      };
+      httpPending[id] = entry;
+      if (req && typeof req === 'object') {
+        if (!req.nativeIds) req.nativeIds = [];
+        req.nativeIds.push(id);
+        if (req.aborted) { /* أُلغي قبل بدء الإرسال — لا يرسل أصلاً */
+          clearTimeout(entry.timer);
+          delete httpPending[id];
+          reject({ status: -2, body: 'cancelled', cancelled: true });
+          return;
         }
-      });
+      }
+      try {
+        if (kind === 'post') NA.httpPost(url, jsonBody, id);
+        else NA.httpGet(url, id);
+      } catch (e) {
+        clearTimeout(entry.timer);
+        delete httpPending[id];
+        reject({ status: -1, body: String(e) });
+      }
+    });
+  }
+  App.androidHttp = {
+    post: function (url, jsonBody, timeoutMs, req) {
+      return bridgeRequest('post', url, jsonBody, timeoutMs, req);
+    },
+    /* GET أصلي لجلب قائمة النماذج (ListModels) — نفس البروتوكول،
+       مهلة أقصر لأن الطلب بيانات وصفية لا توليد. */
+    get: function (url, timeoutMs, req) {
+      return bridgeRequest('get', url, null, timeoutMs, req);
+    },
+    /* إلغاء صريح بمعرف الطلب — يعمل فوراً إن دعمت طبقة الأصل httpCancel،
+       وإلا يبقى الرد المتأخر مُهمَلاً من مستهلك الوعد (حرس settled) */
+    cancel: function (id) {
+      if (!id) return false;
+      var p = httpPending[id];
+      if (!p) return false;
+      clearTimeout(p.timer);
+      delete httpPending[id];
+      p.reject({ status: -2, body: 'cancelled', cancelled: true });
+      try {
+        if (typeof NA.httpCancel === 'function') NA.httpCancel(id);
+      } catch (e) { /* الأصل لم يدعم الإلغاء بعد — الرفض JS كافٍ للسياسة */ }
+      return true;
     }
   };
 

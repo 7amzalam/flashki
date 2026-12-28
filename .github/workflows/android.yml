@@ -42,40 +42,43 @@ jobs:
           chmod +x "$HOME/sdk/build-tools/35.0.0/aapt2" "$HOME/sdk/build-tools/35.0.0/zipalign"
 
       - name: Restore signing keystore
+        shell: bash
+        env:
+          STORE: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KSPASS: ${{ secrets.ANDROID_KS_PASS }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
-          set -e
+          umask 077
           mkdir -p android/keystore
-          echo "${{ secrets.ANDROID_KEYSTORE_B64 }}" | base64 -d > android/keystore/flashki-release.jks
-          {
-            echo "KSPASS='${{ secrets.ANDROID_KS_PASS }}'"
-            echo "KS_ALIAS='${{ secrets.ANDROID_KEY_ALIAS }}'"
-          } > android/keystore/KEYS.env
+          test -n "$STORE" && test -n "$KSPASS" && test -n "$KS_ALIAS" || exit 1
+          printf '%s' "$STORE" | base64 -d > android/keystore/flashki-release.jks
+          printf 'KSPASS=%q\nKS_ALIAS=%q\n' "$KSPASS" "$KS_ALIAS" > android/keystore/KEYS.env
 
       - name: Build signed APK
         run: |
           export BT_DIR="$HOME/sdk/build-tools/35.0.0"
           export AJAR="$HOME/sdk/platforms/android-34/android.jar"
-          ./android/build-apk.sh release
+          bash android/build-apk.sh release
 
       # الـ Release ينشئه سير عمل سطح المكتب — ننتظر ظهوره قبل الرفع (سباق التوقيت)
       - name: Wait for release to exist (tag push)
-        if: startsWith(github.ref, 'refs/tags/')
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           found=""
-          for i in $(seq 1 60); do
-            if gh release view "${{ github.ref_name }}" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then found=1; break; fi
-            echo "release not ready ($i/60) — waiting 30s"
+          for i in $(seq 1 180); do
+            if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then found=1; break; fi
+            echo "release not ready ($i/180) — waiting 30s"
             sleep 30
           done
           if [ -z "$found" ]; then echo "::error::release never appeared"; exit 1; fi
 
       - name: Upload APK to release (tag push)
-        if: startsWith(github.ref, 'refs/tags/')
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload "${{ github.ref_name }}" android/dist/*.apk --clobber --repo "$GITHUB_REPOSITORY"
+        run: gh release upload "$GITHUB_REF_NAME" android/dist/*.apk --clobber --repo "$GITHUB_REPOSITORY"
 
       - name: Upload APK as artifact (manual dispatch)
         if: github.event_name == 'workflow_dispatch'

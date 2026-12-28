@@ -8,3 +8,32 @@ android/build/
 android/dist/
 android/keystore/KEYS.env
 android/keystore/*.jks
+
+# Local credentials and test caches
+.env
+.env.*
+*.key
+*.jks
+*.keystore
+*.p12
+*.pem
+*.pyc
+__pycache__/
+*.p8
+*.pfx
+*.cer
+*.dmg
+*.app/
+*.app.tar.gz*
+*.keychain-db
+
+mac-output/
+
+# Generated locally
+src-tauri/rating_tx_tests/target/
+tests/results/
+__pycache__/
+*.db
+*.db-shm
+*.db-wal
+*.apkg

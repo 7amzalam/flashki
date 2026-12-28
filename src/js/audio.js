@@ -138,16 +138,37 @@
     return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   }
 
+  /* (+15) صوت واحد في كل لحظة: playSource يتتبع العنصر الحالي، وstop يوقفه —
+     تُستدعى عند القلب والانتقال بين البطاقات كي لا يتداخل صوت قديم مع جديد */
+  var _currentSrc = null;
+  let mediaRequest=0;
+  function stopSource() {
+    mediaRequest++;
+    if (!_currentSrc) return;
+    try {
+      _currentSrc.pause();
+      try { _currentSrc.currentTime = 0; } catch (e2) {}
+    } catch (e) {}
+    _currentSrc = null;
+  }
+
   function playSource(source) {
     if (!source) return;
     try {
+      stopSource(); /* التشغيل الجديد يوقف القديم */
+      if(App.deckMedia?.ref(source)){
+        const request=mediaRequest;
+        return App.deckMedia.load(source).then(url=>{if(request===mediaRequest)playSource(url);}).catch(e=>App.util.toast(e.message,'error'));
+      }
       if (typeof source === 'string') {
         var a = new Audio(source);
+        _currentSrc = a;
         a.play().catch(function (e) { console.warn('Audio play failed', e); });
       } else if (source instanceof Blob) {
         var url = URL.createObjectURL(source);
         var a2 = new Audio(url);
-        a2.onended = function () { URL.revokeObjectURL(url); };
+        a2.onended = function () { URL.revokeObjectURL(url); if (_currentSrc === a2) _currentSrc = null; };
+        _currentSrc = a2;
         a2.play().catch(function (e) { console.warn('Audio play failed', e); });
       }
     } catch (e) {
@@ -155,5 +176,5 @@
     }
   }
 
-  App.audio = { supported: supported, toggle: toggle, play: play, clear: clear, attach: attach, playSource: playSource };
+  App.audio = { supported: supported, toggle: toggle, play: play, clear: clear, attach: attach, playSource: playSource, stop: stopSource };
 })();

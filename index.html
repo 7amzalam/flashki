@@ -1,725 +1,2302 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="cream">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    
-    <!-- ========================================== -->
-    <!-- تحسينات محركات البحث (SEO) -->
-    <!-- ========================================== -->
-    <title>Flashki — تطبيق سطح المكتب لتعلم اللغات بالذكاء الاصطناعي</title>
-    <!-- Favicon -->
-    <link rel="icon" type="image/png" href="data:image/png;base64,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">
-    <meta name="description" content="تطبيق سطح مكتب مجاني ومفتوح المصدر يحوّل أي نص إلى بطاقات وقصص تفاعلية مدعومة بالذكاء الاصطناعي. يعمل محلياً 100%، بنطق بشري، ويدعم 8 لغات.">
-    <meta name="keywords" content="تعلم اللغات, تطبيق سطح مكتب, بطاقات تعليمية, تكرار متباعد, ذكاء اصطناعي, Edge TTS, تعلم العربية, تعلم الإنجليزية, Flashki">
-    <meta name="author" content="7amzalam">
-    <meta name="robots" content="index, follow">
-    <link rel="canonical" href="https://7amzalam.github.io/flashki/">
-
-    <!-- Open Graph (للمشاركة على فيسبوك، واتساب، لينكد إن) -->
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Flashki">
-    <meta property="og:url" content="https://7amzalam.github.io/flashki/">
-    <meta property="og:title" content="Flashki — تعلم اللغات باحترافية وبخصوصية تامة">
-    <meta property="og:description" content="حوّل أي نص إلى بطاقات وقصص تفاعلية بالذكاء الاصطناعي. يعمل محلياً 100%، بنطق بشري، ومجاني ومفتوح المصدر.">
-    <meta property="og:image" content="https://7amzalam.github.io/flashki/og-image.jpg">
-
-    <!-- Twitter Card (للمشاركة على تويتر) -->
-    <meta property="twitter:card" content="summary_large_image">
-    <meta property="twitter:url" content="https://7amzalam.github.io/flashki/">
-    <meta property="twitter:title" content="Flashki — تعلم اللغات باحترافية وبخصوصية تامة">
-    <meta property="twitter:description" content="حوّل أي نص إلى بطاقات وقصص تفاعلية بالذكاء الاصطناعي. يعمل محلياً 100%، بنطق بشري، ومجاني ومفتوح المصدر.">
-    <meta property="twitter:image" content="https://7amzalam.github.io/flashki/og-image.jpg">
-
-    <!-- البيانات المنظمة (JSON-LD) لتعريف محركات البحث بالتطبيق -->
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "SoftwareApplication",
-      "name": "Flashki",
-      "operatingSystem": "Windows, Linux",
-      "applicationCategory": "EducationalApplication",
-      "description": "تطبيق سطح مكتب مجاني ومفتوح المصدر لتعلم اللغات. يحوّل أي نص إلى بطاقات وقصص تفاعلية مدعومة بالذكاء الاصطناعي، ويعمل محلياً 100% بنطق بشري.",
-      "url": "https://7amzalam.github.io/flashki/",
-      "downloadUrl": "https://github.com/7amzalam/flashki/releases",
-      "softwareVersion": "1.1.0",
-      "offers": {
-        "@type": "Offer",
-        "price": "0",
-        "priceCurrency": "USD"
-      },
-      "author": {
-        "@type": "Person",
-        "name": "7amzalam",
-        "url": "https://github.com/7amzalam"
-      },
-      "inLanguage": "ar"
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flashki — بطاقاتك الذكية، بحفظ محلي 100% وذكاء اصطناعي</title>
+  <meta name="description" content="Flashki v1.19.0 — تطبيق سطح مكتب مفتوح المصدر لتعلم اللغات بالمراجعة المتباعدة FSRS وSM-2، القصص التفاعلية بالذكاء الاصطناعي، واستيراد Anki، بتخزين محلي 100%." />
+  <!-- الخطوط: IBM Plex Sans Arabic + Inter + Lora -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* Core Flashki Cream & Espresso Palette */
+      --bg: #F6F2EA;
+      --bg-elevated: #FCF9F4;
+      --bg-subtle: #EFE8DC;
+      --surface: #FFFFFF;
+      --surface-2: #F8F4EC;
+      --text: #1E1B18;
+      --text-secondary: #5C5349;
+      --text-muted: #8A7E70;
+      --border: #E4DACB;
+      --border-strong: #D2C4AF;
+      --accent: #8C5828;
+      --accent-hover: #73451D;
+      --accent-soft: #EFE4D6;
+      --accent-text: #FFFFFF;
+      --purple: #7C5CBF;
+      --purple-soft: #EAE2F8;
+      --purple-border: #C6B2F0;
+      --rose: #B83265;
+      --green: #12B886;
+      --blue: #3B82F6;
+      --orange: #F97316;
+      --red: #EF4444;
+      --shadow-sm: 0 2px 8px rgba(30, 27, 24, 0.04);
+      --shadow-md: 0 12px 32px rgba(30, 27, 24, 0.07);
+      --shadow-lg: 0 24px 64px rgba(30, 27, 24, 0.11);
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 24px;
+      --radius-xl: 32px;
+      --font-sans: 'IBM Plex Sans Arabic', 'Inter', system-ui, -apple-system, sans-serif;
+      --font-serif: 'Lora', Georgia, serif;
+      --transition: 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    </script>
 
-    <!-- Readex Pro Font -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    
-    <!-- Phosphor Icons -->
-    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    /* Theme 2: Sage (الحكيم/الأخضر الهادئ) */
+    [data-theme="sage"] {
+      --bg: #EEF2EC;
+      --bg-elevated: #F7FAF6;
+      --bg-subtle: #E2E9DF;
+      --surface: #FFFFFF;
+      --surface-2: #F1F6EF;
+      --border: #D5E0D1;
+      --accent: #3D6B4F;
+      --accent-hover: #2F543D;
+      --accent-soft: #DCEADF;
+    }
 
-    <style>
-        :root {
-            --primary: #7c3aed;
-            --primary-hover: #6d28d9;
-            --primary-light: #f3e8ff;
-            --bg-main: #f8fafc;
-            --bg-card: #ffffff;
-            --text-dark: #1e293b;
-            --text-muted: #64748b;
-            --border-light: #e2e8f0;
-            --font-main: 'Readex Pro', sans-serif;
-            --shadow-soft: 0 10px 40px -10px rgba(0, 0, 0, 0.08);
-            --shadow-glow: 0 20px 40px -10px rgba(124, 58, 237, 0.15);
-            
-            --logo-dark: #1e3a8a;
-            --logo-light: #0ea5e9;
-            --logo-orange: #f97316;
-        }
+    /* Theme 3: Dark / Midnight Study (ليلي داكن) */
+    [data-theme="dark"] {
+      --bg: #141210;
+      --bg-elevated: #1D1A17;
+      --bg-subtle: #26221E;
+      --surface: #201C19;
+      --surface-2: #28231F;
+      --text: #F5EFE6;
+      --text-secondary: #C2B6A7;
+      --text-muted: #8E8172;
+      --border: #332D27;
+      --border-strong: #4A4139;
+      --accent: #C88A4B;
+      --accent-hover: #DDA163;
+      --accent-soft: #2E241B;
+      --accent-text: #17120E;
+      --purple: #A78BFA;
+      --purple-soft: #2A223A;
+      --purple-border: #534185;
+      --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.3);
+      --shadow-md: 0 16px 40px rgba(0, 0, 0, 0.45);
+      --shadow-lg: 0 28px 70px rgba(0, 0, 0, 0.6);
+    }
 
-        * { margin: 0; padding: 0; box-sizing: border-box; font-family: var(--font-main); }
+    /* Theme 4: Slate (أردوازي) */
+    [data-theme="slate"] {
+      --bg: #ECEEF2;
+      --bg-elevated: #F5F7FA;
+      --bg-subtle: #E0E4EC;
+      --surface: #FFFFFF;
+      --surface-2: #F0F2F7;
+      --border: #D0D6E2;
+      --accent: #4A5568;
+      --accent-hover: #353F50;
+      --accent-soft: #DFE4EE;
+    }
 
-        body {
-            background-color: var(--bg-main);
-            color: var(--text-dark);
-            line-height: 1.6;
-            overflow-x: hidden;
-            transition: all 0.3s ease;
-        }
+    /* Theme 5: Sand / Warm Ring (رملي دافئ) */
+    [data-theme="sand"] {
+      --bg: #F4ECE0;
+      --bg-elevated: #FBF6EE;
+      --bg-subtle: #EADDCB;
+      --surface: #FFFDF9;
+      --surface-2: #F5EBDD;
+      --border: #DFCEB8;
+      --accent: #9A5B25;
+      --accent-hover: #7D481B;
+      --accent-soft: #F0DFCA;
+    }
 
-        a { text-decoration: none; color: inherit; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      overflow-x: hidden;
+      transition: background-color var(--transition), color var(--transition);
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+    img, svg { display: block; }
 
-        /* --- Navbar --- */
-        nav {
-            position: fixed; top: 0; width: 100%; padding: 0.8rem 5%;
-            display: flex; justify-content: space-between; align-items: center;
-            background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(16px);
-            z-index: 1000; border-bottom: 1px solid var(--border-light);
-        }
-        
-        .logo-container { display: flex; align-items: center; gap: 12px; direction: ltr; }
-        .logo-text { font-size: 1.8rem; font-weight: 800; letter-spacing: -0.5px; display: flex; align-items: baseline; }
-        .logo-text .flash { color: var(--logo-dark); }
-        .logo-text .ki { color: var(--logo-light); }
+    /* ==================== STICKY NAVBAR ==================== */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: color-mix(in srgb, var(--bg) 82%, transparent);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+      transition: background var(--transition), border-color var(--transition);
+    }
+    .nav-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0.75rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      font-weight: 700;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+    }
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 4px 12px rgba(140, 88, 40, 0.3);
+    }
+    .brand-sub {
+      font-size: 0.7rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      display: block;
+      line-height: 1;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+    .nav-links a:hover { color: var(--accent); }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
 
-        .logo-icon { position: relative; width: 44px; height: 44px; }
-        .logo-bg-orange { position: absolute; top: -4px; right: -4px; width: 100%; height: 100%; background: var(--logo-orange); border-radius: 12px; z-index: 1; }
-        .logo-bg-blue { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: var(--logo-dark); border-radius: 12px; z-index: 2; display: flex; justify-content: center; align-items: center; box-shadow: 0 2px 10px rgba(30, 58, 138, 0.2); }
+    /* Theme Dots (Exact match to Flashki topbar!) */
+    .theme-dots {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.3rem 0.55rem;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+    }
+    .theme-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      transition: transform 0.2s, border-color 0.2s;
+      position: relative;
+    }
+    .theme-dot:hover { transform: scale(1.15); }
+    .theme-dot.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--bg-elevated), 0 0 0 3.5px var(--accent);
+    }
+    .dot-cream { background: #F6F2EA; border-color: #D2C4AF; }
+    .dot-sage { background: #DCE8DC; border-color: #9BB89F; }
+    .dot-dark { background: #1E1B18; border-color: #4A4139; }
+    .dot-slate { background: #DCE1EC; border-color: #9AA5BC; }
+    .dot-sand { background: #E6CFAF; border-color: #B58952; }
 
-        /* القائمة والروابط */
-        .nav-links { display: flex; gap: 2rem; align-items: center; font-weight: 600; font-size: 1rem; }
-        .nav-links a.nav-link { color: var(--text-muted); transition: color 0.2s; padding: 0.5rem 0; cursor: pointer;}
-        .nav-links a.nav-link:hover { color: var(--primary); }
-        
-        .lang-toggle {
-            background: transparent; border: 1px solid var(--border-light); color: var(--text-dark);
-            padding: 0.4rem 0.8rem; border-radius: 8px; cursor: pointer; font-family: inherit; font-weight: 700;
-            transition: all 0.2s; display: flex; align-items: center; gap: 4px; margin: 0 10px;
-        }
-        .lang-toggle:hover { border-color: var(--primary); color: var(--primary); }
+    /* Language Selector */
+    .lang-select-wrap {
+      position: relative;
+    }
+    .lang-select {
+      appearance: none;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.45rem 0.85rem;
+      padding-inline-end: 1.9rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+    .lang-select:hover { border-color: var(--accent); }
+    .lang-select-wrap::after {
+      content: '▾';
+      position: absolute;
+      inset-inline-end: 0.75rem;
+      top: 50%;
+      transform: translateY(-50%);
+      pointer-events: none;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
 
-        .btn-nav-download {
-            background: linear-gradient(135deg, #fb923c, #f97316);
-            color: white !important; padding: 0.6rem 1.5rem; border-radius: 50px; font-weight: 700;
-            display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 15px rgba(249, 115, 22, 0.4);
-            transition: all 0.3s ease;
-        }
-        .btn-nav-download:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(249, 115, 22, 0.6); }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.65rem 1.25rem;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      transition: all var(--transition);
+      white-space: nowrap;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      box-shadow: 0 6px 18px rgba(140, 88, 40, 0.25);
+    }
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+      box-shadow: 0 10px 24px rgba(140, 88, 40, 0.35);
+    }
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+    }
+    .btn-secondary:hover {
+      border-color: var(--accent);
+      background: var(--bg-elevated);
+    }
+    .btn-purple {
+      background: var(--purple-soft);
+      color: var(--purple);
+      border: 1px solid var(--purple-border);
+    }
+    .btn-purple:hover { background: var(--purple); color: #fff; }
+    .btn-sm { padding: 0.48rem 0.9rem; font-size: 0.84rem; border-radius: 10px; }
 
-        /* --- Hero Section --- */
-        .hero {
-            position: relative; display: flex; flex-direction: column;
-            justify-content: center; align-items: center; text-align: center;
-            padding: 10rem 5% 6rem; background: var(--bg-main); overflow: hidden;
-        }
+    /* ==================== CONTAINER & TYPOGRAPHY ==================== */
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 1.5rem;
+    }
+    .section {
+      padding: 5.5rem 0;
+      position: relative;
+    }
+    .section-tight { padding: 3.5rem 0; }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.35rem 0.85rem;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      margin-bottom: 1rem;
+    }
+    .eyebrow.purple {
+      background: var(--purple-soft);
+      color: var(--purple);
+    }
+    h1, h2, h3 { letter-spacing: -0.025em; line-height: 1.2; }
+    h1 { font-size: clamp(2.3rem, 5vw, 3.9rem); font-weight: 700; }
+    h2 { font-size: clamp(1.8rem, 3.4vw, 2.7rem); font-weight: 700; margin-bottom: 0.85rem; }
+    h3 { font-size: 1.25rem; font-weight: 700; }
+    .lead {
+      font-size: clamp(1.02rem, 1.5vw, 1.2rem);
+      color: var(--text-secondary);
+      max-width: 62ch;
+      line-height: 1.7;
+    }
+    .section-head {
+      margin-bottom: 3rem;
+    }
+    .section-head.center {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .section-head.center .lead { text-align: center; }
 
-        .hero::before {
-            content: ''; position: absolute; top: -10%; left: 50%; transform: translateX(-50%);
-            width: 80vw; height: 80vw; max-width: 1000px; max-height: 1000px;
-            background: radial-gradient(circle, rgba(124, 58, 237, 0.08) 0%, rgba(255, 255, 255, 0) 70%);
-            z-index: -1;
-        }
+    /* ==================== HERO ==================== */
+    .hero {
+      padding: 3.5rem 0 4rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 1.1fr;
+      gap: 3rem;
+      align-items: center;
+    }
+    .hero-badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1.2rem;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+    .pill-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+    .hero-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+      margin-top: 1.8rem;
+    }
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.25rem;
+      margin-top: 1.75rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+    .hero-meta span {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
 
-        .hero-badges { display: flex; gap: 12px; margin-bottom: 1.5rem; }
-        .badge {
-            padding: 0.4rem 1rem; border-radius: 50px; font-size: 0.85rem; font-weight: 600;
-            display: flex; align-items: center; gap: 6px;
-        }
-        .badge.desktop { background: #f3e8ff; color: var(--primary); border: 1px solid #e9d5ff; }
-        .badge.android { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+    /* Hero App Window Mockup (Matches Flashki desktop layout) */
+    .app-window {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 1fr 185px;
+      min-height: 430px;
+      position: relative;
+    }
+    [dir="rtl"] .app-window { grid-template-columns: 1fr 185px; }
+    [dir="ltr"] .app-window { grid-template-columns: 185px 1fr; }
+    [dir="ltr"] .app-sidebar { order: -1; border-inline-end: 1px solid var(--border); border-inline-start: none; }
 
-        .hero h1 {
-            font-size: clamp(2.5rem, 5vw, 4rem); font-weight: 800; line-height: 1.2;
-            margin-bottom: 1rem; max-width: 800px; color: var(--text-dark); letter-spacing: -1px;
-        }
-        .hero h1 span { color: var(--primary); }
-        .hero p {
-            font-size: 1.2rem; color: var(--text-muted); max-width: 600px; margin-bottom: 2.5rem; font-weight: 400;
-        }
+    .app-sidebar {
+      background: var(--surface);
+      border-inline-start: 1px solid var(--border);
+      padding: 1rem 0.8rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      font-size: 0.8rem;
+    }
+    .sb-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding-bottom: 0.8rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 0.8rem;
+    }
+    .sb-logo {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 0.8rem;
+    }
+    .sb-nav { display: flex; flex-direction: column; gap: 0.25rem; }
+    .sb-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.45rem 0.6rem;
+      border-radius: 9px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+    .sb-item.active {
+      background: var(--bg-subtle);
+      color: var(--text);
+      font-weight: 600;
+    }
+    .sb-item.accent {
+      background: var(--accent);
+      color: #fff;
+      margin-top: 0.35rem;
+      justify-content: center;
+      gap: 0.4rem;
+    }
+    .sb-badge {
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.68rem;
+      padding: 0.08rem 0.4rem;
+      border-radius: 99px;
+    }
 
-        .hero-buttons { display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; margin-bottom: 4rem; }
-        .btn-primary {
-            background: var(--primary); color: #ffffff !important; padding: 1rem 2.5rem;
-            border-radius: 12px; font-size: 1.1rem; font-weight: 700;
-            display: flex; align-items: center; gap: 10px; transition: all 0.3s;
-            box-shadow: 0 10px 25px rgba(124, 58, 237, 0.3);
-        }
-        .btn-primary:hover { background: var(--primary-hover); transform: translateY(-3px); box-shadow: 0 15px 30px rgba(124, 58, 237, 0.4); }
+    .app-main {
+      padding: 1.1rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+      background: var(--bg);
+    }
+    .app-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+    .app-topbar-title { font-weight: 700; color: var(--text); font-size: 0.92rem; }
+    .welcome-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 0.9rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .welcome-card h4 { font-size: 1rem; margin-bottom: 0.15rem; }
+    .welcome-card p { font-size: 0.76rem; color: var(--text-secondary); }
+    .mini-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.55rem;
+    }
+    .mini-stat {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.65rem 0.55rem;
+      text-align: center;
+    }
+    .mini-stat-val { font-size: 1.15rem; font-weight: 800; line-height: 1.1; }
+    .mini-stat-lbl { font-size: 0.66rem; color: var(--text-muted); margin-top: 0.15rem; }
+    .mini-decks {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.65rem;
+    }
+    .mini-deck {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.75rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .mini-deck::before {
+      content: '';
+      position: absolute;
+      top: 0; inset-inline-start: 0; right: 0;
+      height: 3px;
+      background: var(--purple);
+    }
+    .mini-deck.green::before { background: var(--green); }
+    .mini-deck-title { font-size: 0.8rem; font-weight: 700; margin-bottom: 0.2rem; }
+    .mini-deck-sub { font-size: 0.68rem; color: var(--text-muted); display: flex; justify-content: space-between; }
 
-        /* --- 3D Flip Flashcard --- */
-        .mockup-wrapper { width: 100%; max-width: 850px; perspective: 1500px; margin: 0 auto; position: relative; z-index: 10; }
-        
-        @keyframes float {
-            0% { transform: translateY(0px); }
-            50% { transform: translateY(-15px); }
-            100% { transform: translateY(0px); }
-        }
+    /* ==================== PLATFORM / TRUST BAR ==================== */
+    .trust-bar {
+      border-block: 1px solid var(--border);
+      background: var(--bg-elevated);
+      padding: 1.25rem 0;
+    }
+    .trust-items {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.25rem;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+    .trust-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
 
-        .flashcard-scene { width: 100%; height: 400px; position: relative; animation: float 6s ease-in-out infinite; }
-        .flashcard { width: 100%; height: 100%; position: relative; transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1); transform-style: preserve-3d; cursor: pointer; }
-        .flashcard.flipped { transform: rotateY(180deg); }
+    /* ==================== INTERACTIVE STUDY DEMO ==================== */
+    .study-stage {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 2rem;
+      box-shadow: var(--shadow-md);
+      max-width: 880px;
+      margin: 0 auto;
+    }
+    .study-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+    }
+    .study-deck-tag {
+      font-weight: 700;
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+    .progress-track {
+      height: 5px;
+      background: var(--bg-subtle);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-bottom: 1.5rem;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 12.5%;
+      background: linear-gradient(90deg, var(--blue), var(--green));
+      border-radius: 99px;
+      transition: width 0.4s ease;
+    }
 
-        .card-face {
-            position: absolute; width: 100%; height: 100%; backface-visibility: hidden; -webkit-backface-visibility: hidden;
-            border-radius: 24px; border: 1px solid var(--border-light); background: #f8f8fc;
-            box-shadow: var(--shadow-soft), var(--shadow-glow);
-            display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 2rem;
-        }
+    .flashcard-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      min-height: 290px;
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s;
+    }
+    .flashcard-box:hover {
+      box-shadow: var(--shadow-md);
+    }
+    .fc-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .fc-tag {
+      padding: 0.25rem 0.7rem;
+      border-radius: 99px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+    }
+    .fc-audio-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 1.5px solid #E7B6C8;
+      color: var(--rose);
+      background: #FDF2F6;
+      display: grid;
+      place-items: center;
+      transition: transform 0.2s, background 0.2s;
+    }
+    .fc-audio-btn:hover { transform: scale(1.08); background: #FCE4EE; }
 
-        .card-front { z-index: 2; }
-        .card-back { transform: rotateY(180deg); background: white; }
+    .fc-body {
+      text-align: center;
+      padding: 1.5rem 0;
+    }
+    .fc-word {
+      font-size: clamp(2rem, 4vw, 2.85rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .fc-word .article {
+      color: var(--rose);
+      font-weight: 700;
+    }
+    .fc-back-content {
+      margin-top: 1.25rem;
+      padding-top: 1.25rem;
+      border-top: 1px dashed var(--border);
+      display: none;
+    }
+    .fc-back-content.revealed { display: block; animation: fadeUp 0.3s ease; }
+    .fc-translation {
+      font-size: 1.55rem;
+      font-weight: 700;
+      margin-bottom: 0.45rem;
+    }
+    .fc-example {
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+      max-width: 52ch;
+      margin: 0 auto;
+    }
+    .fc-fsrs-note {
+      font-size: 0.78rem;
+      color: var(--purple);
+      background: var(--purple-soft);
+      display: inline-block;
+      padding: 0.2rem 0.65rem;
+      border-radius: 99px;
+      margin-top: 0.65rem;
+      font-weight: 600;
+    }
 
-        .app-header { width: 100%; display: flex; justify-content: space-between; align-items: center; }
-        .speaker-btn { width: 45px; height: 45px; border-radius: 50%; background: white; display: flex; justify-content: center; align-items: center; color: var(--primary); box-shadow: 0 2px 10px rgba(0,0,0,0.05); font-size: 1.4rem;}
-        .tags { display: flex; gap: 8px; }
-        .tag { background: white; padding: 0.3rem 0.8rem; border-radius: 8px; font-size: 0.8rem; font-weight: 600; border: 1px solid var(--border-light); color: var(--text-muted); }
-        .tag.b1 { background: #e0e7ff; color: #4338ca; border: none; }
+    .fc-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      margin-top: 1.25rem;
+    }
+    .btn-flip {
+      width: 100%;
+      padding: 0.9rem;
+      border-radius: 14px;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      transition: background 0.2s, transform 0.15s;
+    }
+    .btn-flip:hover { background: var(--accent-hover); transform: translateY(-1px); }
+    .rating-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.65rem;
+    }
+    .rate-btn {
+      padding: 0.8rem 0.6rem;
+      border-radius: 14px;
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.88rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.15rem;
+      position: relative;
+      transition: transform 0.15s, filter 0.2s;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.12);
+    }
+    .rate-btn:hover { transform: translateY(-2px); filter: brightness(1.05); }
+    .rate-btn small { font-size: 0.72rem; font-weight: 500; opacity: 0.92; }
+    .rate-1 { background: linear-gradient(135deg, #10B981, #059669); }
+    .rate-2 { background: linear-gradient(135deg, #3B82F6, #2563EB); }
+    .rate-3 { background: linear-gradient(135deg, #F97316, #EA580C); }
+    .rate-4 { background: linear-gradient(135deg, #EF4444, #DC2626); }
+    .rate-key {
+      position: absolute;
+      top: 6px;
+      inset-inline-end: 8px;
+      font-size: 0.65rem;
+      background: rgba(255,255,255,0.22);
+      padding: 0 0.35rem;
+      border-radius: 5px;
+    }
 
-        .word-display { font-size: 4rem; font-weight: 800; color: #1a1a1a; letter-spacing: -1px; }
-        .meaning-display { font-size: 2rem; font-weight: 700; color: var(--primary); text-align: center; }
-        .example-display { font-size: 1.1rem; color: var(--text-muted); text-align: center; margin-top: 1rem; }
+    /* ==================== BENTO FEATURES ==================== */
+    .bento {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 1.35rem;
+    }
+    .bento-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.75rem;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1.25rem;
+      transition: transform var(--transition), box-shadow var(--transition);
+    }
+    .bento-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-md);
+    }
+    .col-7 { grid-column: span 7; }
+    .col-5 { grid-column: span 5; }
+    .col-4 { grid-column: span 4; }
+    .col-6 { grid-column: span 6; }
+    .col-8 { grid-column: span 8; }
+    .col-12 { grid-column: span 12; }
 
-        .flip-btn {
-            width: 100%; background: #1e293b; color: white; padding: 1.2rem;
-            border-radius: 12px; font-size: 1.1rem; font-weight: 700; border: none; cursor: pointer;
-            display: flex; justify-content: center; align-items: center; gap: 8px; transition: background 0.3s;
-        }
-        .flip-btn:hover { background: #0f172a; }
+    .feature-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      font-size: 1.25rem;
+      margin-bottom: 0.85rem;
+    }
+    .feature-icon.purple { background: var(--purple-soft); color: var(--purple); }
+    .feature-icon.green { background: #DCFCE7; color: #15803D; }
+    .feature-icon.blue { background: #DBEAFE; color: #1D4ED8; }
 
-        /* --- Features Section --- */
-        .features { padding: 8rem 5%; background: white; }
-        .section-title { text-align: center; font-size: 2.5rem; font-weight: 800; margin-bottom: 4rem; }
+    /* Story Reader Interactive Preview (Matches Screenshot 13) */
+    .story-reader-mock {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.35rem;
+      font-family: var(--font-serif);
+      direction: ltr;
+      text-align: left;
+    }
+    .story-meta-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.9rem;
+      font-family: var(--font-sans);
+      font-size: 0.75rem;
+    }
+    .story-badge {
+      background: var(--purple-soft);
+      color: var(--purple);
+      padding: 0.2rem 0.6rem;
+      border-radius: 99px;
+      font-weight: 600;
+    }
+    .story-text {
+      font-size: 1.02rem;
+      line-height: 1.85;
+      color: var(--text);
+    }
+    .clickable-word {
+      border-bottom: 1.5px dashed var(--accent);
+      cursor: pointer;
+      padding: 0 2px;
+      border-radius: 4px;
+      transition: background 0.2s;
+    }
+    .clickable-word:hover, .clickable-word.active {
+      background: var(--purple-soft);
+      color: var(--purple);
+    }
+    .word-popover {
+      margin-top: 0.9rem;
+      padding: 0.75rem 0.95rem;
+      border-radius: 12px;
+      background: var(--bg-subtle);
+      font-family: var(--font-sans);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      font-size: 0.84rem;
+    }
+    .story-translation-line {
+      margin-top: 0.75rem;
+      padding-top: 0.75rem;
+      border-top: 1px dashed var(--border);
+      font-family: var(--font-sans);
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      direction: rtl;
+      text-align: right;
+    }
 
-        .feature-row { display: flex; align-items: center; gap: 5rem; margin-bottom: 8rem; max-width: 1100px; margin-inline: auto; }
-        .feature-row.reverse { flex-direction: row-reverse; }
-        .feature-text { flex: 1; }
-        .feature-text h3 { font-size: 2.2rem; margin-bottom: 1rem; font-weight: 800; }
-        .feature-text p { font-size: 1.15rem; color: var(--text-muted); line-height: 1.8; }
-        
-        .feature-visual { flex: 1.2; background: rgba(248, 250, 252, 0.6); backdrop-filter: blur(20px); border-radius: 24px; padding: 2rem; border: 1px solid rgba(255, 255, 255, 0.8); box-shadow: 0 20px 40px rgba(0, 0, 0, 0.05); position: relative; overflow: visible; }
+    /* Local SQLite / Atomic Tx Visual */
+    .terminal-box {
+      background: #181512;
+      color: #F4EDE4;
+      border-radius: 14px;
+      padding: 1rem 1.15rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.78rem;
+      line-height: 1.7;
+      direction: ltr;
+      text-align: left;
+      overflow-x: auto;
+    }
+    .t-green { color: #4ADE80; }
+    .t-amber { color: #FBBF24; }
+    .t-purple { color: #C4B5FD; }
+    .t-muted { color: #8A8076; }
 
-        /* --- Story Reader --- */
-        .app-story { display: flex; gap: 1rem; height: 350px; position: relative; }
-        .story-sidebar { width: 100px; background: rgba(255,255,255,0.8); border-radius: 12px; border: 1px solid var(--border-light); padding: 1rem; display: flex; flex-direction: column; gap: 10px;}
-        .sidebar-item { height: 30px; background: #e2e8f0; border-radius: 6px; width: 100%; }
-        .sidebar-item.active { background: #f3e8ff; border: 1px solid #d8b4fe; }
-        
-        .story-content { flex: 1; background: rgba(255,255,255,0.9); border-radius: 12px; border: 1px solid var(--border-light); padding: 1.5rem; position: relative;}
-        .story-top { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-light); padding-bottom: 1rem; margin-bottom: 1rem;}
-        .story-title { font-weight: 700; font-size: 1rem; }
-        .story-text { font-size: 1rem; line-height: 2.2; color: var(--text-dark); text-align: left; direction: ltr; font-family: sans-serif; }
-        
-        .word-wrapper { position: relative; display: inline-block; }
-        .hover-word { background: #f3e8ff; border-bottom: 2px solid var(--primary); padding: 0 4px; border-radius: 4px; color: var(--primary); font-weight: 600; cursor: pointer; }
-        
-        .word-popup {
-            position: absolute; top: 140%; left: 50%; transform: translateX(-50%);
-            background: white; border-radius: 16px; box-shadow: 0 15px 35px rgba(0,0,0,0.15);
-            border: 1px solid var(--border-light); padding: 1rem; width: 220px; z-index: 100;
-            display: flex; flex-direction: column; gap: 10px; direction: rtl; text-align: right;
-        }
-        .word-popup::before { content: ''; position: absolute; top: -6px; left: 50%; transform: translateX(-50%) rotate(45deg); width: 12px; height: 12px; background: white; border-left: 1px solid var(--border-light); border-top: 1px solid var(--border-light); }
+    /* Anki Format Pills */
+    .format-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+    .format-pill {
+      padding: 0.3rem 0.65rem;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
 
-        .popup-header { display: flex; justify-content: space-between; font-weight: 700; font-size: 1.1rem; }
-        .popup-trans { font-size: 0.9rem; color: var(--text-muted); background: var(--bg-main); padding: 0.6rem; border-radius: 8px; text-align: center; border: 1px solid #e2e8f0;}
-        .popup-btn { background: var(--primary); color: white; border: none; padding: 0.7rem; border-radius: 8px; font-weight: 600; font-size: 0.9rem; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 6px;}
+    /* ==================== DOWNLOAD CENTER ==================== */
+    .download-box {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 2.5rem;
+      box-shadow: var(--shadow-lg);
+    }
+    .os-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      padding: 0.4rem;
+      background: var(--bg-subtle);
+      border-radius: 16px;
+      margin-bottom: 2rem;
+    }
+    .os-tab {
+      flex: 1;
+      min-width: 120px;
+      padding: 0.7rem 0.9rem;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      transition: all 0.2s;
+    }
+    .os-tab.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: var(--shadow-sm);
+    }
+    .os-panel {
+      display: none;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 2rem;
+      align-items: center;
+    }
+    .os-panel.active { display: grid; }
+    .dl-meta-list {
+      display: grid;
+      gap: 0.65rem;
+      margin: 1.25rem 0;
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+    }
+    .dl-meta-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.5rem 0.75rem;
+      background: var(--bg);
+      border-radius: 9px;
+      border: 1px solid var(--border);
+    }
+    .dl-meta-row strong { color: var(--text); }
 
-        /* --- AI Generation --- */
-        .app-ai { background: rgba(255,255,255,0.9); border-radius: 16px; border: 1px solid var(--border-light); padding: 1.5rem; }
-        .ai-header { display: flex; justify-content: space-between; margin-bottom: 1rem; }
-        .ai-badge { background: #f0fdf4; color: #16a34a; padding: 0.3rem 0.8rem; border-radius: 20px; font-size: 0.8rem; font-weight: 600; display: flex; align-items: center; gap: 4px;}
-        .ai-input-area { background: var(--bg-main); border: 1px solid var(--border-light); border-radius: 12px; height: 120px; padding: 1rem; color: var(--text-muted); margin-bottom: 1rem; font-size: 0.9rem;}
-        .ai-footer { display: flex; justify-content: space-between; align-items: center; }
-        .ai-options { display: flex; gap: 8px; }
-        .ai-option { background: var(--bg-main); border: 1px solid var(--border-light); padding: 0.4rem 0.8rem; border-radius: 8px; font-size: 0.8rem; font-weight: 600; color: var(--text-muted);}
-        .ai-option.active { background: #f3e8ff; color: var(--primary); border-color: #d8b4fe; }
-        .ai-gen-btn { background: var(--primary); color: white; border: none; padding: 0.6rem 1.2rem; border-radius: 8px; font-weight: 600; display: flex; align-items: center; gap: 6px; cursor: pointer;}
+    /* ==================== FAQ ==================== */
+    .faq-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.15rem;
+    }
+    .faq-item {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.35rem;
+    }
+    .faq-item h4 {
+      font-size: 1.02rem;
+      font-weight: 700;
+      margin-bottom: 0.45rem;
+    }
+    .faq-item p {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
 
-        /* --- White Language Menu --- */
-        .lang-feature-container { display: flex; justify-content: center; align-items: center; width: 100%; min-height: 250px; }
-        .white-lang-menu { background: white; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); border: 1px solid var(--border-light); width: 220px; overflow: hidden; display: flex; flex-direction: column; }
-        .lang-menu-header { background: var(--bg-main); padding: 0.8rem 1rem; font-weight: 600; font-size: 0.9rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-light); }
-        .white-lang-item { padding: 0.7rem 1rem; font-size: 0.95rem; color: var(--text-dark); border-bottom: 1px solid var(--bg-main); display: flex; justify-content: space-between; align-items: center; transition: background 0.2s; }
-        .white-lang-item:hover { background: var(--bg-main); }
-        .white-lang-item.active { background: var(--primary-light); color: var(--primary); font-weight: 600; border-right: 4px solid var(--primary); }
-        body[dir="ltr"] .white-lang-item.active { border-right: none; border-left: 4px solid var(--primary); }
+    /* ==================== FOOTER ==================== */
+    footer {
+      border-top: 1px solid var(--border);
+      background: var(--bg-elevated);
+      padding: 3rem 0 2rem;
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+    }
+    .footer-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 2rem;
+      margin-bottom: 2rem;
+    }
+    .footer-bottom {
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 1rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
 
-        /* --- FAQ Section (جديد) --- */
-        .faq-section { padding: 6rem 5%; background: var(--bg-main); }
-        .faq-container { max-width: 800px; margin: 0 auto; }
-        .faq-item { background: white; border: 1px solid var(--border-light); border-radius: 12px; margin-bottom: 1rem; overflow: hidden; box-shadow: var(--shadow-soft); }
-        .faq-item summary { padding: 1.5rem; font-weight: 700; font-size: 1.1rem; cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; outline: none; }
-        .faq-item summary::-webkit-details-marker { display: none; }
-        .faq-item summary::after { content: '+'; font-size: 1.5rem; color: var(--primary); font-weight: 400; transition: transform 0.3s; }
-        .faq-item[open] summary::after { transform: rotate(45deg); }
-        .faq-item p { padding: 0 1.5rem 1.5rem; color: var(--text-muted); line-height: 1.8; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
 
-        /* --- Dedicated Download Section --- */
-        .download-section { padding: 6rem 5%; background: white; text-align: center; }
-        .download-container { max-width: 1000px; margin: 0 auto; background: var(--bg-main); border-radius: 24px; padding: 3rem; box-shadow: var(--shadow-soft); border: 1px solid var(--border-light); }
-        .download-container h2 { font-size: 2.2rem; margin-bottom: 1rem; font-weight: 800; }
-        .download-container p { color: var(--text-muted); margin-bottom: 3rem; font-size: 1.1rem; }
-        
-        .download-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; }
-        .download-card { background: white; border: 1px solid var(--border-light); border-radius: 16px; padding: 2rem 1rem; display: flex; flex-direction: column; align-items: center; gap: 1rem; transition: all 0.3s; text-decoration: none; color: inherit; position: relative; }
-        .download-card.clickable { cursor: pointer; }
-        .download-card.clickable:hover { border-color: var(--primary); transform: translateY(-5px); box-shadow: 0 10px 20px rgba(124, 58, 237, 0.15); }
-        
-        .download-card.disabled { opacity: 0.8; cursor: not-allowed; background: #f8fafc; }
-        .download-card.disabled:hover { transform: none; box-shadow: none; border-color: var(--border-light); }
-        .download-card .badge-soon { position: absolute; top: -10px; background: #22c55e; color: white; padding: 0.2rem 0.8rem; border-radius: 20px; font-size: 0.75rem; font-weight: 700; box-shadow: 0 4px 10px rgba(34, 197, 94, 0.3); }
-
-        .download-card img.os-icon { width: 40px; height: 40px; object-fit: contain; transition: transform 0.3s; }
-        .download-card.clickable:hover img.os-icon { transform: scale(1.1); }
-        .download-card h4 { font-size: 1.2rem; font-weight: 700; }
-        .download-card span { font-size: 0.9rem; color: var(--text-muted); }
-        
-        .download-note { margin-top: 2rem; font-size: 0.95rem; color: var(--text-muted); display: flex; justify-content: center; align-items: center; gap: 6px; flex-wrap: wrap;}
-        .download-note a { color: var(--primary); text-decoration: underline; font-weight: 600; transition: color 0.2s; }
-        .download-note a:hover { color: var(--primary-hover); }
-
-        /* --- Privacy Section --- */
-        .privacy { padding: 6rem 5%; background: #1e293b; color: white; text-align: center; }
-        .privacy-icon { font-size: 4rem; color: var(--primary); margin-bottom: 1rem; }
-        .privacy h2 { font-size: 2.5rem; font-weight: 800; margin-bottom: 1rem; }
-        .privacy p { font-size: 1.2rem; max-width: 700px; margin: 0 auto; color: #cbd5e1; }
-
-        /* --- Footer --- */
-        footer { background: white; padding: 4rem 5% 2rem; border-top: 1px solid var(--border-light); }
-        .footer-content { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 2rem; margin-bottom: 2rem; }
-        .footer-links { display: flex; gap: 2rem; font-weight: 500; color: var(--text-muted); }
-        .footer-bottom { text-align: center; color: var(--text-muted); padding-top: 2rem; border-top: 1px solid var(--border-light); font-size: 0.9rem; }
-
-        /* Responsive */
-        @media (max-width: 900px) {
-            .feature-row, .feature-row.reverse { flex-direction: column; text-align: center; gap: 3rem; }
-            .nav-links a.nav-link { display: none; }
-            .hero h1 { font-size: 2.5rem; }
-            .flashcard-scene { height: 350px; }
-            .word-display { font-size: 3rem; }
-            .app-story { flex-direction: column; height: auto; }
-            .story-sidebar { display: none; }
-            .word-popup { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 90%; }
-            .word-popup::before { display: none; }
-        }
-        
-        /* Scroll Animations */
-        .reveal { opacity: 0; transform: translateY(30px); transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
-        .reveal.active { opacity: 1; transform: translateY(0); }
+    /* ==================== RESPONSIVE ==================== */
+    @media (max-width: 960px) {
+      .hero-grid { grid-template-columns: 1fr; }
+      .col-7, .col-5, .col-4, .col-6, .col-8 { grid-column: span 12; }
+      .os-panel.active { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+      .faq-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      .app-window { grid-template-columns: 1fr; }
+      .app-sidebar { display: none; }
+      .rating-grid { grid-template-columns: repeat(2, 1fr); }
+      .mini-stats { grid-template-columns: repeat(2, 1fr); }
+      .study-stage { padding: 1.15rem; }
+      .download-box { padding: 1.35rem; }
+    }
+  @media(max-width:1100px){
+      .nav-inner,.nav-actions{flex-wrap:wrap;justify-content:center;gap:.55rem}
+      .nav-inner{padding:.5rem .65rem}
+      .nav-actions{max-width:100%}
+      .nav-actions .btn{white-space:normal;text-align:center;padding:.5rem .75rem}
+      .nav-inner .nav-links{display:none}
+    }
+    @media(max-width:520px){
+      .nav-actions{flex:1 0 100%}
+      .nav-actions .theme-dots{flex-basis:100%;justify-content:center}
+      .nav-inner .brand-sub{display:none}
+    }
     </style>
 </head>
 <body>
 
-    <!-- Navbar -->
-    <nav>
-        <a href="#" class="logo-container">
-            <div class="logo-text">
-                <span class="flash">flash</span><span class="ki">ki</span>
-            </div>
-            <div class="logo-icon">
-                <div class="logo-bg-orange"></div>
-                <div class="logo-bg-blue">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <rect x="4" y="4" width="14" height="14" rx="3" stroke="white" stroke-width="2"/>
-                        <rect x="9" y="9" width="11" height="11" rx="2" fill="#1e3a8a" stroke="white" stroke-width="2"/>
-                    </svg>
-                </div>
-            </div>
-        </a>
-        
-        <div class="nav-links">
-            <a href="#features" class="nav-link" data-ar="المميزات" data-en="Features">المميزات</a>
-            <a href="#faq" class="nav-link" data-ar="الأسئلة الشائعة" data-en="FAQ">الأسئلة الشائعة</a>
-            <a href="#download" class="nav-link" data-ar="التحميل" data-en="Download">التحميل</a>
-            <a href="#privacy" class="nav-link" data-ar="الخصوصية" data-en="Privacy">الخصوصية</a>
-            
-            <button class="lang-toggle" onclick="toggleLang()">
-                <i class="ph ph-translate"></i> <span id="langText">EN</span>
-            </button>
-            
-            <a href="#download" class="btn-nav-download">
-                <i class="ph ph-download-simple"></i> <span data-ar="تحميل التطبيق" data-en="Download App">تحميل التطبيق</span>
-            </a>
-        </div>
-    </nav>
+  <!-- ==================== STICKY NAVBAR ==================== -->
+  <header class="navbar">
+    <div class="nav-inner">
+      <a href="#" class="brand">
+        <span class="brand-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="5" y="4" width="14" height="16" rx="3"/>
+            <path d="M9 4v16"/>
+          </svg>
+        </span>
+        <span>
+          Flashki
+          <span class="brand-sub" data-i18n="brandSub">بطاقاتك الذكية</span>
+        </span>
+      </a>
 
-    <!-- Hero Section -->
-    <section class="hero">
-        <div class="hero-badges reveal">
-            <div class="badge desktop"><i class="ph ph-desktop"></i> <span data-ar="تطبيق سطح المكتب" data-en="Desktop App">تطبيق سطح المكتب</span></div>
-            <div class="badge android"><i class="ph ph-android-logo"></i> <span data-ar="أندرويد متاح الآن" data-en="Android Now Available">أندرويد متاح الآن</span></div>
+      <nav class="nav-links">
+        <a href="#demo" data-i18n="navDemo">تجربة حية</a>
+        <a href="#features" data-i18n="navFeatures">المزايا</a>
+        <a href="#story" data-i18n="navStory">القصص والذكاء</a>
+        <a href="#download" data-i18n="navDownload">التحميل</a>
+        <a href="#faq" data-i18n="navFaq">الأسئلة</a>
+      </nav>
+
+      <div class="nav-actions">
+        <!-- 5 Theme Dots from Flashki topbar -->
+        <div class="theme-dots" role="group" aria-label="Themes">
+          <button class="theme-dot dot-cream active" data-set-theme="cream" title="Cream"></button>
+          <button class="theme-dot dot-sage" data-set-theme="sage" title="Sage"></button>
+          <button class="theme-dot dot-dark" data-set-theme="dark" title="Dark"></button>
+          <button class="theme-dot dot-slate" data-set-theme="slate" title="Slate"></button>
+          <button class="theme-dot dot-sand" data-set-theme="sand" title="Warm Sand"></button>
         </div>
-        
-        <h1 class="reveal" data-ar="تعلّم اللغات باحترافية. <br> <span>بخصوصية تامة.</span>" data-en="Learn Languages Professionally. <br> <span>With Absolute Privacy.</span>">
-            تعلّم اللغات باحترافية. <br> <span>بخصوصية تامة.</span>
-        </h1>
-        <p class="reveal" data-ar="تطبيق متكامل، سريع، وآمن 100%. يحوّل أي نص إلى بطاقات وقصص تفاعلية مدعومة بالذكاء الاصطناعي، دون الحاجة لأي حسابات أو سحابة." data-en="A complete, fast, and 100% secure app. Turns any text into interactive flashcards and stories powered by AI, with no accounts or cloud needed.">
-            تطبيق متكامل، سريع، وآمن 100%. يحوّل أي نص إلى بطاقات وقصص تفاعلية مدعومة بالذكاء الاصطناعي، دون الحاجة لأي حسابات أو سحابة.
+
+        <!-- 8 Languages Selector -->
+        <div class="lang-select-wrap">
+          <select id="langSelect" class="lang-select" aria-label="Language">
+            <option value="ar">العربية</option>
+            <option value="en">English</option>
+            <option value="de">Deutsch</option>
+            <option value="fr">Français</option>
+            <option value="es">Español</option>
+            <option value="tr">Türkçe</option>
+            <option value="fa">فارسی</option>
+            <option value="ur">اردو</option>
+          </select>
+        </div>
+
+        <a href="#download" class="btn btn-primary btn-sm" data-i18n="navCta">تحميل v1.19.0</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== HERO SECTION ==================== -->
+  <section class="hero">
+    <div class="container">
+      <div class="hero-grid">
+        <div>
+          <div class="hero-badge-row">
+            <span class="pill"><span class="pill-dot"></span> <span data-i18n="badgeOpen">مفتوح المصدر • v1.19.0</span></span>
+            <span class="pill" data-i18n="badgeLocal">تخزين محلي 100% SQLite</span>
+            <span class="pill" data-i18n="badgeFsrs">FSRS v5.4.2 + SM-2</span>
+          </div>
+
+          <h1 data-i18n="heroTitle">احفظ لغتك بعقلٍ منظّم… لا بالسحابة.</h1>
+          <p class="lead" style="margin-top: 1rem;" data-i18n="heroSub">
+            Flashki تطبيق سطح مكتب خفيف وبلا حسابات، يجمع المراجعة المتباعدة FSRS، وقصص الذكاء الاصطناعي بترجمة سطرية، وجسر نقل مع Anki — ببياناتك على جهازك.
+          </p>
+
+          <div class="hero-cta-row">
+            <a href="#download" class="btn btn-primary" data-i18n="heroDownload">
+              ⬇ تحميل Flashki v1.19.0
+            </a>
+            <a href="#demo" class="btn btn-secondary" data-i18n="heroTryDemo">
+              ▶ جرّب البطاقة الحية الآن
+            </a>
+          </div>
+
+          <div class="hero-meta">
+            <span data-i18n="metaPlatforms">💻 Windows · Linux · Android · macOS Preview</span>
+            <span data-i18n="metaNoAccount">🔒 بلا تسجيل ولا تتبّع</span>
+            <span data-i18n="metaLangs">🌐 8 لغات واجهة مع RTL كامل</span>
+          </div>
+        </div>
+
+        <!-- Authentic Flashki Desktop App Preview -->
+        <div class="app-window" aria-label="Flashki Interface Preview">
+          <div class="app-main">
+            <div class="app-topbar">
+              <span class="app-topbar-title" data-i18n="mockHomeTitle">بطاقاتي</span>
+              <span>🔍 · 5 Themes · ⛶</span>
+            </div>
+
+            <div class="welcome-card">
+              <div>
+                <h4 data-i18n="mockWelcome">مرحباً 👋</h4>
+                <p data-i18n="mockReady">لديك 8 بطاقات جاهزة للمراجعة اليوم.</p>
+              </div>
+              <span class="btn btn-primary btn-sm" data-i18n="mockStart">ابدأ مراجعة اليوم ▶</span>
+            </div>
+
+            <div class="mini-stats">
+              <div class="mini-stat">
+                <div class="mini-stat-val">0</div>
+                <div class="mini-stat-lbl" data-i18n="statDue">المستحق الآن</div>
+              </div>
+              <div class="mini-stat">
+                <div class="mini-stat-val">8</div>
+                <div class="mini-stat-lbl" data-i18n="statNewAllowed">الجديد المسموح</div>
+              </div>
+              <div class="mini-stat">
+                <div class="mini-stat-val">0</div>
+                <div class="mini-stat-lbl" data-i18n="statPostponed">الجديد المؤجل</div>
+              </div>
+              <div class="mini-stat">
+                <div class="mini-stat-val">8</div>
+                <div class="mini-stat-lbl" data-i18n="statTotal">إجمالي البطاقات</div>
+              </div>
+            </div>
+
+            <div class="mini-decks">
+              <div class="mini-deck">
+                <div class="mini-deck-title" data-i18n="mockDeck1">الألمانية · مفردات (Demo)</div>
+                <div class="mini-deck-sub">
+                  <span data-i18n="mockDeck1Sub">5 بطاقات · FSRS</span>
+                  <span>0%</span>
+                </div>
+              </div>
+              <div class="mini-deck green">
+                <div class="mini-deck-title" data-i18n="mockDeck2">الألمانية · عبارات (Demo)</div>
+                <div class="mini-deck-sub">
+                  <span data-i18n="mockDeck2Sub">3 بطاقات · جاهزة الآن</span>
+                  <span>0%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <aside class="app-sidebar">
+            <div>
+              <div class="sb-brand">
+                <span class="sb-logo">F</span>
+                <div>
+                  <strong>Flashki</strong>
+                </div>
+              </div>
+              <div class="sb-nav">
+                <div class="sb-item active">
+                  <span data-i18n="sbToday">🏠 اليوم</span>
+                  <span class="sb-badge">8</span>
+                </div>
+                <div class="sb-item"><span data-i18n="sbReading">📖 القراءة</span></div>
+                <div class="sb-item"><span data-i18n="sbCards">🗂 البطاقات</span></div>
+                <div class="sb-item accent"><span data-i18n="sbAdd">+ إضافة</span></div>
+                <div class="sb-item"><span data-i18n="sbAbout">⚙ حول التطبيق</span></div>
+              </div>
+            </div>
+            <div style="font-size: 0.72rem; color: var(--text-muted);">
+              <div data-i18n="sbExport">⬆ تصدير</div>
+              <div style="margin-top: 0.3rem;" data-i18n="sbImport">⬇ استيراد</div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TRUST BAR ==================== -->
+  <div class="trust-bar">
+    <div class="container">
+      <div class="trust-items">
+        <div class="trust-item">🦀 <span data-i18n="trustRust">نواة Rust + Tauri 2.12.5</span></div>
+        <div class="trust-item">🗄️ <span data-i18n="trustSqlite">SQLite WAL + معاملات ذرية</span></div>
+        <div class="trust-item" id="networkNote">البيانات محلية. قد يُرسل النص إلى Gemini أو خدمات النطق. قد تختلف قوالب Anki المخصصة.</div>
+        <div class="trust-item">🎴 <span data-i18n="trustAnki">نقل .apkg / .colpkg</span></div>
+        <div class="trust-item">✨ <span data-i18n="trustGemini">Google Gemini + Edge Neural TTS</span></div>
+        <div class="trust-item">🧪 <span data-i18n="trustCrash">مُختبَر ضد الانهيار وسط المعاملة</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== INTERACTIVE STUDY DEMO ==================== -->
+  <section id="demo" class="section">
+    <div class="container">
+      <div class="section-head center">
+        <span class="eyebrow" data-i18n="demoEyebrow">تجربة تفاعلية حقيقية</span>
+        <h2 data-i18n="demoTitle">جرّب شاشة الدراسة الآن — دون تثبيت</h2>
+        <p class="lead" data-i18n="demoSub">
+          هذه هي واجهة المراجعة نفسها في Flashki. اضغط «اقلب البطاقة» أو مفتاح المسافة، استمع للنطق، ثم قيّم بالأزرار الأربعة لترى جدولة FSRS.
         </p>
-        
-        <div class="hero-buttons reveal">
-            <a href="#download" class="btn-primary">
-                <i class="ph ph-download-simple"></i> <span data-ar="تحميل التطبيق الآن" data-en="Download App Now">تحميل التطبيق الآن</span>
-            </a>
+      </div>
+
+      <div class="study-stage">
+        <div class="study-top">
+          <div>
+            <div class="study-deck-tag" data-i18n="demoDeckName">الألمانية · مفردات (Demo)</div>
+            <div style="font-size: 0.78rem; color: var(--text-muted);" data-i18n="demoSession">جلسة مراجعة · FSRS v5.4.2</div>
+          </div>
+          <div class="pill">
+            <span data-i18n="demoShortcut">Space = قلب · 1-4 = تقييم</span>
+          </div>
         </div>
 
-        <!-- 3D Flip Flashcard Mockup -->
-        <div class="mockup-wrapper reveal">
-            <div class="flashcard-scene">
-                <div class="flashcard" id="myCard">
-                    <!-- Front -->
-                    <div class="card-face card-front">
-                        <div class="app-header">
-                            <div class="speaker-btn"><i class="ph ph-speaker-high"></i></div>
-                            <div class="tags">
-                                <span class="tag">story</span>
-                                <span class="tag b1">B1</span>
-                            </div>
-                        </div>
-                        
-                        <div class="word-display">unterstützen</div>
-                        
-                        <button class="flip-btn" onclick="flipCard(event)">
-                            <span data-ar="اقلب البطاقة" data-en="Flip Card">اقلب البطاقة</span> <i class="ph ph-arrows-clockwise"></i>
-                        </button>
-                    </div>
-                    
-                    <!-- Back -->
-                    <div class="card-face card-back">
-                        <div class="app-header">
-                            <div class="speaker-btn" style="color: #16a34a;"><i class="ph ph-check-circle"></i></div>
-                            <div class="tags">
-                                <span class="tag" style="background: #f0fdf4; color: #16a34a;">Saved</span>
-                            </div>
-                        </div>
-                        
-                        <div class="meaning-display">
-                            <span data-ar="يدعم / يساند" data-en="Supports / Assists">يدعم / يساند</span>
-                            <div class="example-display">Herr Becker unterstützt ihn.<br><span style="color: var(--primary);" data-ar="السيد بيكر يدعمه." data-en="Mr. Becker supports him.">السيد بيكر يدعمه.</span></div>
-                        </div>
-                        
-                        <button class="flip-btn" onclick="flipCard(event)">
-                            <span data-ar="إعادة" data-en="Reset">إعادة</span> <i class="ph ph-arrow-u-up-left"></i>
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Features Section -->
-    <section id="features" class="features">
-        <h2 class="section-title reveal" data-ar="صُمم ليمنحك الأفضل" data-en="Designed to give you the best">صُمم ليمنحك الأفضل</h2>
-
-        <!-- Feature 1: Story Reader -->
-        <div class="feature-row reveal">
-            <div class="feature-text">
-                <h3 data-ar="اقرأ القصص بسلاسة" data-en="Read Stories Smoothly">اقرأ القصص بسلاسة</h3>
-                <p data-ar="ترجمة فورية، نطق بشري، وواجهة نظيفة. اضغط على أي كلمة لمعرفة معناها، وحوّلها إلى بطاقة بضغطة واحدة دون مغادرة الصفحة." data-en="Instant translation, human-like speech, and a clean interface. Click any word to see its meaning, and turn it into a flashcard with one click without leaving the page.">ترجمة فورية، نطق بشري، وواجهة نظيفة. اضغط على أي كلمة لمعرفة معناها، وحوّلها إلى بطاقة بضغطة واحدة دون مغادرة الصفحة.</p>
-            </div>
-            <div class="feature-visual">
-                <div class="app-story">
-                    <div class="story-sidebar">
-                        <div class="sidebar-item active"></div>
-                        <div class="sidebar-item"></div>
-                        <div class="sidebar-item"></div>
-                    </div>
-                    <div class="story-content">
-                        <div class="story-top">
-                            <span class="story-title">Ein neuer Weg</span>
-                            <span style="font-size: 0.8rem; color: var(--text-muted);">B1</span>
-                        </div>
-                        <div class="story-text">
-                            Als Tareq vor zwei Jahren nach Deutschland kam, wusste er noch nicht genau, wie seine berufliche Zukunft aussehen würde. Nach dem Sprachkurs 
-                            
-                            <div class="word-wrapper">
-                                <span class="hover-word">entschied</span>
-                                <div class="word-popup">
-                                    <div class="popup-header">
-                                        <span>entschied</span>
-                                        <i class="ph ph-x" style="color: var(--text-muted); cursor: pointer;"></i>
-                                    </div>
-                                    <div class="popup-trans">
-                                        <strong data-ar="الترجمة:" data-en="Meaning:">الترجمة:</strong> 
-                                        <span data-ar="قرر (فعل)" data-en="decided (verb)">قرر (فعل)</span>
-                                    </div>
-                                    <button class="popup-btn">
-                                        <i class="ph ph-lightning"></i> <span data-ar="تحويل إلى بطاقة" data-en="Convert to Card">تحويل إلى بطاقة</span>
-                                    </button>
-                                </div>
-                            </div>
-                            
-                            er sich für ein duales System.
-                        </div>
-                    </div>
-                </div>
-            </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="demoProgress"></div>
         </div>
 
-        <!-- Feature 2: AI Generation -->
-        <div class="feature-row reverse reveal">
-            <div class="feature-text">
-                <h3 data-ar="ذكاء اصطناعي يبني بطاقاتك" data-en="AI Builds Your Cards">ذكاء اصطناعي يبني بطاقاتك</h3>
-                <p data-ar="الصق أي نص طويل، وسيقوم Gemini باستخراج الكلمات المهمة، وترجمتها، ووضع أمثلة سياقية لها، وتوليد بطاقات احترافية في ثوانٍ." data-en="Paste any long text, and Gemini will extract key words, translate them, provide contextual examples, and generate professional flashcards in seconds.">الصق أي نص طويل، وسيقوم Gemini باستخراج الكلمات المهمة، وترجمتها، ووضع أمثلة سياقية لها، وتوليد بطاقات احترافية في ثوانٍ.</p>
+        <div class="flashcard-box">
+          <div class="fc-top">
+            <button class="fc-audio-btn" id="speakBtn" title="Listen">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+              </svg>
+            </button>
+            <span class="fc-tag" id="fcStatusTag" data-i18n="fcNewTag">جديدة</span>
+          </div>
+
+          <div class="fc-body">
+            <div class="fc-word" id="fcFrontWord">
+              <span class="article">die</span> Wohnung
             </div>
-            <div class="feature-visual">
-                <div class="app-ai">
-                    <div class="ai-header">
-                        <div style="font-weight: 700; font-size: 0.9rem;"><i class="ph ph-sparkle" style="color: var(--primary);"></i> <span data-ar="إدخال بالذكاء الاصطناعي" data-en="AI Input">إدخال بالذكاء الاصطناعي</span></div>
-                        <div class="ai-badge"><i class="ph ph-check-circle"></i> Gemini</div>
-                    </div>
-                    <div class="ai-input-area">
-                        <span data-ar="الصق نصاً طويلاً – سيستخرج الذكاء الاصطناعي الكلمات الأحدى ويحولها إلى بطاقات..." data-en="Paste long text - AI will extract key words and convert them to cards...">الصق نصاً طويلاً – سيستخرج الذكاء الاصطناعي الكلمات الأحدى ويحولها إلى بطاقات...</span>
-                    </div>
-                    <div class="ai-footer">
-                        <div class="ai-options">
-                            <div class="ai-option" data-ar="5 بطاقات" data-en="5 Cards">5 بطاقات</div>
-                            <div class="ai-option active" data-ar="10 بطاقات" data-en="10 Cards">10 بطاقات</div>
-                        </div>
-                        <button class="ai-gen-btn">
-                            <i class="ph ph-magic-wand"></i> <span data-ar="توليد" data-en="Generate">توليد</span>
-                        </button>
-                    </div>
-                </div>
+
+            <div class="fc-back-content" id="fcBack">
+              <div class="fc-translation" id="fcTranslation">الشقة</div>
+              <div class="fc-example" id="fcExample">
+                Die Wohnung liegt im dritten Stock und hat einen schönen Balkon.
+              </div>
+              <div class="fc-fsrs-note" id="fcFsrsNote">FSRS: الاستقرار = 3.2 يوم · الاحتمال = 90%</div>
             </div>
+          </div>
         </div>
 
-        <!-- Feature 3: White Language Menu -->
-        <div class="feature-row reveal">
-            <div class="feature-text">
-                <h3 data-ar="واجهة تتحدث لغتك" data-en="An Interface That Speaks Your Language">واجهة تتحدث لغتك</h3>
-                <p data-ar="Flashki يدعم 8 لغات كاملة (RTL و LTR) لتجربة تعلم سلسة. اختر لغتك المفضلة وابدأ فوراً." data-en="Flashki supports 8 full languages (RTL & LTR) for a seamless learning experience. Choose your favorite language and start immediately.">Flashki يدعم 8 لغات كاملة (RTL و LTR) لتجربة تعلم سلسة. اختر لغتك المفضلة وابدأ فوراً.</p>
-            </div>
-            <div class="feature-visual lang-feature-container">
-                <div class="white-lang-menu">
-                    <div class="lang-menu-header">
-                        <span data-ar="اختر اللغة" data-en="Select Language">اختر اللغة</span>
-                        <i class="ph ph-caret-down"></i>
-                    </div>
-                    <div class="white-lang-item active">
-                        <span>العربية</span> <i class="ph ph-check"></i>
-                    </div>
-                    <div class="white-lang-item">
-                        <span>English</span>
-                    </div>
-                    <div class="white-lang-item">
-                        <span>Deutsch</span>
-                    </div>
-                    <div class="white-lang-item">
-                        <span>Español</span>
-                    </div>
-                </div>
-            </div>
+        <div class="fc-actions">
+          <button class="btn-flip" id="flipBtn">
+            <span data-i18n="flipCard">اقلب البطاقة</span> ↻
+          </button>
+
+          <div class="rating-grid" id="ratingGrid" style="opacity: 0.45; pointer-events: none;">
+            <button class="rate-btn rate-1" data-rating="1">
+              <span class="rate-key">1</span>
+              <span data-i18n="rateEasy">سهل</span>
+              <small data-i18n="rateEasyInt">8 أيام</small>
+            </button>
+            <button class="rate-btn rate-2" data-rating="2">
+              <span class="rate-key">2</span>
+              <span data-i18n="rateGood">تذكّرت</span>
+              <small data-i18n="rateGoodInt">10 د</small>
+            </button>
+            <button class="rate-btn rate-3" data-rating="3">
+              <span class="rate-key">3</span>
+              <span data-i18n="rateHard">بصعوبة</span>
+              <small data-i18n="rateHardInt">6 د</small>
+            </button>
+            <button class="rate-btn rate-4" data-rating="4">
+              <span class="rate-key">4</span>
+              <span data-i18n="rateAgain">نسيت</span>
+              <small data-i18n="rateAgainInt">1 د</small>
+            </button>
+          </div>
         </div>
-    </section>
+      </div>
+    </div>
+  </section>
 
-    <!-- FAQ Section -->
-    <section id="faq" class="faq-section">
-        <div class="faq-container">
-            <h2 class="section-title reveal" data-ar="الأسئلة الشائعة" data-en="Frequently Asked Questions">الأسئلة الشائعة</h2>
-            
-            <details class="faq-item reveal">
-                <summary data-ar="هل التطبيق مجاني بالكامل؟" data-en="Is the app completely free?">هل التطبيق مجاني بالكامل؟</summary>
-                <p data-ar="نعم، Flashki مفتوح المصدر ومجاني بالكامل. لا توجد اشتراكات خفية أو رسوم إجبارية. أنت تتحكم في بياناتك وتستخدم التطبيق محلياً 100%." data-en="Yes, Flashki is open-source and completely free. There are no hidden subscriptions or forced fees. You control your data and use the app 100% locally.">نعم، Flashki مفتوح المصدر ومجاني بالكامل. لا توجد اشتراكات خفية أو رسوم إجبارية. أنت تتحكم في بياناتك وتستخدم التطبيق محلياً 100%.</p>
-            </details>
+  <!-- ==================== BENTO FEATURES ==================== -->
+  <section id="features" class="section" style="background: var(--bg-subtle);">
+    <div class="container">
+      <div class="section-head center">
+        <span class="eyebrow purple" data-i18n="featEyebrow">هندسة متكاملة</span>
+        <h2 data-i18n="featTitle">كل ما تحتاجه لتعلم لغة… في تطبيق واحد صغير</h2>
+        <p class="lead" data-i18n="featSub">
+          لا اشتراكات شهرية ولا قفل ملفاتك داخل خدمة مغلقة. كل ميزة صُممت لتعمل محلياً وبسرعة فائقة.
+        </p>
+      </div>
 
-            <details class="faq-item reveal">
-                <summary data-ar="هل يحتاج التطبيق إلى اتصال بالإنترنت؟" data-en="Does the app require an internet connection?">هل يحتاج التطبيق إلى اتصال بالإنترنت؟</summary>
-                <p data-ar="التطبيق يعمل محلياً بالكامل (Offline) لمراجعة البطاقات وقراءة القصص. تحتاج للإنترنت فقط إذا أردت استخدام ميزات الذكاء الاصطناعي (لتوليد القصص أو ترجمة الكلمات) أو لتشغيل النطق الصوتي عبر Edge TTS." data-en="The app works fully offline for reviewing flashcards and reading stories. You only need the internet if you want to use AI features (to generate stories or translate words) or to use Edge TTS voice.">التطبيق يعمل محلياً بالكامل (Offline) لمراجعة البطاقات وقراءة القصص. تحتاج للإنترنت فقط إذا أردت استخدام ميزات الذكاء الاصطناعي (لتوليد القصص أو ترجمة الكلمات) أو لتشغيل النطق الصوتي عبر Edge TTS.</p>
-            </details>
+      <div class="bento">
+        <!-- Card 1: FSRS + SM-2 -->
+        <article class="bento-card col-4">
+          <div>
+            <div class="feature-icon purple">🧠</div>
+            <h3 data-i18n="b1Title">خوارزميتا FSRS v5.4.2 و SM-2</h3>
+            <p style="color: var(--text-secondary); margin-top: 0.5rem; font-size: 0.93rem;" data-i18n="b1Desc">
+              FSRS افتراضياً للملفات الجديدة مع إمكانية التبديل الفوري إلى SM-2 الكلاسيكي، ومعاينة تأثير 7 أيام قبل الحفظ.
+            </p>
+          </div>
+          <div class="format-pills">
+            <span class="format-pill">FSRS 5.4.2</span>
+            <span class="format-pill">SM-2</span>
+            <span class="format-pill" data-i18n="b1Pill">إملاء 20%</span>
+            <span class="format-pill" data-i18n="b1Pill2">إعادة تعلم ذكية</span>
+          </div>
+        </article>
 
-            <details class="faq-item reveal">
-                <summary data-ar="أين يتم حفظ بياناتي وبياناتي؟" data-en="Where is my data stored?">أين يتم حفظ بياناتي؟</summary>
-                <p data-ar="جميع بياناتك (البطاقات، القصص، الإعدادات) يتم حفظها في قاعدة بيانات محلية (SQLite) على جهازك فقط. لا نقوم برفعها إلى أي سحابة، مما يضمن خصوصيتك المطلقة وسرعة فائقة." data-en="All your data (flashcards, stories, settings) is stored in a local database (SQLite) on your device only. We don't upload it to any cloud, ensuring your absolute privacy and high speed.">جميع بياناتك (البطاقات، القصص، الإعدادات) يتم حفظها في قاعدة بيانات محلية (SQLite) على جهازك فقط. لا نقوم برفعها إلى أي سحابة، مما يضمن خصوصيتك المطلقة وسرعة فائقة.</p>
-            </details>
+        <!-- Card 2: Anki Bridge -->
+        <article class="bento-card col-4">
+          <div>
+            <div class="feature-icon">🎴</div>
+            <h3 data-i18n="b2Title">جسر نقل مع Anki</h3>
+            <p style="color: var(--text-secondary); margin-top: 0.5rem; font-size: 0.93rem;" data-i18n="b2Desc">
+              استورد وصدّر حزم <code>.apkg</code> و<code>.colpkg</code> مع الوسائط والوسوم، بالإضافة إلى TXT وCSV وXLSX وJSON.
+            </p>
+          </div>
+          <div class="format-pills">
+            <span class="format-pill">.apkg</span>
+            <span class="format-pill">.colpkg</span>
+            <span class="format-pill">.xlsx</span>
+            <span class="format-pill">.csv / .tsv</span>
+            <span class="format-pill">.json</span>
+          </div>
+        </article>
 
-            <details class="faq-item reveal">
-                <summary data-ar="هل يتوفر تطبيق أندرويد؟" data-en="Is there an Android app?">هل يتوفر تطبيق أندرويد؟</summary>
-                <p data-ar="نعم! نسخة الأندرويد متاحة الآن بصيغة APK — حمّلها من قسم التحميل أعلاه أو من صفحة GitHub Releases الخاص بنا. مبنية بنفس محرك Tauri 2 وتعمل بنفس الميزات: بطاقات، قصص، نطق، وخصوصية كاملة." data-en="Yes! The Android version is now available as an APK — download it from the section above or from our GitHub Releases page. Built with the same Tauri 2 engine and the same features: cards, stories, TTS, and full privacy.">نعم! نسخة الأندرويد متاحة الآن بصيغة APK — حمّلها من قسم التحميل أعلاه أو من صفحة GitHub Releases الخاص بنا. مبنية بنفس محرك Tauri 2 وتعمل بنفس الميزات: بطاقات، قصص، نطق، وخصوصية كاملة.</p>
-            </details>
-        </div>
-    </section>
+        <!-- Card 3: TTS -->
+        <article class="bento-card col-4">
+          <div>
+            <div class="feature-icon green">🔊</div>
+            <h3 data-i18n="b3Title">نطق طبيعي وتوقيت الكلمات</h3>
+            <p style="color: var(--text-secondary); margin-top: 0.5rem; font-size: 0.93rem;" data-i18n="b3Desc">
+              أصوات Microsoft Edge Neural TTS عبر WebSocket مع تظليل الكلمة المنطوقة (WordBoundary)، وتسجيل صوتي لكل بطاقة.
+            </p>
+          </div>
+          <div class="format-pills">
+            <span class="format-pill">Edge Neural TTS</span>
+            <span class="format-pill">Android Offline TTS</span>
+            <span class="format-pill">Web Speech</span>
+          </div>
+        </article>
 
-    <!-- Dedicated Download Section -->
-    <section id="download" class="download-section reveal">
-        <div class="download-container">
-            <h2 data-ar="حمّل التطبيق الآن" data-en="Download the App Now">حمّل التطبيق الآن</h2>
-            <p data-ar="اختر نظام التشغيل الخاص بك لبدء رحلة التعلم. التطبيق يعمل محلياً بالكامل." data-en="Choose your operating system to start your learning journey. The app works fully locally.">اختر نظام التشغيل الخاص بك لبدء رحلة التعلم. التطبيق يعمل محلياً بالكامل.</p>
-            
-            <div class="download-grid">
-                <!-- Windows (Devicon) -->
-                <a href="https://github.com/7amzalam/flashki/releases/download/v1.7.4/Flashki_1.7.4_x64-setup.exe" target="_blank" class="download-card clickable">
-                    <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/windows11/windows11-original.svg" alt="Windows" class="os-icon">
-                    <h4>Windows</h4>
-                    <span>.exe</span>
-                </a>
-                
-                <!-- Debian (Devicon) -->
-                <a href="https://github.com/7amzalam/flashki/releases/download/v1.7.4/Flashki_1.7.4_amd64.deb" target="_blank" class="download-card clickable">
-                    <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/linux/linux-original.svg" alt="Linux" class="os-icon">
-                    <h4>Linux (Debian)</h4>
-                    <span>.deb</span>
-                </a>
+        <!-- Card 4: Local SQLite & Atomic Transactions (7 cols) -->
+        <article class="bento-card col-7">
+          <div>
+            <div class="feature-icon">🛡️</div>
+            <h3 data-i18n="b4Title">محرك محلي 100% — محصّن ضد انقطاع الكهرباء والانهيار</h3>
+            <p style="color: var(--text-secondary); margin-top: 0.5rem; font-size: 0.93rem;" data-i18n="b4Desc">
+              كل تقييم يُكتب داخل معاملة <code>BEGIN IMMEDIATE</code> مع مفتاح منع تكرار <code>rating_uid</code> ونسخ احتياطي <code>VACUUM INTO</code> مُتحقق منه قبل أي ترحيل.
+            </p>
+          </div>
+          <div class="terminal-box">
+<span class="t-muted">// src-tauri/src/rating_tx.rs</span>
+<span class="t-purple">BEGIN IMMEDIATE</span>;
+  <span class="t-amber">INSERT OR IGNORE</span> INTO reviews(rating_uid, card_id, rating, due_at) ...
+  <span class="t-amber">UPDATE</span> cards <span class="t-amber">SET</span> stability = ..., difficulty = ...;
+  <span class="t-green">✓ VACUUM INTO backup_pre_migrate.db (integrity_check = ok)</span>
+<span class="t-purple">COMMIT</span>; <span class="t-muted">-- صفر تلف بيانات حتى مع SIGKILL</span>
+          </div>
+        </article>
 
-                <!-- AppImage (Devicon) -->
-                <a href="https://github.com/7amzalam/flashki/releases/download/v1.7.4/Flashki_1.7.4_amd64.AppImage" target="_blank" class="download-card clickable">
-                    <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/linux/linux-original.svg" alt="Linux" class="os-icon">
-                    <h4>Linux (AppImage)</h4>
-                    <span>.AppImage</span>
-                </a>
+        <!-- Card 5: 8 Languages & RTL (5 cols) -->
+        <article class="bento-card col-5">
+          <div>
+            <div class="feature-icon blue">🌐</div>
+            <h3 data-i18n="b5Title">8 لغات واجهة مع دعم RTL/LTR كامل</h3>
+            <p style="color: var(--text-secondary); margin-top: 0.5rem; font-size: 0.93rem;" data-i18n="b5Desc">
+              1169 مفتاح ترجمة متكافئة عبر العربية، الإنجليزية، الألمانية، الفرنسية، الإسبانية، التركية، الفارسية، والأردية — مع قواعد ألمانية مدمجة.
+            </p>
+          </div>
+          <div class="format-pills">
+            <span class="format-pill">العربية RTL</span>
+            <span class="format-pill">English</span>
+            <span class="format-pill">Deutsch</span>
+            <span class="format-pill">Français</span>
+            <span class="format-pill">Español</span>
+            <span class="format-pill">Türkçe</span>
+            <span class="format-pill">فارسی RTL</span>
+            <span class="format-pill">اردو RTL</span>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
 
-                <!-- Android (Devicon) -->
-                <a href="https://github.com/7amzalam/flashki/releases/download/v1.7.4/flashki-android-v1.7.4.apk" target="_blank" class="download-card clickable">
-                    <div class="badge-soon" data-ar="متاح الآن" data-en="Available">متاح الآن</div>
-                    <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/android/android-original.svg" alt="Android" class="os-icon">
-                    <h4>Android</h4>
-                    <span>.apk</span>
-                </a>
+  <!-- ==================== STORY READER & AI SECTION ==================== -->
+  <section id="story" class="section">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow" data-i18n="storyEyebrow">قصص تفاعلية + Gemini</span>
+        <h2 data-i18n="storyTitle">تعلّم من سياق حقيقي… واضغط أي كلمة لتصبح بطاقة</h2>
+        <p class="lead" data-i18n="storySub">
+          اكتب فكرة قصيرة أو الصق نصاً طويلاً، ودع Flashki يولّد قصة بمستوى CEFR مناسب مع ترجمة سطرية وأسئلة فهم فورية.
+        </p>
+      </div>
+
+      <div class="bento">
+        <div class="col-7">
+          <div class="story-reader-mock">
+            <div class="story-meta-bar">
+              <span class="story-badge">🇩🇪 قصة (الألمانية) · B1 · 81 كلمة</span>
+              <span style="color: var(--text-muted); font-weight: 600;">Flashki Reader</span>
             </div>
-            
-            <div class="download-note">
-                <i class="ph ph-info"></i> 
-                <span data-ar="جميع الإصدارات متاحة على " data-en="All versions are available on ">جميع الإصدارات متاحة على </span>
-                <a href="https://github.com/7amzalam/flashki/releases" target="_blank" data-ar="صفحة GitHub Releases" data-en="GitHub Releases page">صفحة GitHub Releases</a>.
+            <p class="story-text">
+              Anna kam gestern in Berlin an. Der Zug war leider zu spät. Es regnete den ganzen Tag. Sie nahm ihr Gepäck und fuhr mit dem Taxi zu ihrer neuen
+              <span class="clickable-word" data-word="die Wohnung" data-trans="الشقة">Wohnung</span>.
+              Der
+              <span class="clickable-word" data-word="der Vermieter" data-trans="المالك / المؤجّر">Vermieter</span>
+              wartete schon vor der Tür und begrüßte sie freundlich. Am Abend ging Anna in ein kleines Restaurant an der Ecke. Sie bestellte eine Suppe und einen Salat. Das Essen war
+              <span class="clickable-word" data-word="köstlich" data-trans="لذيذ">köstlich</span>,
+              und der Kellner war sehr höflich.
+            </p>
+
+            <div class="word-popover" id="wordPopover">
+              <div>
+                <strong id="popWord">die Wohnung</strong> — <span id="popTrans">الشقة</span>
+              </div>
+              <button class="btn btn-purple btn-sm" id="convertCardBtn" data-i18n="convertToCard">+ حوّلها إلى بطاقة</button>
             </div>
-        </div>
-    </section>
 
-    <!-- Privacy Section -->
-    <section id="privacy" class="privacy reveal">
-        <i class="ph ph-shield-check privacy-icon"></i>
-        <h2 data-ar="بياناتك ملكك وحدك" data-en="Your data is yours alone">بياناتك ملكك وحدك</h2>
-        <p data-ar="لا سحابة، لا حسابات، لا تتبع. قاعدة بياناتك محفوظة محلياً على جهازك لتضمن السرعة القصوى والأمان التام. حتى مفتاح الذكاء الاصطناعي الخاص بك لا يغادر جهازك." data-en="No cloud, no accounts, no tracking. Your database is stored locally on your device for maximum speed and absolute security. Even your AI key never leaves your device.">لا سحابة، لا حسابات، لا تتبع. قاعدة بياناتك محفوظة محلياً على جهازك لتضمن السرعة القصوى والأمان التام. حتى مفتاح الذكاء الاصطناعي الخاص بك لا يغادر جهازك.</p>
-    </section>
-
-    <!-- Footer -->
-    <footer>
-        <div class="footer-content">
-            <a href="#" class="logo-container">
-                <div class="logo-text" style="font-size: 1.4rem;">
-                    <span class="flash">flash</span><span class="ki">ki</span>
-                </div>
-                <div class="logo-icon" style="transform: scale(0.8);">
-                    <div class="logo-bg-orange"></div>
-                    <div class="logo-bg-blue">
-                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <rect x="4" y="4" width="14" height="14" rx="3" stroke="white" stroke-width="2"/>
-                            <rect x="9" y="9" width="11" height="11" rx="2" fill="#1e3a8a" stroke="white" stroke-width="2"/>
-                        </svg>
-                    </div>
-                </div>
-            </a>
-            <div class="footer-links">
-                <a href="https://github.com/7amzalam/flashki" target="_blank">GitHub</a>
-                <a href="https://github.com/7amzalam/flashki/releases" target="_blank">Releases</a>
-                <a href="https://github.com/7amzalam/flashki/blob/main/LICENSE" target="_blank">License</a>
+            <div class="story-translation-line">
+              <strong>الترجمة السطرية:</strong> وصلت آنا أمس إلى برلين. تأخر القطار للأسف. أمطرت طوال اليوم. أخذت أمتعتها وذهبت بالتاكسي إلى شقتها الجديدة. كان المالك ينتظرها أمام الباب ورحّب بها بلطف.
             </div>
+          </div>
         </div>
-        <div class="footer-bottom">
-            <span data-ar="صُنع بشغف لدعم تعلم اللغات. © 2026 Flashki." data-en="Built with passion for language learning. © 2026 Flashki.">صُنع بشغف لدعم تعلم اللغات. © 2026 Flashki.</span>
-        </div>
-    </footer>
 
-    <script>
-        // 3D Card Flip Logic
-        function flipCard(event) {
-            event.stopPropagation(); 
-            const card = document.getElementById('myCard');
-            card.classList.toggle('flipped');
+        <div class="col-5" style="display: flex; flex-direction: column; gap: 1.2rem;">
+          <div class="bento-card" style="flex: 1;">
+            <div>
+              <div class="feature-icon purple">✨</div>
+              <h3 data-i18n="aiCardTitle">مولّد بطاقات وقصص متعدد النماذج</h3>
+              <p style="color: var(--text-secondary); margin-top: 0.5rem; font-size: 0.92rem;" data-i18n="aiCardDesc">
+                عائلة Google Gemini 3.x Flash مع فحص حي <code>ListModels</code> وشفاء تلقائي للنماذج الميتة عند الإقلاع، ومفتاحك يبقى على جهازك فقط.
+              </p>
+            </div>
+            <div class="format-pills">
+              <span class="format-pill" data-i18n="aiPill1">توليد بطاقات من نص</span>
+              <span class="format-pill" data-i18n="aiPill2">أسئلة فهم للقصص</span>
+              <span class="format-pill" data-i18n="aiPill3">ترجمة سطرية</span>
+            </div>
+          </div>
+
+          <div class="bento-card" style="flex: 1;">
+            <div>
+              <div class="feature-icon green">📊</div>
+              <h3 data-i18n="diagTitle">تشخيص ذكي ونقاط الضعف</h3>
+              <p style="color: var(--text-secondary); margin-top: 0.5rem; font-size: 0.92rem;" data-i18n="diagDesc">
+                دفتر أخطاء، كلمات مهددة بالنسيان، قواعد ألمانية تلقائية (أدوات التعريف)، ووضع تكيفي يبني قصصاً من كلماتك الصعبة.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== DOWNLOAD CENTER ==================== -->
+  <section id="download" class="section" style="background: var(--bg-subtle);">
+    <div class="container">
+      <div class="section-head center">
+        <span class="eyebrow" data-i18n="dlEyebrow">مركز التحميل — الإصدار 1.19.0</span>
+        <h2 data-i18n="dlTitle">حمّل Flashki لنظامك في ثوانٍ</h2>
+        <p class="lead" data-i18n="dlSub">
+          حزمة مستقلة ومفتوحة المصدر (~8 ميغابايت كوداً مصدرياً + نواة Rust خفيفة). لا حساب ولا اشتراك.
+        </p>
+      </div>
+
+            <div class="download-box">
+        <div id="fkReleaseStatus" role="status" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;margin-bottom:1.25rem;padding:0.75rem 1rem;border-radius:12px;background:var(--bg);border:1px solid var(--border);font-size:0.88rem;color:var(--text-secondary);">
+          <span><strong id="fkRelVersion" style="color:var(--text);margin-inline-end:0.5rem;">v1.19.0</strong><span role="status" id="fkRelMsg">جارٍ فحص أحدث إصدار من GitHub…</span></span>
+          <span style="display:inline-flex;align-items:center;gap:0.65rem;">
+            <button type="button" id="fkRelRetry" class="btn btn-secondary btn-sm" hidden>↻ تحديث</button>
+            <a href="https://github.com/7amzalam/flashki/releases/latest" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;">GitHub Releases ↗</a>
+          </span>
+        </div>
+        <div class="os-tabs" role="tablist">
+          <button class="os-tab active" data-os="windows">🪟 Windows</button>
+          <button class="os-tab" data-os="linux">🐧 Linux</button>
+          <button class="os-tab" data-os="android">🤖 Android</button>
+          <button class="os-tab" data-os="macos">🍎 macOS</button>
+          <button class="os-tab" data-os="web">🌐 Web Demo</button>
+        </div>
+
+        <!-- Windows Panel -->
+        <div class="os-panel active" data-panel="windows">
+          <div>
+            <h3 data-i18n="winTitle">Flashki لـ Windows 10 / 11 (64-bit)</h3>
+            <p style="color: var(--text-secondary); margin-top: 0.45rem;" data-i18n="winDesc">
+              مثبّت MSI أو NSIS مع تحديث ذاتي مدمج عبر توقيع Minisign ونسخة احتياطية تلقائية قبل كل ترقية.
+            </p>
+            <div class="dl-meta-list">
+              <div class="dl-meta-row"><span data-i18n="metaVer">الإصدار</span><strong>v1.19.0</strong></div>
+              <div class="dl-meta-row"><span data-i18n="metaFormat">الصيغ</span><strong>.msi / .exe (NSIS)</strong></div>
+              <div class="dl-meta-row"><span data-i18n="metaUpdate">التحديث الذاتي</span><strong data-i18n="metaSupported">مدعوم (Minisign)</strong></div>
+            </div>
+            <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+              <a id="dlWinMsi" href="https://github.com/7amzalam/flashki/releases/latest" target="_blank" rel="noopener" class="btn btn-primary" data-i18n="dlWinBtn">⬇ تحميل مثبّت Windows (.msi)</a>
+              <a id="dlWinExe" href="https://github.com/7amzalam/flashki/releases/latest" target="_blank" rel="noopener" class="btn btn-secondary" data-i18n="dlWinAlt">تحميل NSIS (.exe)</a>
+            </div>
+          </div>
+          <div class="terminal-box">
+<span class="t-green">✓ checksum verified</span>
+<span class="t-amber">Package:</span> Flashki_1.19.0_x64_en-US.msi
+<span class="t-amber">Engine:</span> Tauri 2.12.5 + rusqlite 0.32
+<span class="t-amber">Storage:</span> %APPDATA%\com.flashki.app
+<span class="t-purple">Auto-Backup:</span> VACUUM INTO pre_upgrade
+          </div>
+        </div>
+
+        <!-- Linux Panel -->
+        <div class="os-panel" data-panel="linux">
+          <div>
+            <h3 data-i18n="linTitle">Flashki لـ Linux (deb / rpm / AppImage)</h3>
+            <p style="color: var(--text-secondary); margin-top: 0.45rem;" data-i18n="linDesc">
+              حزمة AppImage مصغّرة (~5MB) أو حزم deb/rpm، مع دعم كامل لـ WebKitGTK وTTS.
+            </p>
+            <div class="dl-meta-list">
+              <div class="dl-meta-row"><span data-i18n="metaVer">الإصدار</span><strong>v1.19.0</strong></div>
+              <div class="dl-meta-row"><span data-i18n="metaFormat">الصيغ</span><strong>.AppImage / .deb / .rpm</strong></div>
+              <div class="dl-meta-row"><span data-i18n="metaUpdate">التحديث الذاتي</span><strong data-i18n="metaAppImageNote">AppImage قابل للكتابة</strong></div>
+            </div>
+            <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+              <a id="dlLinAppImage" href="https://github.com/7amzalam/flashki/releases/latest" target="_blank" rel="noopener" class="btn btn-primary" data-i18n="dlLinBtn">⬇ تحميل AppImage</a>
+              <a id="dlLinDeb" href="https://github.com/7amzalam/flashki/releases/latest" target="_blank" rel="noopener" class="btn btn-secondary" data-i18n="dlLinAlt">تحميل .deb</a>
+              <a id="dlLinRpm" href="https://github.com/7amzalam/flashki/releases/latest" target="_blank" rel="noopener" class="btn btn-secondary">.rpm</a>
+            </div>
+          </div>
+          <div class="terminal-box">
+<span class="t-green">$ chmod +x Flashki_1.19.0_amd64.AppImage</span>
+<span class="t-purple">$ ./Flashki_1.19.0_amd64.AppImage</span>
+<span class="t-muted"># 100% local ~/.local/share/com.flashki.app</span>
+          </div>
+        </div>
+
+        <!-- Android Panel -->
+        <div class="os-panel" data-panel="android">
+          <div>
+            <h3 data-i18n="andTitle">Flashki لأندرويد (APK مباشر)</h3>
+            <p style="color: var(--text-secondary); margin-top: 0.45rem;" data-i18n="andDesc">
+              نشاط WebView خفيف مع نطق أصلي دون إنترنت، وتذكيرات مراجعة، وتصدير عبر MediaStore.
+            </p>
+            <div class="dl-meta-list">
+              <div class="dl-meta-row"><span data-i18n="metaVer">الإصدار</span><strong>v1.19.0 (APK)</strong></div>
+              <div class="dl-meta-row"><span data-i18n="metaFormat">المتطلبات</span><strong>Android 8.0+</strong></div>
+              <div class="dl-meta-row"><span data-i18n="metaUpdate">البناء</span><strong>aapt2 + d8 + apksigner</strong></div>
+            </div>
+            <a id="dlAndApk" href="https://github.com/7amzalam/flashki/releases/latest" target="_blank" rel="noopener" class="btn btn-primary" data-i18n="dlAndBtn">⬇ تحميل Flashki.apk</a>
+          </div>
+          <div class="terminal-box">
+<span class="t-green">✓ Offline Android TTS included</span>
+<span class="t-amber">Package:</span> com.flashki.app
+<span class="t-amber">Receivers:</span> BootReceiver + ReviewAlarmReceiver
+          </div>
+        </div>
+
+        <!-- macOS Panel -->
+        <div class="os-panel" data-panel="macos">
+          <div>
+            <h3 data-i18n="macTitle">Flashki لـ macOS (Universal — Preview)</h3>
+            <p style="color: var(--text-secondary); margin-top: 0.45rem;" data-i18n="macDesc">
+              بناء Universal (Intel + Apple Silicon) موقّع وموثّق عبر notarization. متاح كمعاينة في v1.19.0.
+            </p>
+            <div class="dl-meta-list">
+              <div class="dl-meta-row"><span data-i18n="metaVer">الإصدار</span><strong>v1.19.0 (macOS Preview)</strong></div>
+              <div class="dl-meta-row"><span data-i18n="metaFormat">الصيغة</span><strong>.dmg Universal</strong></div>
+              <div class="dl-meta-row"><span data-i18n="metaUpdate">Entitlements</span><strong>Hardened Runtime + Mic</strong></div>
+            </div>
+            <a id="dlMacDmg" href="https://github.com/7amzalam/flashki/releases/latest" target="_blank" rel="noopener" class="btn btn-primary" data-i18n="dlMacBtn">⬇ تحميل DMG (Preview)</a>
+          </div>
+          <div class="terminal-box">
+<span class="t-amber">Target:</span> x86_64-apple-darwin + aarch64-apple-darwin
+<span class="t-green">✓ codesign + notarization ready</span>
+<span class="t-muted"># Set FLASHKI_MACOS=1 in CI when publishing</span>
+          </div>
+        </div>
+
+        <!-- Web Demo Panel -->
+        <div class="os-panel" data-panel="web">
+          <div>
+            <h3 data-i18n="webTitle">جرّب Flashki في المتصفح (sql.js WASM)</h3>
+            <p style="color: var(--text-secondary); margin-top: 0.45rem;" data-i18n="webDesc">
+              نسخة المتصفح تعمل بـ WebAssembly وIndexedDB مع بذرة تجريبية فورية <code>?demo=1</code> — دون أي تثبيت.
+            </p>
+            <div class="dl-meta-list">
+              <div class="dl-meta-row"><span data-i18n="metaVer">المحرك</span><strong>sql.js WASM + IndexedDB Vault</strong></div>
+              <div class="dl-meta-row"><span data-i18n="metaFormat">البذرة التجريبية</span><strong>?demo=1</strong></div>
+            </div>
+            <a href="#demo" class="btn btn-purple" data-i18n="dlWebBtn">▶ تشغيل التجربة التفاعلية</a>
+          </div>
+          <div class="terminal-box">
+<span class="t-purple">URL:</span> http://127.0.0.1:8080/?demo=1
+<span class="t-green">✓ Zero console errors · Full RTL</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== FAQ ==================== -->
+  <section id="faq" class="section">
+    <div class="container">
+      <div class="section-head center">
+        <span class="eyebrow" data-i18n="faqEyebrow">شفافية هندسية</span>
+        <h2 data-i18n="faqTitle">أسئلة شائعة</h2>
+      </div>
+
+      <div class="faq-grid">
+        <div class="faq-item">
+          <h4 data-i18n="q1">هل بياناتي تُرفع إلى أي سيرفر؟</h4>
+          <p data-i18n="a1">إطلاقاً. قاعدة البيانات SQLite (وضع WAL) موجودة على قرصك فقط، ولا يوجد نظام حسابات أو تتبّع.</p>
+        </div>
+        <div class="faq-item">
+          <h4 data-i18n="q2">هل أحتاج مفتاح Gemini API إلزامياً؟</h4>
+          <p data-i18n="a2">لا. كل المزايا الأساسية (المراجعة، الاستيراد، Anki، TTS، الإملاء) تعمل محلياً 100%. مفتاح Gemini اختياري لتوليد القصص والبطاقات.</p>
+        </div>
+        <div class="faq-item">
+          <h4 data-i18n="q3">هل يمكنني نقل بطاقاتي من Anki والعودة إليه؟</h4>
+          <p data-i18n="a3">نعم. يدعم Flashki استيراد وتصدير .apkg و.colpkg مع الوسائط والوسوم، إضافة إلى TXT/CSV/XLSX/JSON.</p>
+        </div>
+        <div class="faq-item">
+          <h4 data-i18n="q4">ماذا يحدث إذا انهار التطبيق أثناء الحفظ؟</h4>
+          <p data-i18n="a4">تُنفَّذ الكتابات داخل معاملة ذرية BEGIN IMMEDIATE مع مفتاح منع التكرار rating_uid واختبارات قتل عملية حقيقية (SIGKILL) تضمن عدم وجود حالة نصفية.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer>
+    <div class="container">
+      <div class="footer-grid">
+        <div style="max-width: 340px;">
+          <div class="brand" style="margin-bottom: 0.65rem;">
+            <span class="brand-icon">F</span>
+            <span>Flashki v1.19.0</span>
+          </div>
+          <p data-i18n="footerDesc">
+            تطبيق سطح مكتب مفتوح المصدر لتعلم اللغات وحفظ المفردات — بلا سحابة، بلا قيود، ببياناتك على جهازك.
+          </p>
+        </div>
+        <div>
+          <strong style="display: block; color: var(--text); margin-bottom: 0.5rem;" data-i18n="footerLinks">روابط سريعة</strong>
+          <div style="display: grid; gap: 0.35rem;">
+            <a href="#demo" data-i18n="navDemo">تجربة حية</a>
+            <a href="#features" data-i18n="navFeatures">المزايا</a>
+            <a href="#download" data-i18n="navDownload">التحميل</a>
+          </div>
+        </div>
+        <div>
+          <strong style="display: block; color: var(--text); margin-bottom: 0.5rem;" data-i18n="footerSpecs">مواصفات البناء</strong>
+          <div style="display: grid; gap: 0.35rem; font-size: 0.84rem;">
+            <span>Tauri 2.12.5 · Rust · SQLite WAL</span>
+            <span>FSRS 5.4.2 + SM-2</span>
+            <span>8 UI Languages · Full RTL</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© 2026 Flashki · Open Source (com.flashki.app)</span>
+        <span data-i18n="footerNote">مصمّم بمعايير صفحات الهبوط الاحترافية</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== JAVASCRIPT ==================== -->
+  <script>
+    /* ============================================================
+       1. 8-LANGUAGE I18N DICTIONARY + RTL/LTR SYNC
+       ============================================================ */
+    const I18N = {
+      ar: {
+        dir: 'rtl',
+        brandSub: 'بطاقاتك الذكية',
+        navDemo: 'تجربة حية', navFeatures: 'المزايا', navStory: 'القصص والذكاء', navDownload: 'التحميل', navFaq: 'الأسئلة', navCta: 'تحميل v1.19.0',
+        badgeOpen: 'مفتوح المصدر • v1.19.0', badgeLocal: 'تخزين محلي 100% SQLite', badgeFsrs: 'FSRS v5.4.2 + SM-2',
+        heroTitle: 'احفظ لغتك بعقلٍ منظّم… لا بالسحابة.',
+        heroSub: 'Flashki تطبيق سطح مكتب خفيف وبلا حسابات، يجمع المراجعة المتباعدة FSRS، وقصص الذكاء الاصطناعي بترجمة سطرية، وجسر نقل مع Anki — ببياناتك على جهازك.',
+        heroDownload: '⬇ تحميل Flashki v1.19.0', heroTryDemo: '▶ جرّب البطاقة الحية الآن',
+        metaPlatforms: '💻 Windows · Linux · Android · macOS Preview', metaNoAccount: '🔒 بلا تسجيل ولا تتبّع', metaLangs: '🌐 8 لغات واجهة مع RTL كامل',
+        mockHomeTitle: 'بطاقاتي', mockWelcome: 'مرحباً 👋', mockReady: 'لديك 8 بطاقات جاهزة للمراجعة اليوم.', mockStart: 'ابدأ مراجعة اليوم ▶',
+        statDue: 'المستحق الآن', statNewAllowed: 'الجديد المسموح', statPostponed: 'الجديد المؤجل', statTotal: 'إجمالي البطاقات',
+        mockDeck1: 'الألمانية · مفردات (Demo)', mockDeck1Sub: '5 بطاقات · FSRS', mockDeck2: 'الألمانية · عبارات (Demo)', mockDeck2Sub: '3 بطاقات · جاهزة الآن',
+        sbToday: '🏠 اليوم', sbReading: '📖 القراءة', sbCards: '🗂 البطاقات', sbAdd: '+ إضافة', sbAbout: '⚙ حول التطبيق', sbExport: '⬆ تصدير', sbImport: '⬇ استيراد',
+        trustRust: 'نواة Rust + Tauri 2.12.5', trustSqlite: 'SQLite WAL + معاملات ذرية', trustAnki: 'نقل .apkg / .colpkg', trustGemini: 'Google Gemini + Edge Neural TTS', trustCrash: 'مُختبَر ضد الانهيار وسط المعاملة',
+        demoEyebrow: 'تجربة تفاعلية حقيقية', demoTitle: 'جرّب شاشة الدراسة الآن — دون تثبيت', demoSub: 'هذه هي واجهة المراجعة نفسها في Flashki. اضغط «اقلب البطاقة» أو مفتاح المسافة، استمع للنطق، ثم قيّم بالأزرار الأربعة لترى جدولة FSRS.',
+        demoDeckName: 'الألمانية · مفردات (Demo)', demoSession: 'جلسة مراجعة · FSRS v5.4.2', demoShortcut: 'Space = قلب · 1-4 = تقييم',
+        fcNewTag: 'جديدة', flipCard: 'اقلب البطاقة', rateEasy: 'سهل', rateEasyInt: '8 أيام', rateGood: 'تذكّرت', rateGoodInt: '10 د', rateHard: 'بصعوبة', rateHardInt: '6 د', rateAgain: 'نسيت', rateAgainInt: '1 د',
+        featEyebrow: 'هندسة متكاملة', featTitle: 'كل ما تحتاجه لتعلم لغة… في تطبيق واحد صغير', featSub: 'لا اشتراكات شهرية ولا قفل ملفاتك داخل خدمة مغلقة. كل ميزة صُممت لتعمل محلياً وبسرعة فائقة.',
+        b1Title: 'خوارزميتا FSRS v5.4.2 و SM-2', b1Desc: 'FSRS افتراضياً للملفات الجديدة مع إمكانية التبديل الفوري إلى SM-2 الكلاسيكي، ومعاينة تأثير 7 أيام قبل الحفظ.', b1Pill: 'إملاء 20%', b1Pill2: 'إعادة تعلم ذكية',
+        b2Title: 'جسر نقل مع Anki', b2Desc: 'استورد وصدّر حزم .apkg و.colpkg مع الوسائط والوسوم، بالإضافة إلى TXT وCSV وXLSX وJSON.',
+        b3Title: 'نطق طبيعي وتوقيت الكلمات', b3Desc: 'أصوات Microsoft Edge Neural TTS عبر WebSocket مع تظليل الكلمة المنطوقة (WordBoundary)، وتسجيل صوتي لكل بطاقة.',
+        b4Title: 'محرك محلي 100% — محصّن ضد انقطاع الكهرباء والانهيار', b4Desc: 'كل تقييم يُكتب داخل معاملة BEGIN IMMEDIATE مع مفتاح منع تكرار rating_uid ونسخ احتياطي VACUUM INTO مُتحقق منه قبل أي ترحيل.',
+        b5Title: '8 لغات واجهة مع دعم RTL/LTR كامل', b5Desc: '1169 مفتاح ترجمة متكافئة عبر العربية، الإنجليزية، الألمانية، الفرنسية، الإسبانية، التركية، الفارسية، والأردية — مع قواعد ألمانية مدمجة.',
+        storyEyebrow: 'قصص تفاعلية + Gemini', storyTitle: 'تعلّم من سياق حقيقي… واضغط أي كلمة لتصبح بطاقة', storySub: 'اكتب فكرة قصيرة أو الصق نصاً طويلاً، ودع Flashki يولّد قصة بمستوى CEFR مناسب مع ترجمة سطرية وأسئلة فهم فورية.',
+        convertToCard: '+ حوّلها إلى بطاقة', aiCardTitle: 'مولّد بطاقات وقصص متعدد النماذج', aiCardDesc: 'عائلة Google Gemini 3.x Flash مع فحص حي ListModels وشفاء تلقائي للنماذج الميتة عند الإقلاع، ومفتاحك يبقى على جهازك فقط.',
+        aiPill1: 'توليد بطاقات من نص', aiPill2: 'أسئلة فهم للقصص', aiPill3: 'ترجمة سطرية',
+        diagTitle: 'تشخيص ذكي ونقاط الضعف', diagDesc: 'دفتر أخطاء، كلمات مهددة بالنسيان، قواعد ألمانية تلقائية (أدوات التعريف)، ووضع تكيفي يبني قصصاً من كلماتك الصعبة.',
+        dlEyebrow: 'مركز التحميل — الإصدار 1.19.0', dlTitle: 'حمّل Flashki لنظامك في ثوانٍ', dlSub: 'حزمة مستقلة ومفتوحة المصدر (~8 ميغابايت كوداً مصدرياً + نواة Rust خفيفة). لا حساب ولا اشتراك.',
+        winTitle: 'Flashki لـ Windows 10 / 11 (64-bit)', winDesc: 'مثبّت MSI أو NSIS مع تحديث ذاتي مدمج عبر توقيع Minisign ونسخة احتياطية تلقائية قبل كل ترقية.',
+        metaVer: 'الإصدار', metaFormat: 'الصيغ', metaUpdate: 'التحديث الذاتي', metaSupported: 'مدعوم (Minisign)', metaAppImageNote: 'AppImage قابل للكتابة',
+        dlWinBtn: '⬇ تحميل مثبّت Windows (.msi)', dlWinAlt: 'تحميل NSIS (.exe)',
+        linTitle: 'Flashki لـ Linux (deb / rpm / AppImage)', linDesc: 'حزمة AppImage مصغّرة (~5MB) أو حزم deb/rpm، مع دعم كامل لـ WebKitGTK وTTS.', dlLinBtn: '⬇ تحميل AppImage', dlLinAlt: 'تحميل .deb / .rpm',
+        andTitle: 'Flashki لأندرويد (APK مباشر)', andDesc: 'نشاط WebView خفيف مع نطق أصلي دون إنترنت، وتذكيرات مراجعة، وتصدير عبر MediaStore.', dlAndBtn: '⬇ تحميل Flashki.apk',
+        macTitle: 'Flashki لـ macOS (Universal — Preview)', macDesc: 'بناء Universal (Intel + Apple Silicon) موقّع وموثّق عبر notarization. متاح كمعاينة في v1.19.0.', dlMacBtn: '⬇ تحميل DMG (Preview)',
+        webTitle: 'جرّب Flashki في المتصفح (sql.js WASM)', webDesc: 'نسخة المتصفح تعمل بـ WebAssembly وIndexedDB مع بذرة تجريبية فورية ?demo=1 — دون أي تثبيت.', dlWebBtn: '▶ تشغيل التجربة التفاعلية',
+        faqEyebrow: 'شفافية هندسية', faqTitle: 'أسئلة شائعة',
+        q1: 'هل بياناتي تُرفع إلى أي سيرفر؟', a1: 'إطلاقاً. قاعدة البيانات SQLite (وضع WAL) موجودة على قرصك فقط، ولا يوجد نظام حسابات أو تتبّع.',
+        q2: 'هل أحتاج مفتاح Gemini API إلزامياً؟', a2: 'لا. كل المزايا الأساسية (المراجعة، الاستيراد، Anki، TTS، الإملاء) تعمل محلياً 100%. مفتاح Gemini اختياري لتوليد القصص والبطاقات.',
+        q3: 'هل يمكنني نقل بطاقاتي من Anki والعودة إليه؟', a3: 'نعم. يدعم Flashki استيراد وتصدير .apkg و.colpkg مع الوسائط والوسوم، إضافة إلى TXT/CSV/XLSX/JSON.',
+        q4: 'ماذا يحدث إذا انهار التطبيق أثناء الحفظ؟', a4: 'تُنفَّذ الكتابات داخل معاملة ذرية BEGIN IMMEDIATE مع مفتاح منع التكرار rating_uid واختبارات قتل عملية حقيقية (SIGKILL) تضمن عدم وجود حالة نصفية.',
+        footerDesc: 'تطبيق سطح مكتب مفتوح المصدر لتعلم اللغات وحفظ المفردات — بلا سحابة، بلا قيود، ببياناتك على جهازك.',
+        footerLinks: 'روابط سريعة', footerSpecs: 'مواصفات البناء', footerNote: 'مصمّم بمعايير صفحات الهبوط الاحترافية'
+      },
+      en: {
+        dir: 'ltr',
+        brandSub: 'Your Smart Flashcards',
+        navDemo: 'Live Demo', navFeatures: 'Features', navStory: 'Stories & AI', navDownload: 'Download', navFaq: 'FAQ', navCta: 'Download v1.19.0',
+        badgeOpen: 'Open Source • v1.19.0', badgeLocal: '100% Local SQLite', badgeFsrs: 'FSRS v5.4.2 + SM-2',
+        heroTitle: 'Master vocabulary with structured memory — not the cloud.',
+        heroSub: 'Flashki is a lightweight, account-free desktop app combining FSRS spaced repetition, AI interactive stories with parallel translation, and Anki import and export — all stored locally on your device.',
+        heroDownload: '⬇ Download Flashki v1.19.0', heroTryDemo: '▶ Try Live Flashcard',
+        metaPlatforms: '💻 Windows · Linux · Android · macOS Preview', metaNoAccount: '🔒 No signup or tracking', metaLangs: '🌐 8 UI Languages · Full RTL',
+        mockHomeTitle: 'My Cards', mockWelcome: 'Welcome 👋', mockReady: 'You have 8 cards ready for review today.', mockStart: 'Start Today’s Review ▶',
+        statDue: 'Due Now', statNewAllowed: 'New Allowed', statPostponed: 'New Postponed', statTotal: 'Total Cards',
+        mockDeck1: 'German · Vocabulary (Demo)', mockDeck1Sub: '5 cards · FSRS', mockDeck2: 'German · Phrases (Demo)', mockDeck2Sub: '3 cards · Ready now',
+        sbToday: '🏠 Today', sbReading: '📖 Reading', sbCards: '🗂 Cards', sbAdd: '+ Add', sbAbout: '⚙ About', sbExport: '⬆ Export', sbImport: '⬇ Import',
+        trustRust: 'Rust Core + Tauri 2.12.5', trustSqlite: 'SQLite WAL + Atomic Tx', trustAnki: ' .apkg / .colpkg Support', trustGemini: 'Google Gemini + Edge Neural TTS', trustCrash: 'Crash-Tested Mid-Transaction',
+        demoEyebrow: 'Live Interactive Demo', demoTitle: 'Try the Study Screen — Right Now', demoSub: 'This is the exact Flashki review stage. Flip the card with Space, listen to pronunciation, and rate 1–4 to see FSRS scheduling.',
+        demoDeckName: 'German · Vocabulary (Demo)', demoSession: 'Review Session · FSRS v5.4.2', demoShortcut: 'Space = Flip · 1-4 = Rate',
+        fcNewTag: 'New', flipCard: 'Flip Card', rateEasy: 'Easy', rateEasyInt: '8 days', rateGood: 'Good', rateGoodInt: '10 min', rateHard: 'Hard', rateHardInt: '6 min', rateAgain: 'Again', rateAgainInt: '1 min',
+        featEyebrow: 'Integrated Engineering', featTitle: 'Everything you need to learn a language — in one tiny app', featSub: 'No subscriptions, no lock-in. Every feature runs locally at native speed.',
+        b1Title: 'FSRS v5.4.2 & SM-2 Engines', b1Desc: 'FSRS defaults for new profiles with instant switching to classic SM-2 and 7-day schedule preview.', b1Pill: 'Dictation 20%', b1Pill2: 'Smart Relearning',
+        b2Title: 'Anki import and export', b2Desc: 'Import and export .apkg and .colpkg with media and tags, plus TXT, CSV, XLSX, and JSON.',
+        b3Title: 'Natural TTS & Word Timing', b3Desc: 'Microsoft Edge Neural TTS over WebSocket with WordBoundary highlighting and per-card voice recording.',
+        b4Title: '100% Local Engine — Crash & Power-Loss Proof', b4Desc: 'Every review commits inside BEGIN IMMEDIATE with rating_uid dedup and verified VACUUM INTO backups before migrations.',
+        b5Title: '8 UI Languages with Full RTL/LTR', b5Desc: '1,169 parity translation keys across Arabic, English, German, French, Spanish, Turkish, Persian, and Urdu — plus German grammar rules.',
+        storyEyebrow: 'AI Stories + Gemini', storyTitle: 'Learn from real context — tap any word to turn it into a card', storySub: 'Type a prompt or paste long text and let Flashki generate a CEFR-leveled story with line-by-line translation and comprehension quizzes.',
+        convertToCard: '+ Convert to Card', aiCardTitle: 'Multi-Model Card & Story Generator', aiCardDesc: 'Google Gemini 3.x Flash family with live ListModels check and boot-time dead-model healing. Your API key never leaves your device.',
+        aiPill1: 'Text to Cards', aiPill2: 'Comprehension Quiz', aiPill3: 'Line Translation',
+        diagTitle: 'Smart Diagnostics & Weak Spots', diagDesc: 'Mistake notebook, at-risk words, automatic German articles, and adaptive mode that builds stories from your weak words.',
+        dlEyebrow: 'Download Center — v1.19.0', dlTitle: 'Get Flashki for your OS in seconds', dlSub: 'Open-source standalone package (~8 MB source + lean Rust core). No account required.',
+        winTitle: 'Flashki for Windows 10 / 11 (64-bit)', winDesc: 'MSI or NSIS installer with built-in Minisign self-updater and pre-upgrade backup.',
+        metaVer: 'Version', metaFormat: 'Formats', metaUpdate: 'Self-Update', metaSupported: 'Supported (Minisign)', metaAppImageNote: 'Writable AppImage',
+        dlWinBtn: '⬇ Download Windows (.msi)', dlWinAlt: 'Download NSIS (.exe)',
+        linTitle: 'Flashki for Linux (deb / rpm / AppImage)', linDesc: 'Compact AppImage (~5 MB) or deb/rpm packages with full WebKitGTK and TTS support.', dlLinBtn: '⬇ Download AppImage', dlLinAlt: 'Download .deb / .rpm',
+        andTitle: 'Flashki for Android (Direct APK)', andDesc: 'Lightweight WebView activity with offline native TTS, review alarms, and MediaStore export.', dlAndBtn: '⬇ Download Flashki.apk',
+        macTitle: 'Flashki for macOS (Universal — Preview)', macDesc: 'Signed and notarized Universal binary (Intel + Apple Silicon), available as Preview in v1.19.0.', dlMacBtn: '⬇ Download DMG (Preview)',
+        webTitle: 'Try Flashki in Browser (sql.js WASM)', webDesc: 'Browser edition runs on WebAssembly + IndexedDB with instant ?demo=1 seed — zero install.', dlWebBtn: '▶ Launch Interactive Demo',
+        faqEyebrow: 'Engineering Transparency', faqTitle: 'Frequently Asked Questions',
+        q1: 'Is my data ever uploaded to a server?', a1: 'Never. Your SQLite database (WAL mode) lives solely on your disk with zero accounts or tracking.',
+        q2: 'Do I need a Gemini API key?', a2: 'No. Core features (SRS, Anki import/export, TTS, dictation) are 100% local. Gemini is optional for AI stories and card generation.',
+        q3: 'Can I migrate to/from Anki?', a3: 'Yes. Flashki supports .apkg and .colpkg with media and tags, plus TXT/CSV/XLSX/JSON.',
+        q4: 'What if the app crashes mid-save?', a4: 'All writes run inside atomic BEGIN IMMEDIATE transactions with rating_uid dedup and real SIGKILL crash tests.',
+        footerDesc: 'Open-source desktop app for language learning and vocabulary retention — local-first, no cloud.',
+        footerLinks: 'Quick Links', footerSpecs: 'Build Specs', footerNote: 'Crafted to studio landing standards'
+      },
+      de: {
+        dir: 'ltr',
+        brandSub: 'Deine smarten Karteikarten',
+        navDemo: 'Live-Demo', navFeatures: 'Funktionen', navStory: 'Storys & KI', navDownload: 'Download', navFaq: 'FAQ', navCta: 'v1.19.0 laden',
+        badgeOpen: 'Open Source • v1.19.0', badgeLocal: '100% Lokales SQLite', badgeFsrs: 'FSRS v5.4.2 + SM-2',
+        heroTitle: 'Vokabeln mit System behalten — nicht in der Cloud.',
+        heroSub: 'Flashki ist eine schlanke Desktop-App ohne Konto: FSRS-Karteikarten, KI-Storys mit Zeilenübersetzung und volle Anki-Kompatibilität — alles lokal auf deinem Gerät.',
+        heroDownload: '⬇ Flashki v1.19.0 laden', heroTryDemo: '▶ Live-Karte testen',
+        metaPlatforms: '💻 Windows · Linux · Android · macOS Preview', metaNoAccount: '🔒 Kein Login, kein Tracking', metaLangs: '🌐 8 Sprachen · Volles RTL',
+        mockHomeTitle: 'Meine Karten', mockWelcome: 'Willkommen 👋', mockReady: '8 Karten warten heute auf Wiederholung.', mockStart: 'Heute starten ▶',
+        statDue: 'Jetzt fällig', statNewAllowed: 'Neu erlaubt', statPostponed: 'Neu verschoben', statTotal: 'Karten gesamt',
+        mockDeck1: 'Deutsch · Vokabeln (Demo)', mockDeck1Sub: '5 Karten · FSRS', mockDeck2: 'Deutsch · Sätze (Demo)', mockDeck2Sub: '3 Karten · Bereit',
+        sbToday: '🏠 Heute', sbReading: '📖 Lesen', sbCards: '🗂 Karten', sbAdd: '+ Hinzufügen', sbAbout: '⚙ Über', sbExport: '⬆ Export', sbImport: '⬇ Import',
+        trustRust: 'Rust-Kern + Tauri 2.12.5', trustSqlite: 'SQLite WAL + Atomare Tx', trustAnki: 'Volle .apkg / .colpkg Unterstützung', trustGemini: 'Google Gemini + Edge Neural TTS', trustCrash: 'Absturzsicher getestet',
+        demoEyebrow: 'Interaktive Live-Demo', demoTitle: 'Teste den Lernbildschirm — ohne Installation', demoSub: 'Drücke Leertaste zum Umdrehen, höre die Aussprache und bewerte mit 1–4 für FSRS.',
+        demoDeckName: 'Deutsch · Vokabeln (Demo)', demoSession: 'Lernsession · FSRS v5.4.2', demoShortcut: 'Space = Umdrehen · 1-4 = Bewerten',
+        fcNewTag: 'Neu', flipCard: 'Karte umdrehen', rateEasy: 'Einfach', rateEasyInt: '8 Tage', rateGood: 'Gut', rateGoodInt: '10 Min', rateHard: 'Schwer', rateHardInt: '6 Min', rateAgain: 'Vergessen', rateAgainInt: '1 Min',
+        featEyebrow: 'Durchdachte Technik', featTitle: 'Alles zum Sprachenlernen — in einer winzigen App', featSub: 'Keine Abos, kein Lock-in. Jede Funktion läuft lokal und blitzschnell.',
+        b1Title: 'FSRS v5.4.2 & SM-2', b1Desc: 'FSRS standardmäßig für neue Profile, Umschaltung auf SM-2 und 7-Tage-Vorschau.', b1Pill: 'Diktat 20%', b1Pill2: 'Smart Relearn',
+        b2Title: 'Volle Anki-Brücke', b2Desc: 'Import/Export von .apkg und .colpkg inkl. Medien und Tags sowie TXT, CSV, XLSX, JSON.',
+        b3Title: 'Natürliches TTS & Wort-Timing', b3Desc: 'Microsoft Edge Neural TTS per WebSocket mit WordBoundary-Hervorhebung und Audioaufnahme.',
+        b4Title: '100% Lokale Engine — Absturz- & Stromausfallsicher', b4Desc: 'Jede Bewertung läuft in BEGIN IMMEDIATE mit rating_uid-Dedup und verifiziertem VACUUM INTO Backup.',
+        b5Title: '8 Oberflächensprachen mit RTL/LTR', b5Desc: '1.169 Übersetzungsschlüssel in Arabisch, Englisch, Deutsch, Französisch, Spanisch, Türkisch, Persisch und Urdu.',
+        storyEyebrow: 'KI-Storys + Gemini', storyTitle: 'Lerne aus echtem Kontext — tippe ein Wort für die Karte', storySub: 'Erzeuge CEFR-Storys mit Zeilenübersetzung und Verständnisfragen.',
+        convertToCard: '+ Als Karte speichern', aiCardTitle: 'Multi-Modell Karten- & Story-Generator', aiCardDesc: 'Google Gemini 3.x Flash mit Live-ListModels-Prüfung; dein Key bleibt lokal.',
+        aiPill1: 'Text zu Karten', aiPill2: 'Verständnisfragen', aiPill3: 'Zeilenübersetzung',
+        diagTitle: 'Diagnose & Schwachstellen', diagDesc: 'Fehlerheft, gefährdete Wörter, deutsche Artikel-Regeln und adaptiver Modus.',
+        dlEyebrow: 'Download-Center — v1.19.0', dlTitle: 'Flashki für dein System laden', dlSub: 'Open-Source-Paket (~8 MB Quellcode + schlanker Rust-Kern). Kein Konto nötig.',
+        winTitle: 'Flashki für Windows 10 / 11 (64-Bit)', winDesc: 'MSI- oder NSIS-Installer mit Minisign-Auto-Updater und Backup vor jedem Update.',
+        metaVer: 'Version', metaFormat: 'Formate', metaUpdate: 'Selbst-Update', metaSupported: 'Unterstützt (Minisign)', metaAppImageNote: 'Beschreibbares AppImage',
+        dlWinBtn: '⬇ Windows (.msi) laden', dlWinAlt: 'NSIS (.exe) laden',
+        linTitle: 'Flashki für Linux (deb / rpm / AppImage)', linDesc: 'Kompaktes AppImage (~5 MB) oder deb/rpm mit vollem WebKitGTK- & TTS-Support.', dlLinBtn: '⬇ AppImage laden', dlLinAlt: '.deb / .rpm laden',
+        andTitle: 'Flashki für Android (Direktes APK)', andDesc: 'Leichte WebView-App mit Offline-TTS, Erinnerungen und MediaStore-Export.', dlAndBtn: '⬇ Flashki.apk laden',
+        macTitle: 'Flashki für macOS (Universal — Preview)', macDesc: 'Signierte & notarisierte Universal-Binary (Intel + Apple Silicon) als Preview.', dlMacBtn: '⬇ DMG laden (Preview)',
+        webTitle: 'Flashki im Browser testen (sql.js WASM)', webDesc: 'WebAssembly + IndexedDB mit sofortigem ?demo=1 Start — ohne Installation.', dlWebBtn: '▶ Demo starten',
+        faqEyebrow: 'Technische Transparenz', faqTitle: 'Häufige Fragen',
+        q1: 'Werden Daten hochgeladen?', a1: 'Nie. Deine SQLite-Datenbank liegt ausschließlich lokal auf der Festplatte.',
+        q2: 'Brauche ich einen Gemini-Key?', a2: 'Nein. SRS, Anki, TTS und Diktat laufen 100% lokal. Gemini ist optional.',
+        q3: 'Funktioniert Anki-Import/Export?', a3: 'Ja. .apkg und .colpkg inkl. Medien sowie TXT/CSV/XLSX/JSON.',
+        q4: 'Was passiert bei Absturz mitten im Speichern?', a4: 'Atomare BEGIN IMMEDIATE Transaktionen mit SIGKILL-Krashtests verhindern halbe Zustände.',
+        footerDesc: 'Open-Source-Desktop-App zum Sprachenlernen — lokal, ohne Cloud.',
+        footerLinks: 'Links', footerSpecs: 'Build-Daten', footerNote: 'Nach Studio-Standards gestaltet'
+      },
+      fr: {
+        dir: 'ltr',
+        brandSub: 'Vos cartes intelligentes',
+        navDemo: 'Démo live', navFeatures: 'Fonctions', navStory: 'Histoires & IA', navDownload: 'Télécharger', navFaq: 'FAQ', navCta: 'Télécharger v1.19.0',
+        badgeOpen: 'Open Source • v1.19.0', badgeLocal: '100% SQLite local', badgeFsrs: 'FSRS v5.4.2 + SM-2',
+        heroTitle: 'Mémorisez votre vocabulaire avec méthode — sans cloud.',
+        heroSub: 'Flashki est une application de bureau sans compte : répétition espacée FSRS, histoires IA avec traduction ligne par ligne et compatibilité Anki totale — 100% locale.',
+        heroDownload: '⬇ Télécharger Flashki v1.19.0', heroTryDemo: '▶ Essayer la carte interactive',
+        metaPlatforms: '💻 Windows · Linux · Android · macOS Preview', metaNoAccount: '🔒 Sans inscription ni suivi', metaLangs: '🌐 8 langues · RTL complet',
+        mockHomeTitle: 'Mes cartes', mockWelcome: 'Bienvenue 👋', mockReady: '8 cartes prêtes à réviser aujourd’hui.', mockStart: 'Commencer ▶',
+        statDue: 'À réviser', statNewAllowed: 'Nouvelles permises', statPostponed: 'Nouvelles reportées', statTotal: 'Total cartes',
+        mockDeck1: 'Allemand · Vocabulaire (Demo)', mockDeck1Sub: '5 cartes · FSRS', mockDeck2: 'Allemand · Phrases (Demo)', mockDeck2Sub: '3 cartes · Prêtes',
+        sbToday: '🏠 Aujourd’hui', sbReading: '📖 Lecture', sbCards: '🗂 Cartes', sbAdd: '+ Ajouter', sbAbout: '⚙ À propos', sbExport: '⬆ Exporter', sbImport: '⬇ Importer',
+        trustRust: 'Noyau Rust + Tauri 2.12.5', trustSqlite: 'SQLite WAL + Tx atomiques', trustAnki: 'Support .apkg / .colpkg', trustGemini: 'Google Gemini + Edge Neural TTS', trustCrash: 'Testé contre les crashs',
+        demoEyebrow: 'Démo interactive', demoTitle: 'Essayez l’écran de révision — sans installation', demoSub: 'Espace pour retourner, écoutez la prononciation et notez 1–4 pour voir FSRS.',
+        demoDeckName: 'Allemand · Vocabulaire (Demo)', demoSession: 'Session · FSRS v5.4.2', demoShortcut: 'Espace = Retourner · 1-4 = Noter',
+        fcNewTag: 'Nouvelle', flipCard: 'Retourner la carte', rateEasy: 'Facile', rateEasyInt: '8 jours', rateGood: 'Bon', rateGoodInt: '10 min', rateHard: 'Difficile', rateHardInt: '6 min', rateAgain: 'Oublié', rateAgainInt: '1 min',
+        featEyebrow: 'Ingénierie intégrée', featTitle: 'Tout pour apprendre une langue — dans une seule petite app', featSub: 'Sans abonnement. Chaque fonction tourne localement.',
+        b1Title: 'Moteurs FSRS v5.4.2 & SM-2', b1Desc: 'FSRS par défaut avec bascule SM-2 et aperçu sur 7 jours.', b1Pill: 'Dictée 20%', b1Pill2: 'Réapprentissage',
+        b2Title: 'Passerelle Anki complète', b2Desc: 'Import/export .apkg et .colpkg avec médias et tags, plus TXT, CSV, XLSX, JSON.',
+        b3Title: 'TTS naturel & timing des mots', b3Desc: 'Microsoft Edge Neural TTS via WebSocket avec surlignage WordBoundary.',
+        b4Title: 'Moteur 100% local — anti-crash', b4Desc: 'Écritures dans BEGIN IMMEDIATE avec déduplication rating_uid et sauvegardes VACUUM INTO.',
+        b5Title: '8 langues d’interface RTL/LTR', b5Desc: '1 169 clés de traduction en arabe, anglais, allemand, français, espagnol, turc, persan et ourdou.',
+        storyEyebrow: 'Histoires IA + Gemini', storyTitle: 'Apprenez en contexte — cliquez un mot pour créer une carte', storySub: 'Générez des histoires CEFR avec traduction et questions.',
+        convertToCard: '+ Créer une carte', aiCardTitle: 'Générateur multi-modèles', aiCardDesc: 'Google Gemini 3.x Flash avec vérification ListModels; clé locale uniquement.',
+        aiPill1: 'Texte en cartes', aiPill2: 'Questions', aiPill3: 'Traduction',
+        diagTitle: 'Diagnostics & points faibles', diagDesc: 'Carnet d’erreurs, mots à risque, règles d’articles allemands et mode adaptatif.',
+        dlEyebrow: 'Téléchargement — v1.19.0', dlTitle: 'Téléchargez Flashki pour votre système', dlSub: 'Paquet open source (~8 Mo + noyau Rust léger). Sans compte.',
+        winTitle: 'Flashki pour Windows 10 / 11 (64-bit)', winDesc: 'Installateur MSI ou NSIS avec mise à jour Minisign et sauvegarde préalable.',
+        metaVer: 'Version', metaFormat: 'Formats', metaUpdate: 'Auto-update', metaSupported: 'Pris en charge (Minisign)', metaAppImageNote: 'AppImage inscriptible',
+        dlWinBtn: '⬇ Télécharger Windows (.msi)', dlWinAlt: 'Télécharger NSIS (.exe)',
+        linTitle: 'Flashki pour Linux (deb / rpm / AppImage)', linDesc: 'AppImage compact (~5 Mo) ou deb/rpm avec WebKitGTK et TTS.', dlLinBtn: '⬇ Télécharger AppImage', dlLinAlt: 'Télécharger .deb / .rpm',
+        andTitle: 'Flashki pour Android (APK direct)', andDesc: 'WebView léger avec TTS hors ligne, rappels et export MediaStore.', dlAndBtn: '⬇ Télécharger Flashki.apk',
+        macTitle: 'Flashki pour macOS (Universal — Preview)', macDesc: 'Binaire Universal signé et notarié (Intel + Apple Silicon).', dlMacBtn: '⬇ Télécharger DMG (Preview)',
+        webTitle: 'Essayer dans le navigateur (sql.js WASM)', webDesc: 'WebAssembly + IndexedDB avec graine ?demo=1 immédiate.', dlWebBtn: '▶ Lancer la démo',
+        faqEyebrow: 'Transparence', faqTitle: 'Questions fréquentes',
+        q1: 'Mes données sont-elles envoyées en ligne ?', a1: 'Jamais. Votre base SQLite reste uniquement sur votre disque.',
+        q2: 'Faut-il une clé Gemini ?', a2: 'Non. SRS, Anki, TTS et dictée fonctionnent 100% hors ligne.',
+        q3: 'Compatible Anki ?', a3: 'Oui : .apkg et .colpkg avec médias, plus TXT/CSV/XLSX/JSON.',
+        q4: 'Et en cas de crash pendant l’enregistrement ?', a4: 'Transactions atomiques BEGIN IMMEDIATE testées par SIGKILL.',
+        footerDesc: 'Application de bureau open source pour apprendre les langues — locale.',
+        footerLinks: 'Liens', footerSpecs: 'Spécifications', footerNote: 'Conçu selon les standards studio'
+      },
+      es: {
+        dir: 'ltr',
+        brandSub: 'Tus tarjetas inteligentes',
+        navDemo: 'Demo en vivo', navFeatures: 'Funciones', navStory: 'Historias e IA', navDownload: 'Descargar', navFaq: 'FAQ', navCta: 'Descargar v1.19.0',
+        badgeOpen: 'Código abierto • v1.19.0', badgeLocal: '100% SQLite local', badgeFsrs: 'FSRS v5.4.2 + SM-2',
+        heroTitle: 'Memoriza vocabulario con orden — no en la nube.',
+        heroSub: 'Flashki es una app de escritorio sin cuentas: repetición espaciada FSRS, historias con IA y traducción línea a línea, y compatibilidad total con Anki — 100% local.',
+        heroDownload: '⬇ Descargar Flashki v1.19.0', heroTryDemo: '▶ Probar tarjeta en vivo',
+        metaPlatforms: '💻 Windows · Linux · Android · macOS Preview', metaNoAccount: '🔒 Sin registro ni rastreo', metaLangs: '🌐 8 idiomas · RTL completo',
+        mockHomeTitle: 'Mis tarjetas', mockWelcome: 'Hola 👋', mockReady: 'Tienes 8 tarjetas listas para repasar hoy.', mockStart: 'Empezar repaso ▶',
+        statDue: 'Pendientes', statNewAllowed: 'Nuevas permitidas', statPostponed: 'Nuevas pospuestas', statTotal: 'Total tarjetas',
+        mockDeck1: 'Alemán · Vocabulario (Demo)', mockDeck1Sub: '5 tarjetas · FSRS', mockDeck2: 'Alemán · Frases (Demo)', mockDeck2Sub: '3 tarjetas · Listas',
+        sbToday: '🏠 Hoy', sbReading: '📖 Lectura', sbCards: '🗂 Tarjetas', sbAdd: '+ Añadir', sbAbout: '⚙ Acerca de', sbExport: '⬆ Exportar', sbImport: '⬇ Importar',
+        trustRust: 'Núcleo Rust + Tauri 2.12.5', trustSqlite: 'SQLite WAL + Tx atómicas', trustAnki: 'Soporte .apkg / .colpkg', trustGemini: 'Google Gemini + Edge Neural TTS', trustCrash: 'Probado contra fallos',
+        demoEyebrow: 'Demo interactiva', demoTitle: 'Prueba la pantalla de estudio ahora', demoSub: 'Pulsa Espacio para girar, escucha la pronunciación y califica 1–4 para ver FSRS.',
+        demoDeckName: 'Alemán · Vocabulario (Demo)', demoSession: 'Sesión · FSRS v5.4.2', demoShortcut: 'Espacio = Girar · 1-4 = Calificar',
+        fcNewTag: 'Nueva', flipCard: 'Girar tarjeta', rateEasy: 'Fácil', rateEasyInt: '8 días', rateGood: 'Bien', rateGoodInt: '10 min', rateHard: 'Difícil', rateHardInt: '6 min', rateAgain: 'Otra vez', rateAgainInt: '1 min',
+        featEyebrow: 'Ingeniería integral', featTitle: 'Todo para aprender idiomas — en una app ligera', featSub: 'Sin suscripciones. Todo funciona localmente.',
+        b1Title: 'Motores FSRS v5.4.2 y SM-2', b1Desc: 'FSRS por defecto con cambio instantáneo a SM-2 y vista previa de 7 días.', b1Pill: 'Dictado 20%', b1Pill2: 'Reaprendizaje',
+        b2Title: 'Puente completo con Anki', b2Desc: 'Importa y exporta .apkg y .colpkg con medios y etiquetas, más TXT, CSV, XLSX, JSON.',
+        b3Title: 'TTS natural y sincronía', b3Desc: 'Microsoft Edge Neural TTS con resaltado WordBoundary y grabación por tarjeta.',
+        b4Title: 'Motor 100% local a prueba de fallos', b4Desc: 'Transacciones BEGIN IMMEDIATE con deduplicación rating_uid y respaldos VACUUM INTO.',
+        b5Title: '8 idiomas con RTL/LTR', b5Desc: '1.169 claves en árabe, inglés, alemán, francés, español, turco, persa y urdu.',
+        storyEyebrow: 'Historias IA + Gemini', storyTitle: 'Aprende en contexto — toca una palabra para crear tarjeta', storySub: 'Genera historias CEFR con traducción y preguntas.',
+        convertToCard: '+ Crear tarjeta', aiCardTitle: 'Generador multimodelo', aiCardDesc: 'Google Gemini 3.x Flash con ListModels; tu clave permanece local.',
+        aiPill1: 'Texto a tarjetas', aiPill2: 'Preguntas', aiPill3: 'Traducción',
+        diagTitle: 'Diagnóstico y puntos débiles', diagDesc: 'Cuaderno de errores, palabras en riesgo y reglas de artículos alemanes.',
+        dlEyebrow: 'Centro de descargas — v1.19.0', dlTitle: 'Descarga Flashki para tu sistema', dlSub: 'Paquete open source (~8 MB + núcleo Rust). Sin cuenta.',
+        winTitle: 'Flashki para Windows 10 / 11 (64-bit)', winDesc: 'Instalador MSI o NSIS con actualización Minisign y respaldo previo.',
+        metaVer: 'Versión', metaFormat: 'Formatos', metaUpdate: 'Auto-actualización', metaSupported: 'Compatible (Minisign)', metaAppImageNote: 'AppImage escribible',
+        dlWinBtn: '⬇ Descargar Windows (.msi)', dlWinAlt: 'Descargar NSIS (.exe)',
+        linTitle: 'Flashki para Linux (deb / rpm / AppImage)', linDesc: 'AppImage compacto (~5 MB) o deb/rpm con WebKitGTK y TTS.', dlLinBtn: '⬇ Descargar AppImage', dlLinAlt: 'Descargar .deb / .rpm',
+        andTitle: 'Flashki para Android (APK directo)', andDesc: 'WebView ligero con TTS sin conexión, recordatorios y exportación.', dlAndBtn: '⬇ Descargar Flashki.apk',
+        macTitle: 'Flashki para macOS (Universal — Preview)', macDesc: 'Binario Universal firmado y notariado (Intel + Apple Silicon).', dlMacBtn: '⬇ Descargar DMG (Preview)',
+        webTitle: 'Probar en el navegador (sql.js WASM)', webDesc: 'WebAssembly + IndexedDB con semilla ?demo=1 inmediata.', dlWebBtn: '▶ Iniciar demo',
+        faqEyebrow: 'Transparencia', faqTitle: 'Preguntas frecuentes',
+        q1: '¿Se suben mis datos?', a1: 'Nunca. Tu base SQLite vive solo en tu disco.',
+        q2: '¿Necesito clave Gemini?', a2: 'No. SRS, Anki, TTS y dictado funcionan 100% locales.',
+        q3: '¿Compatible con Anki?', a3: 'Sí: .apkg y .colpkg con medios, más TXT/CSV/XLSX/JSON.',
+        q4: '¿Y si falla al guardar?', a4: 'Transacciones atómicas BEGIN IMMEDIATE probadas con SIGKILL.',
+        footerDesc: 'App de escritorio open source para aprender idiomas — local.',
+        footerLinks: 'Enlaces', footerSpecs: 'Especificaciones', footerNote: 'Diseñado con estándares de estudio'
+      },
+      tr: {
+        dir: 'ltr',
+        brandSub: 'Akıllı kartlarınız',
+        navDemo: 'Canlı Demo', navFeatures: 'Özellikler', navStory: 'Hikâyeler & YZ', navDownload: 'İndir', navFaq: 'SSS', navCta: 'v1.19.0 İndir',
+        badgeOpen: 'Açık Kaynak • v1.19.0', badgeLocal: '%100 Yerel SQLite', badgeFsrs: 'FSRS v5.4.2 + SM-2',
+        heroTitle: 'Kelimeleri düzenli hafızayla öğrenin — bulutta değil.',
+        heroSub: 'Flashki hesapsız bir masaüstü uygulamasıdır: FSRS aralıklı tekrar, satır çevirili YZ hikâyeleri ve tam Anki uyumu — tüm veriler cihazınızda.',
+        heroDownload: '⬇ Flashki v1.19.0 İndir', heroTryDemo: '▶ Canlı Kartı Dene',
+        metaPlatforms: '💻 Windows · Linux · Android · macOS Preview', metaNoAccount: '🔒 Kayıt ve takip yok', metaLangs: '🌐 8 Dil · Tam RTL',
+        mockHomeTitle: 'Kartlarım', mockWelcome: 'Merhaba 👋', mockReady: 'Bugün tekrar için 8 kartınız hazır.', mockStart: 'Bugünkü Tekrara Başla ▶',
+        statDue: 'Şimdi Vadesi Gelen', statNewAllowed: 'İzin Verilen Yeni', statPostponed: 'Ertelenen Yeni', statTotal: 'Toplam Kart',
+        mockDeck1: 'Almanca · Kelime (Demo)', mockDeck1Sub: '5 kart · FSRS', mockDeck2: 'Almanca · Kalıp (Demo)', mockDeck2Sub: '3 kart · Hazır',
+        sbToday: '🏠 Bugün', sbReading: '📖 Okuma', sbCards: '🗂 Kartlar', sbAdd: '+ Ekle', sbAbout: '⚙ Hakkında', sbExport: '⬆ Dışa Aktar', sbImport: '⬇ İçe Aktar',
+        trustRust: 'Rust Çekirdek + Tauri 2.12.5', trustSqlite: 'SQLite WAL + Atomik Tx', trustAnki: 'Tam .apkg / .colpkg Desteği', trustGemini: 'Google Gemini + Edge Neural TTS', trustCrash: 'Çökme Testli',
+        demoEyebrow: 'Canlı Etkileşimli Demo', demoTitle: 'Çalışma Ekranını Şimdi Deneyin', demoSub: 'Boşluk tuşuyla çevir, telaffuzu dinle ve 1–4 ile puanla.',
+        demoDeckName: 'Almanca · Kelime (Demo)', demoSession: 'Tekrar Oturumu · FSRS v5.4.2', demoShortcut: 'Space = Çevir · 1-4 = Puanla',
+        fcNewTag: 'Yeni', flipCard: 'Kartı Çevir', rateEasy: 'Kolay', rateEasyInt: '8 gün', rateGood: 'İyi', rateGoodInt: '10 dk', rateHard: 'Zor', rateHardInt: '6 dk', rateAgain: 'Unuttum', rateAgainInt: '1 dk',
+        featEyebrow: 'Bütünleşik Mühendislik', featTitle: 'Dil öğrenmek için her şey — tek küçük uygulamada', featSub: 'Abonelik yok. Her özellik yerel çalışır.',
+        b1Title: 'FSRS v5.4.2 & SM-2', b1Desc: 'Yeni profillerde varsayılan FSRS, anında SM-2 geçişi ve 7 günlük önizleme.', b1Pill: 'Dikte %20', b1Pill2: 'Akıllı Tekrar',
+        b2Title: 'Tam Anki Köprüsü', b2Desc: '.apkg ve .colpkg medya ve etiketlerle içe/dışa aktarım; TXT, CSV, XLSX, JSON.',
+        b3Title: 'Doğal TTS & Kelime Zamanlaması', b3Desc: 'WebSocket üzerinden Edge Neural TTS ve WordBoundary vurgulama.',
+        b4Title: '%100 Yerel Motor — Çökme Korumalı', b4Desc: 'BEGIN IMMEDIATE, rating_uid tekilleştirme ve doğrulanmış VACUUM INTO yedekleri.',
+        b5Title: '8 Arayüz Dili · Tam RTL/LTR', b5Desc: 'Arapça, İngilizce, Almanca, Fransızca, İspanyolca, Türkçe, Farsça, Urduca.',
+        storyEyebrow: 'YZ Hikâyeleri + Gemini', storyTitle: 'Bağlamdan öğrenin — kelimeye dokunun, kart olsun', storySub: 'CEFR seviyeli hikâyeler, satır çevirisi ve anlama soruları.',
+        convertToCard: '+ Karta Dönüştür', aiCardTitle: 'Çok Modelli Kart & Hikâye Üretici', aiCardDesc: 'Google Gemini 3.x Flash, canlı ListModels kontrolü; anahtarınız yerelde kalır.',
+        aiPill1: 'Metinden Kart', aiPill2: 'Anlama Soruları', aiPill3: 'Satır Çevirisi',
+        diagTitle: 'Akıllı Tanılama', diagDesc: 'Hata defteri, riskli kelimeler, Almanca artikel kuralları ve uyarlanabilir mod.',
+        dlEyebrow: 'İndirme Merkezi — v1.19.0', dlTitle: 'Flashki’yi sisteminiz için indirin', dlSub: 'Açık kaynak paket (~8 MB + hafif Rust çekirdeği). Hesap gerekmez.',
+        winTitle: 'Windows 10 / 11 için Flashki (64-bit)', winDesc: 'Minisign otomatik güncelleyici ve yükseltme öncesi yedekli MSI/NSIS kurulumu.',
+        metaVer: 'Sürüm', metaFormat: 'Biçimler', metaUpdate: 'Oto Güncelleme', metaSupported: 'Destekli (Minisign)', metaAppImageNote: 'Yazılabilir AppImage',
+        dlWinBtn: '⬇ Windows (.msi) İndir', dlWinAlt: 'NSIS (.exe) İndir',
+        linTitle: 'Linux için Flashki (deb / rpm / AppImage)', linDesc: 'Kompakt AppImage (~5 MB) veya WebKitGTK ve TTS destekli deb/rpm.', dlLinBtn: '⬇ AppImage İndir', dlLinAlt: '.deb / .rpm İndir',
+        andTitle: 'Android için Flashki (Doğrudan APK)', andDesc: 'Çevrimdışı yerel TTS, hatırlatıcılar ve MediaStore dışa aktarımı.', dlAndBtn: '⬇ Flashki.apk İndir',
+        macTitle: 'macOS için Flashki (Universal — Preview)', macDesc: 'İmzalı ve noter onaylı Universal ikili (Intel + Apple Silicon).', dlMacBtn: '⬇ DMG İndir (Preview)',
+        webTitle: 'Tarayıcıda Dene (sql.js WASM)', webDesc: 'WebAssembly + IndexedDB ve anında ?demo=1 verisiyle kurulumsuz test.', dlWebBtn: '▶ Demoyu Başlat',
+        faqEyebrow: 'Mühendislik Şeffaflığı', faqTitle: 'Sıkça Sorulan Sorular',
+        q1: 'Verilerim sunucuya yüklenir mi?', a1: 'Asla. SQLite veritabanınız yalnızca diskinizde kalır.',
+        q2: 'Gemini API anahtarı şart mı?', a2: 'Hayır. SRS, Anki, TTS ve dikte %100 yereldir.',
+        q3: 'Anki ile uyumlu mu?', a3: 'Evet: .apkg ve .colpkg medya ile; ayrıca TXT/CSV/XLSX/JSON.',
+        q4: 'Kayıt sırasında çökerse ne olur?', a4: 'SIGKILL çökme testli atomik BEGIN IMMEDIATE işlemleri veri bütünlüğünü korur.',
+        footerDesc: 'Dil öğrenimi için açık kaynak masaüstü uygulaması — yerel.',
+        footerLinks: 'Bağlantılar', footerSpecs: 'Derleme Bilgisi', footerNote: 'Stüdyo standartlarında tasarlandı'
+      },
+      fa: {
+        dir: 'rtl',
+        brandSub: 'کارت‌های هوشمند شما',
+        navDemo: 'دموی زنده', navFeatures: 'ویژگی‌ها', navStory: 'داستان و هوش مصنوعی', navDownload: 'دانلود', navFaq: 'سوالات', navCta: 'دانلود v1.19.0',
+        badgeOpen: 'متن‌باز • v1.19.0', badgeLocal: '۱۰۰٪ محلی SQLite', badgeFsrs: 'FSRS v5.4.2 + SM-2',
+        heroTitle: 'واژگان را منظم به خاطر بسپارید — نه در ابر.',
+        heroSub: 'Flashki یک نرم‌افزار دسکتاپ بدون حساب است: تکرار فاصله‌دار FSRS، داستان‌های هوش مصنوعی با ترجمه خطی و پشتیبانی کامل Anki — تمام داده‌ها روی دستگاه شما.',
+        heroDownload: '⬇ دانلود Flashki v1.19.0', heroTryDemo: '▶ آزمایش کارت زنده',
+        metaPlatforms: '💻 Windows · Linux · Android · macOS Preview', metaNoAccount: '🔒 بدون ثبت‌نام و ردیابی', metaLangs: '🌐 ۸ زبان رابط · RTL کامل',
+        mockHomeTitle: 'کارت‌های من', mockWelcome: 'خوش آمدید 👋', mockReady: 'امروز ۸ کارت آماده مرور دارید.', mockStart: 'شروع مرور امروز ▶',
+        statDue: 'سررسید امروز', statNewAllowed: 'جدید مجاز', statPostponed: 'جدید به‌تعویق', statTotal: 'کل کارت‌ها',
+        mockDeck1: 'آلمانی · واژگان (Demo)', mockDeck1Sub: '۵ کارت · FSRS', mockDeck2: 'آلمانی · عبارات (Demo)', mockDeck2Sub: '۳ کارت · آماده',
+        sbToday: '🏠 امروز', sbReading: '📖 مطالعه', sbCards: '🗂 کارت‌ها', sbAdd: '+ افزودن', sbAbout: '⚙ درباره', sbExport: '⬆ خروجی', sbImport: '⬇ ورودی',
+        trustRust: 'هسته Rust + Tauri 2.12.5', trustSqlite: 'SQLite WAL + تراکنش اتمی', trustAnki: 'پشتیبانی کامل .apkg / .colpkg', trustGemini: 'Google Gemini + Edge Neural TTS', trustCrash: 'تست‌شده ضد کرش',
+        demoEyebrow: 'دموی تعاملی زنده', demoTitle: 'صفحه مرور را همین حالا امتحان کنید', demoSub: 'با Space کارت را برگردانید، تلفظ را بشنوید و با ۱–۴ امتیاز دهید.',
+        demoDeckName: 'آلمانی · واژگان (Demo)', demoSession: 'جلسه مرور · FSRS v5.4.2', demoShortcut: 'Space = برگرداندن · 1-4 = امتیاز',
+        fcNewTag: 'جدید', flipCard: 'برگرداندن کارت', rateEasy: 'آسان', rateEasyInt: '۸ روز', rateGood: 'به یاد آوردم', rateGoodInt: '۱۰ دقیقه', rateHard: 'سخت بود', rateHardInt: '۶ دقیقه', rateAgain: 'فراموش کردم', rateAgainInt: '۱ دقیقه',
+        featEyebrow: 'مهندسی یکپارچه', featTitle: 'هر آنچه برای یادگیری زبان نیاز دارید — در یک برنامه سبک', featSub: 'بدون اشتراک. همه امکانات محلی اجرا می‌شوند.',
+        b1Title: 'الگوریتم‌های FSRS v5.4.2 و SM-2', b1Desc: 'FSRS پیش‌فرض با قابلیت تغییر فوری به SM-2 و پیش‌نمایش ۷ روزه.', b1Pill: 'دیکته ۲۰٪', b1Pill2: 'بازآموزی هوشمند',
+        b2Title: 'پل سازگاری کامل با Anki', b2Desc: 'ورود/خروج .apkg و .colpkg با رسانه و برچسب، همراه با TXT، CSV، XLSX، JSON.',
+        b3Title: 'گفتار طبیعی و همگام‌سازی کلمات', b3Desc: 'Edge Neural TTS با برجسته‌سازی WordBoundary و ضبط صدا برای هر کارت.',
+        b4Title: 'موتور ۱۰۰٪ محلی — مقاوم در برابر کرش', b4Desc: 'تراکنش BEGIN IMMEDIATE با جلوگیری از تکرار rating_uid و پشتیبان VACUUM INTO.',
+        b5Title: '۸ زبان رابط با RTL/LTR کامل', b5Desc: '۱۱۶۹ کلید ترجمه در عربی، انگلیسی، آلمانی، فرانسوی، اسپانیایی، ترکی، فارسی و اردو.',
+        storyEyebrow: 'داستان‌های هوشمند + Gemini', storyTitle: 'در بافت واقعی یاد بگیرید — روی هر کلمه بزنید', storySub: 'داستان سطح CEFR با ترجمه خطی و سوالات درک مطلب بسازید.',
+        convertToCard: '+ تبدیل به کارت', aiCardTitle: 'تولیدکننده چندمدلی کارت و داستان', aiCardDesc: 'خانواده Google Gemini 3.x Flash با بررسی ListModels؛ کلید فقط روی دستگاه شماست.',
+        aiPill1: 'متن به کارت', aiPill2: 'سوالات درک', aiPill3: 'ترجمه خطی',
+        diagTitle: 'تشخیص هوشمند و نقاط ضعف', diagDesc: 'دفتر اشتباهات، کلمات در معرض فراموشی، قواعد آلمانی و حالت تطبیقی.',
+        dlEyebrow: 'مرکز دانلود — نسخه 1.19.0', dlTitle: 'Flashki را برای سیستم خود دانلود کنید', dlSub: 'بسته متن‌باز (~۸ مگابایت + هسته سبک Rust). بدون حساب.',
+        winTitle: 'Flashki برای Windows 10 / 11 (64-bit)', winDesc: 'نصب‌کننده MSI/NSIS با به‌روزرسانی Minisign و پشتیبان قبل از ارتقا.',
+        metaVer: 'نسخه', metaFormat: 'فرمت‌ها', metaUpdate: 'به‌روزرسانی خودکار', metaSupported: 'پشتیبانی می‌شود (Minisign)', metaAppImageNote: 'AppImage قابل نوشتن',
+        dlWinBtn: '⬇ دانلود Windows (.msi)', dlWinAlt: 'دانلود NSIS (.exe)',
+        linTitle: 'Flashki برای Linux (deb / rpm / AppImage)', linDesc: 'AppImage سبک (~۵MB) یا بسته deb/rpm با WebKitGTK و TTS.', dlLinBtn: '⬇ دانلود AppImage', dlLinAlt: 'دانلود .deb / .rpm',
+        andTitle: 'Flashki برای Android (APK مستقیم)', andDesc: 'WebView سبک با TTS آفلاین، یادآور مرور و خروجی MediaStore.', dlAndBtn: '⬇ دانلود Flashki.apk',
+        macTitle: 'Flashki برای macOS (Universal — Preview)', macDesc: 'نسخه Universal امضاشده و notarized (Intel + Apple Silicon).', dlMacBtn: '⬇ دانلود DMG (Preview)',
+        webTitle: 'آزمایش در مرورگر (sql.js WASM)', webDesc: 'WebAssembly + IndexedDB با داده آزمایشی فوری ?demo=1.', dlWebBtn: '▶ اجرای دمو',
+        faqEyebrow: 'شفافیت مهندسی', faqTitle: 'سوالات متداول',
+        q1: 'آیا داده‌هایم به سروری ارسال می‌شود؟', a1: 'هرگز. پایگاه داده SQLite فقط روی دیسک شماست.',
+        q2: 'آیا کلید Gemini اجباری است؟', a2: 'خیر. مرور، Anki، TTS و دیکته ۱۰۰٪ محلی کار می‌کنند.',
+        q3: 'آیا با Anki سازگار است؟', a3: 'بله: .apkg و .colpkg با رسانه، به‌علاوه TXT/CSV/XLSX/JSON.',
+        q4: 'اگر برنامه وسط ذخیره کرش کند؟', a4: 'تراکنش‌های اتمی BEGIN IMMEDIATE با تست SIGKILL از نیمه‌کاره شدن جلوگیری می‌کنند.',
+        footerDesc: 'برنامه دسکتاپ متن‌باز برای یادگیری زبان — محلی و بدون ابر.',
+        footerLinks: 'پیوندها', footerSpecs: 'مشخصات', footerNote: 'طراحی‌شده با استانداردهای استودیویی'
+      },
+      ur: {
+        dir: 'rtl',
+        brandSub: 'آپ کے سمارٹ فلیش کارڈز',
+        navDemo: 'لائیو ڈیمو', navFeatures: 'خصوصیات', navStory: 'کہانیاں اور AI', navDownload: 'ڈاؤن لوڈ', navFaq: 'سوالات', navCta: 'v1.19.0 ڈاؤن لوڈ',
+        badgeOpen: 'اوپن سورس • v1.19.0', badgeLocal: '100% مقامی SQLite', badgeFsrs: 'FSRS v5.4.2 + SM-2',
+        heroTitle: 'الفاظ کو منظم یادداشت سے یاد رکھیں — کلاؤڈ سے نہیں۔',
+        heroSub: 'Flashki بغیر اکاؤنٹ ڈیسک ٹاپ ایپ ہے: FSRS وقفہ تکرار، AI کہانیاں بامعنی ترجمہ اور مکمل Anki سپورٹ — سارا ڈیٹا آپ کے ڈیوائس پر۔',
+        heroDownload: '⬇ Flashki v1.19.0 ڈاؤن لوڈ', heroTryDemo: '▶ لائیو کارڈ آزمائیں',
+        metaPlatforms: '💻 Windows · Linux · Android · macOS Preview', metaNoAccount: '🔒 بغیر رجسٹریشن اور ٹریکنگ', metaLangs: '🌐 8 زبانیں · مکمل RTL',
+        mockHomeTitle: 'میرے کارڈز', mockWelcome: 'خوش آمدید 👋', mockReady: 'آج مراجعہ کے لیے 8 کارڈز تیار ہیں۔', mockStart: 'آج کا مراجعہ شروع کریں ▶',
+        statDue: 'ابھی مستحق', statNewAllowed: 'نئے کی اجازت', statPostponed: 'ملتوی نئے', statTotal: 'کل کارڈز',
+        mockDeck1: 'جرمن · الفاظ (Demo)', mockDeck1Sub: '5 کارڈز · FSRS', mockDeck2: 'جرمن · جملے (Demo)', mockDeck2Sub: '3 کارڈز · تیار',
+        sbToday: '🏠 آج', sbReading: '📖 مطالعہ', sbCards: '🗂 کارڈز', sbAdd: '+ شامل کریں', sbAbout: '⚙ تفصیلات', sbExport: '⬆ ایکسپورٹ', sbImport: '⬇ امپورٹ',
+        trustRust: 'Rust کور + Tauri 2.12.5', trustSqlite: 'SQLite WAL + ایٹمک ٹرانزیکشن', trustAnki: 'مکمل .apkg / .colpkg سپورٹ', trustGemini: 'Google Gemini + Edge Neural TTS', trustCrash: 'کریش ٹیسٹ شدہ',
+        demoEyebrow: 'لائیو انٹرایکٹو ڈیمو', demoTitle: 'مطالعہ اسکرین ابھی آزمائیں', demoSub: 'Space سے کارڈ پلٹیں، تلفظ سنیں اور 1–4 سے درجہ بندی کریں۔',
+        demoDeckName: 'جرمن · الفاظ (Demo)', demoSession: 'مراجعہ سیشن · FSRS v5.4.2', demoShortcut: 'Space = پلٹیں · 1-4 = درجہ بندی',
+        fcNewTag: 'نیا', flipCard: 'کارڈ پلٹیں', rateEasy: 'آسان', rateEasyInt: '8 دن', rateGood: 'یاد آیا', rateGoodInt: '10 منٹ', rateHard: 'مشکل تھا', rateHardInt: '6 منٹ', rateAgain: 'بھول گیا', rateAgainInt: '1 منٹ',
+        featEyebrow: 'مکمل انجینئرنگ', featTitle: 'زبان سیکھنے کا سب کچھ — ایک چھوٹی ایپ میں', featSub: 'کوئی سبسکرپشن نہیں۔ ہر فیچر مقامی طور پر تیز چلتا ہے۔',
+        b1Title: 'FSRS v5.4.2 اور SM-2 الگورتھم', b1Desc: 'نئے پروفائلز کے لیے ڈیفالٹ FSRS، فوری SM-2 سوئچ اور 7 دن پیش نظارہ۔', b1Pill: 'ڈکٹیشن 20%', b1Pill2: 'سمارٹ دوبارہ سیکھنا',
+        b2Title: 'Anki سے مکمل برج', b2Desc: '.apkg اور .colpkg میڈیا اور ٹیگز کے ساتھ امپورٹ/ایکسپورٹ؛ نیز TXT، CSV، XLSX، JSON۔',
+        b3Title: 'قدرتی آواز اور الفاظ کی ٹائمنگ', b3Desc: 'WebSocket پر Edge Neural TTS اور WordBoundary ہائی لائٹنگ۔',
+        b4Title: '100% مقامی انجن — کریش سے محفوظ', b4Desc: 'BEGIN IMMEDIATE، rating_uid ڈیڈپ اور تصدیق شدہ VACUUM INTO بیک اپ۔',
+        b5Title: '8 انٹرفیس زبانیں RTL/LTR کے ساتھ', b5Desc: 'عربی، انگریزی، جرمن، فرانسیسی، ہسپانوی، ترکی، فارسی اور اردو میں 1169 ترجمہ کلیدوں کے ساتھ۔',
+        storyEyebrow: 'AI کہانیاں + Gemini', storyTitle: 'حقیقی سیاق سے سیکھیں — کسی لفظ پر کلک کر کے کارڈ بنائیں', storySub: 'CEFR لیول کہانیاں، سطری ترجمہ اور فہم سوالات بنائیں۔',
+        convertToCard: '+ کارڈ بنائیں', aiCardTitle: 'ملٹی ماڈل کارڈ اور کہانی جنریٹر', aiCardDesc: 'Google Gemini 3.x Flash، لائیو ListModels چیک؛ کلید صرف آپ کے پاس۔',
+        aiPill1: 'متن سے کارڈ', aiPill2: 'فہم سوالات', aiPill3: 'سطری ترجمہ',
+        diagTitle: 'سمارٹ تشخیص اور کمزور الفاظ', diagDesc: 'غلطیوں کی کاپی، خطرے میں الفاظ، جرمن آرٹیکل قواعد اور ایڈاپٹو موڈ۔',
+        dlEyebrow: 'ڈاؤن لوڈ سینٹر — v1.19.0', dlTitle: 'اپنے سسٹم کے لیے Flashki ڈاؤن لوڈ کریں', dlSub: 'اوپن سورس پیکج (~8 MB + ہلکا Rust کور)۔ بغیر اکاؤنٹ۔',
+        winTitle: 'Windows 10 / 11 کے لیے Flashki (64-bit)', winDesc: 'Minisign آٹو اپڈیٹر اور اپ گریڈ سے پہلے بیک اپ والا MSI/NSIS انسٹالر۔',
+        metaVer: 'ورژن', metaFormat: 'فارمیٹ', metaUpdate: 'سیلف اپڈیٹ', metaSupported: 'سپورٹڈ (Minisign)', metaAppImageNote: 'قابل تحریر AppImage',
+        dlWinBtn: '⬇ Windows (.msi) ڈاؤن لوڈ', dlWinAlt: 'NSIS (.exe) ڈاؤن لوڈ',
+        linTitle: 'Linux کے لیے Flashki (deb / rpm / AppImage)', linDesc: 'کومپیکٹ AppImage (~5MB) یا WebKitGTK اور TTS کے ساتھ deb/rpm۔', dlLinBtn: '⬇ AppImage ڈاؤن لوڈ', dlLinAlt: '.deb / .rpm ڈاؤن لوڈ',
+        andTitle: 'Android کے لیے Flashki (براہ راست APK)', andDesc: 'آف لائن TTS، یاددہانی اور MediaStore ایکسپورٹ کے ساتھ ہلکی WebView ایپ۔', dlAndBtn: '⬇ Flashki.apk ڈاؤن لوڈ',
+        macTitle: 'macOS کے لیے Flashki (Universal — Preview)', macDesc: 'سائن اور نوٹرائزڈ Universal بلڈ (Intel + Apple Silicon)۔', dlMacBtn: '⬇ DMG ڈاؤن لوڈ (Preview)',
+        webTitle: 'براؤزر میں آزمائیں (sql.js WASM)', webDesc: 'WebAssembly + IndexedDB اور فوری ?demo=1 ڈیٹا کے ساتھ بغیر انسٹال۔', dlWebBtn: '▶ ڈیمو شروع کریں',
+        faqEyebrow: 'شفافیت', faqTitle: 'عام سوالات',
+        q1: 'کیا میرا ڈیٹا سرور پر جاتا ہے؟', a1: 'کبھی نہیں۔ آپ کا SQLite ڈیٹابیس صرف آپ کی ڈسک پر رہتا ہے۔',
+        q2: 'کیا Gemini API کی ضرورت ہے؟', a2: 'نہیں۔ SRS، Anki، TTS اور ڈکٹیشن 100% مقامی ہیں۔',
+        q3: 'کیا Anki کے ساتھ مطابقت ہے؟', a3: 'جی ہاں: .apkg اور .colpkg میڈیا کے ساتھ؛ نیز TXT/CSV/XLSX/JSON۔',
+        q4: 'اگر محفوظ کرتے وقت ایپ کریش ہو جائے؟', a4: 'SIGKILL کریش ٹیسٹ شدہ ایٹمک BEGIN IMMEDIATE ٹرانزیکشنز ڈیٹا محفوظ رکھتے ہیں۔',
+        footerDesc: 'زبان سیکھنے کے لیے اوپن سورس ڈیسک ٹاپ ایپ — مقامی اور بغیر کلاؤڈ۔',
+        footerLinks: 'روابط', footerSpecs: 'بلڈ تفصیلات', footerNote: 'پیشہ ورانہ اسٹوڈیو معیار پر ڈیزائن کیا گیا'
+      }
+    };
+
+    const langSelect = document.getElementById('langSelect');
+    function applyLanguage(lang) {
+      const dict = I18N[lang] || I18N.ar;
+      document.documentElement.lang = lang;
+      document.documentElement.dir = dict.dir;
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key]) el.textContent = dict[key];
+      });
+    }
+    langSelect.addEventListener('change', e => {
+      applyLanguage(e.target.value);
+      document.getElementById('networkNote').textContent=e.target.value==='ar'?'البيانات محلية. قد يُرسل النص إلى Gemini أو خدمات النطق. قد تختلف قوالب Anki المخصصة.':'Stored locally. Gemini and online speech may receive text. Custom Anki templates may differ.';
+      fcTranslation.textContent=CARDS[cardIdx%CARDS.length].translation[e.target.value];
+      if(isFlipped)fcStatusTag.textContent='FSRS v5.4.2';
+    });
+
+    /* ============================================================
+       2. THEME SWITCHER (5 DOTS FROM FLASHKI TOPBAR)
+       ============================================================ */
+    document.querySelectorAll('.theme-dot').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.theme-dot').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const theme = btn.getAttribute('data-set-theme');
+        document.documentElement.setAttribute('data-theme', theme);
+      });
+    });
+
+    /* ============================================================
+       3. INTERACTIVE FLASHCARD DEMO (MATCHES SCREENSHOT 10/11)
+       ============================================================ */
+    const CARDS = [
+      {
+        frontHtml: '<span class="article">die</span> Wohnung',
+        speakText: 'die Wohnung',
+        word: 'die Wohnung',
+        translation: { ar: 'الشقة', en: 'The apartment', de: 'Die Wohnung', fr: 'L’appartement', es: 'El apartamento', tr: 'Daire', fa: 'آپارتمان', ur: 'فلیٹ / رہائش' },
+        example: 'Die Wohnung liegt im dritten Stock und hat einen schönen Balkon.'
+      },
+      {
+        frontHtml: '<span class="article">der</span> Apfel',
+        speakText: 'der Apfel',
+        word: 'der Apfel',
+        translation: { ar: 'التفاحة', en: 'The apple', de: 'Der Apfel', fr: 'La pomme', es: 'La manzana', tr: 'Elma', fa: 'سیب', ur: 'سیب' },
+        example: 'Jeden Morgen esse ich einen frischen Apfel zum Frühstück.'
+      },
+      {
+        frontHtml: '<span class="article">die</span> Arbeit',
+        speakText: 'die Arbeit',
+        word: 'die Arbeit',
+        translation: { ar: 'العمل', en: 'The work', de: 'Die Arbeit', fr: 'Le travail', es: 'El trabajo', tr: 'İş', fa: 'کار', ur: 'کام / ملازمت' },
+        example: 'Nach der Arbeit treffe ich meine Freunde im Café.'
+      },
+      {
+        frontHtml: '<span class="article">das</span> Buch',
+        speakText: 'das Buch',
+        word: 'das Buch',
+        translation: { ar: 'الكتاب', en: 'The book', de: 'Das Buch', fr: 'Le livre', es: 'El libro', tr: 'Kitap', fa: 'کتاب', ur: 'کتاب' },
+        example: 'Dieses Buch erklärt Sprachenlernen mit lokalen Datenbanken.'
+      }
+    ];
+
+    let cardIdx = 0;
+    let isFlipped = false;
+    const fcFrontWord = document.getElementById('fcFrontWord');
+    const fcBack = document.getElementById('fcBack');
+    const fcTranslation = document.getElementById('fcTranslation');
+    const fcExample = document.getElementById('fcExample');
+    const fcFsrsNote = document.getElementById('fcFsrsNote');
+    const fcStatusTag = document.getElementById('fcStatusTag');
+    const flipBtn = document.getElementById('flipBtn');
+    const ratingGrid = document.getElementById('ratingGrid');
+    const demoProgress = document.getElementById('demoProgress');
+    const speakBtn = document.getElementById('speakBtn');
+
+    function renderCard() {
+      const c = CARDS[cardIdx % CARDS.length];
+      const currentLang = langSelect.value || 'ar';
+      fcFrontWord.innerHTML = c.frontHtml;
+      fcTranslation.textContent = c.translation[currentLang] || c.translation.ar;
+      fcExample.textContent = c.example;
+      fcBack.classList.remove('revealed');
+      isFlipped = false;
+      ratingGrid.style.opacity = '0.45';
+      ratingGrid.style.pointerEvents = 'none';
+      flipBtn.style.display = 'flex';
+      fcStatusTag.textContent = (I18N[currentLang] && I18N[currentLang].fcNewTag) || 'جديدة';
+      demoProgress.style.width = `${((cardIdx % CARDS.length) + 1) / CARDS.length * 100}%`;
+    }
+
+    function flipCurrentCard() {
+      if (isFlipped) return;
+      isFlipped = true;
+      fcBack.classList.add('revealed');
+      ratingGrid.style.opacity = '1';
+      ratingGrid.style.pointerEvents = 'auto';
+      flipBtn.style.display = 'none';
+      fcStatusTag.textContent = 'FSRS v5.4.2';
+      const c = CARDS[cardIdx % CARDS.length];
+      fcFsrsNote.textContent = `FSRS: ${c.word} · S=3.8d · D=4.6 · R=90%`;
+    }
+
+    flipBtn.addEventListener('click', flipCurrentCard);
+    speakBtn.addEventListener('click', () => {
+      const c = CARDS[cardIdx % CARDS.length];
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(c.speakText);
+        utter.lang = 'de-DE';
+        utter.rate = 0.95;
+        window.speechSynthesis.speak(utter);
+      }
+    });
+
+    document.querySelectorAll('.rate-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (!isFlipped) return;
+        const rating = btn.getAttribute('data-rating');
+        fcStatusTag.textContent = `Rated ${rating} · Next scheduled`;
+        cardIdx++;
+        setTimeout(renderCard, 220);
+      });
+    });
+
+    // Keyboard shortcuts (Space to flip, 1-4 to rate)
+    window.addEventListener('keydown', e => {
+      const rect = document.getElementById('demo').getBoundingClientRect();
+      if (rect.top < window.innerHeight && rect.bottom > 0) {
+        if (e.code === 'Space') { e.preventDefault(); flipCurrentCard(); }
+        if (isFlipped && ['1','2','3','4'].includes(e.key)) {
+          const btn = document.querySelector(`.rate-btn[data-rating="${e.key}"]`);
+          if (btn) btn.click();
         }
+      }
+    });
 
-        // Language Toggle Logic (RTL <-> LTR)
-        let currentLang = 'ar';
+    /* ============================================================
+       4. INTERACTIVE STORY READER (SCREENSHOT 13)
+       ============================================================ */
+    const popWord = document.getElementById('popWord');
+    const popTrans = document.getElementById('popTrans');
+    const convertCardBtn = document.getElementById('convertCardBtn');
 
-        function toggleLang() {
-            const body = document.body;
-            const elements = document.querySelectorAll('[data-ar]');
-            const btnText = document.getElementById('langText');
+    document.querySelectorAll('.clickable-word').forEach(w => {
+      w.addEventListener('click', () => {
+        document.querySelectorAll('.clickable-word').forEach(x => x.classList.remove('active'));
+        w.classList.add('active');
+        popWord.textContent = w.getAttribute('data-word');
+        popTrans.textContent = w.getAttribute('data-trans');
+        convertCardBtn.textContent = (I18N[langSelect.value] && I18N[langSelect.value].convertToCard) || '+ حوّلها إلى بطاقة';
+      });
+    });
 
-            if (currentLang === 'ar') {
-                currentLang = 'en';
-                body.setAttribute('dir', 'ltr');
-                body.setAttribute('lang', 'en');
-                btnText.innerText = 'AR';
-            } else {
-                currentLang = 'ar';
-                body.setAttribute('dir', 'rtl');
-                body.setAttribute('lang', 'ar');
-                btnText.innerText = 'EN';
-            }
+    convertCardBtn.addEventListener('click', () => {
+      const wText = popWord.textContent;
+      const tText = popTrans.textContent;
+      convertCardBtn.textContent = `✓ تمت الإضافة: ${wText} (${tText})`;
+      convertCardBtn.style.background = 'var(--green)';
+      convertCardBtn.style.color = '#fff';
+      convertCardBtn.style.borderColor = 'transparent';
+      setTimeout(() => {
+        convertCardBtn.style.background = '';
+        convertCardBtn.style.color = '';
+        convertCardBtn.style.borderColor = '';
+        convertCardBtn.textContent = (I18N[langSelect.value] && I18N[langSelect.value].convertToCard) || '+ حوّلها إلى بطاقة';
+      }, 2200);
+    });
 
-            elements.forEach(el => {
-                const text = el.getAttribute(`data-${currentLang}`);
-                if (text) {
-                    el.innerHTML = text;
-                }
-            });
+    /* ============================================================
+       5. DOWNLOAD OS TABS
+       ============================================================ */
+    document.querySelectorAll('.os-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        const os = tab.getAttribute('data-os');
+        document.querySelectorAll('.os-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.os-panel').forEach(p => p.classList.remove('active'));
+        tab.classList.add('active');
+        document.querySelector(`.os-panel[data-panel="${os}"]`).classList.add('active');
+      });
+    });
+
+    // Init
+    renderCard();
+    /* ============================================================
+       6. LIVE GITHUB RELEASES AUTO-UPDATER (from legacy index.html)
+       ============================================================ */
+    (function initReleaseUpdater() {
+      const repo = '7amzalam/flashki';
+      const fallback = 'https://github.com/' + repo + '/releases/latest';
+      const verEl = document.getElementById('fkRelVersion');
+      const msgEl = document.getElementById('fkRelMsg');
+      const retryBtn = document.getElementById('fkRelRetry');
+      if (!verEl || !msgEl) return;
+      const targets = [
+        { id: 'dlWinMsi', ext: 'msi' },
+        { id: 'dlWinExe', ext: 'exe' },
+        { id: 'dlLinAppImage', ext: 'AppImage' },
+        { id: 'dlLinDeb', ext: 'deb' },
+        { id: 'dlLinRpm', ext: 'rpm' },
+        { id: 'dlMacDmg', ext: 'dmg' },
+        { id: 'dlAndApk', ext: 'apk' }
+      ];
+      let release = null, busy = false, checked = 0;
+      function validAsset(a, ext) {
+        if (!a || typeof a.name !== 'string' || a.state !== 'uploaded' || !(a.size > 0)) return false;
+        if (!a.name.toLowerCase().endsWith('.' + ext.toLowerCase())) return false;
+        if (ext === 'dmg' && a.name !== 'Flashki_' + release.tag_name.replace(/^v/, '') + '_universal.dmg') return false;
+        if (ext !== 'apk' && /(arm|aarch|i[3-6]86|ia32|win32|x86(?![_-]64))/i.test(a.name)) return false;
+        try {
+          const u = new URL(a.browser_download_url);
+          return u.origin === 'https://github.com' && !u.username && !u.password && !u.search && !u.hash &&
+            decodeURIComponent(u.pathname) === '/' + repo + '/releases/download/' + release.tag_name + '/' + a.name &&
+            !/[\/]/.test(a.name);
+        } catch (_) { return false; }
+      }
+      const labels={
+        ar:['جارٍ التحقق…','تعذّر جلب الروابط','تم التحقق من الملفات','عرض الإصدارات'],
+        en:['Checking…','Could not fetch links','Assets checked','View releases'],
+        de:['Prüfung…','Abruf fehlgeschlagen','Dateien geprüft','Versionen ansehen'],
+        fr:['Vérification…','Échec du chargement','Fichiers vérifiés','Voir les versions'],
+        es:['Comprobando…','Error de conexión','Archivos verificados','Ver versiones'],
+        tr:['Kontrol ediliyor…','Bağlantı hatası','Dosyalar doğrulandı','Sürümleri gör'],
+        fa:['در حال بررسی…','خطای دریافت','بررسی شد','نمایش نسخه‌ها'],
+        ur:['جانچ جاری ہے…','روابط دستیاب نہیں','فائلوں کی جانچ مکمل','ورژن دیکھیں']
+      };
+      let lastFailure=false;
+      langSelect.addEventListener('change',()=>paint(lastFailure));
+      function paint(failed) {
+        lastFailure=failed;
+        const lang=langSelect.value||'ar', words=labels[lang];
+        const version=release?.tag_name.replace(/^v/,'')||'1.19.0';
+        const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+        while(walker.nextNode()){
+          const n=walker.currentNode;
+          if(!n.parentElement.closest('script,style')&&(n.data.includes('1.19.0')||n.data.includes(verEl.dataset.version||'1.19.0')))
+            n.data=n.data.replaceAll(verEl.dataset.version||'1.19.0',version).replaceAll('1.19.0',version);
         }
-
-        // Scroll Reveal Animation
-        function reveal() {
-            var reveals = document.querySelectorAll(".reveal");
-            for (var i = 0; i < reveals.length; i++) {
-                var windowHeight = window.innerHeight;
-                var elementTop = reveals[i].getBoundingClientRect().top;
-                var elementVisible = 100;
-                if (elementTop < windowHeight - elementVisible) {
-                    reveals[i].classList.add("active");
-                }
-            }
-        }
-
-        window.addEventListener("scroll", reveal);
-        reveal();
-
-        // سكربت التمرير السلس الدقيق
-        document.querySelectorAll('.nav-link, .hero-buttons a[href^="#"], .btn-nav-download').forEach(link => {
-            link.addEventListener('click', function(e) {
-                if(this.getAttribute('href').startsWith('http')) return;
-                
-                e.preventDefault();
-                const targetId = this.getAttribute('href');
-                const targetElement = document.querySelector(targetId);
-                
-                if (targetElement) {
-                    const headerOffset = 80;
-                    const elementPosition = targetElement.getBoundingClientRect().top;
-                    const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
-
-                    window.scrollTo({
-                        top: offsetPosition,
-                        behavior: "smooth"
-                    });
-                }
-            });
+        verEl.dataset.version=version;
+        verEl.textContent='v'+version;
+        msgEl.textContent=words[busy?0:failed?1:2];
+        if (retryBtn) retryBtn.hidden = busy;
+        targets.forEach(t => {
+          const el = document.getElementById(t.id);
+          if (!el) return;
+          const hit = release?.assets?.find(item => validAsset(item, t.ext));
+          el.href = hit ? hit.browser_download_url : fallback;
+          if(hit){el.title=hit.name;el.textContent=I18N[lang][el.dataset.i18n]||I18N.en[el.dataset.i18n]||'.'+t.ext;}
+          else{el.removeAttribute('title');el.textContent=words[3]+' (.'+t.ext+')';}
         });
-    </script>
+      }
+      async function refresh() {
+        if (busy) return;
+        busy = true; release = null; paint(false);
+        const c = new AbortController(), timer = setTimeout(() => c.abort(), 8000);
+        let failed = false;
+        try {
+          const res = await fetch('https://api.github.com/repos/' + repo + '/releases/latest', {
+            cache: 'no-store', signal: c.signal, credentials: 'omit'
+          });
+          if (!res.ok) throw new Error();
+          const data = await res.json();
+          if (data.draft || data.prerelease || !/^v?\d+\.\d+\.\d+$/.test(data.tag_name) || !Array.isArray(data.assets)) throw new Error();
+          release = data;
+        } catch (_) { failed = true; }
+        finally {
+          clearTimeout(timer); checked = Date.now(); busy = false; paint(failed);
+        }
+      }
+      if (retryBtn) retryBtn.addEventListener('click', refresh);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - checked > 300000) refresh(); });
+      document.querySelectorAll('a[href="#download"]').forEach(a => a.addEventListener('click', () => {
+        if (!document.hidden && Date.now() - checked > 300000) refresh();
+      }));
+      refresh();
+    })();
+
+  </script>
 </body>
 </html>

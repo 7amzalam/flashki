@@ -394,6 +394,117 @@ pub async fn synthesize(text: &str, voice: &str, rate: &str) -> Result<String, S
     Ok(base64::engine::general_purpose::STANDARD.encode(&audio))
 }
 
+/* المهمة 12: التوليد المجمّع مع حدود زمنية دقيقة للكلمات (WordBoundary).
+   نفس البروتوكول مع wordBoundaryEnabled:true — رسائل Path:audio.metadata
+   تحمل لكل كلمة {text, offset, duration} بوحدات 100 نانوثانية.
+   يعيد JSON {audio: b64, boundaries: [{text, offset, duration}]} —
+   الخريطة إلى الجمل/المقاطع تُبنى في speech.js على الواجهة.
+   المهلة 120s حارس نقل للقصة الكاملة (تقدير حجم الرد لا توقيت تشغيل). */
+pub async fn synthesize_with_timings(text: &str, voice: &str, rate: &str) -> Result<serde_json::Value, String> {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs();
+    let gec = generate_sec_ms_gec_v2(now);
+    let conn_id = rand_hex(16);
+
+    let url = format!(
+        "wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1?TrustedClientToken={}&Sec-MS-GEC={}&Sec-MS-GEC-Version={}&ConnectionId={}",
+        TRUSTED_CLIENT_TOKEN, gec, SEC_MS_GEC_VERSION, conn_id
+    );
+
+    let mut request = url
+        .into_client_request()
+        .map_err(|e| format!("bad ws url: {}", e))?;
+    let headers = request.headers_mut();
+    headers.insert("Origin", HeaderValue::from_static(ORIGIN));
+    headers.insert("User-Agent", HeaderValue::from_static(UA));
+    headers.insert("Pragma", HeaderValue::from_static("no-cache"));
+    headers.insert("Cache-Control", HeaderValue::from_static("no-cache"));
+    headers.insert("Accept-Encoding", HeaderValue::from_static("gzip, deflate, br, zstd"));
+    headers.insert("Accept-Language", HeaderValue::from_static("en-US,en;q=0.9"));
+
+    let (ws, _response) = tokio_tungstenite::connect_async(request)
+        .await
+        .map_err(|e| format!("edge tts connect failed: {}", e))?;
+    let (mut write, mut read) = ws.split();
+
+    let date = js_date_string();
+    /* الفرق الجوهري عن synthesize: طلب حدود الكلمات من المحرك */
+    let config = format!(
+        "X-Timestamp:{date}\r\nContent-Type:application/json; charset=utf-8\r\nPath:speech.config\r\n\r\n{}",
+        r#"{"context":{"synthesis":{"audio":{"metadataoptions":{"sentenceBoundaryEnabled":"false","wordBoundaryEnabled":"true"},"outputFormat":"audio-24khz-48kbitrate-mono-mp3"}}}}"#
+    );
+    write.send(Message::Text(config)).await.map_err(|e| e.to_string())?;
+
+    let locale: String = voice.split('-').take(2).collect::<Vec<_>>().join("-");
+    let ssml = format!(
+        "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='{}'><voice name='{}'><prosody pitch='+0Hz' rate='{}' volume='+0%'>{}</prosody></voice></speak>",
+        locale, voice, rate, escape_xml(text)
+    );
+    let ssml_msg = format!(
+        "X-RequestId:{}\r\nContent-Type:application/ssml+xml\r\nX-Timestamp:{}Z\r\nPath:ssml\r\n\r\n{}",
+        rand_hex(32), date, ssml
+    );
+    write.send(Message::Text(ssml_msg)).await.map_err(|e| e.to_string())?;
+
+    let mut audio: Vec<u8> = Vec::new();
+    let mut boundaries: Vec<serde_json::Value> = Vec::new();
+    let deadline = tokio::time::Duration::from_secs(120);
+    let result = tokio::time::timeout(deadline, async {
+        while let Some(msg) = read.next().await {
+            match msg {
+                Ok(Message::Binary(data)) => {
+                    if data.len() > 2 {
+                        let header_len = u16::from_be_bytes([data[0], data[1]]) as usize;
+                        if data.len() > 2 + header_len {
+                            audio.extend_from_slice(&data[2 + header_len..]);
+                        }
+                    }
+                }
+                Ok(Message::Text(t)) => {
+                    if t.contains("Path:audio.metadata") {
+                        /* نص JSON بعد وسم المسار — حد كلمة واحد لكل رسالة */
+                        if let Some(pos) = t.find("Path:audio.metadata") {
+                            let body = t[pos + "Path:audio.metadata".len()..].trim();
+                            if let Ok(v) = serde_json::from_str::<serde_json::Value>(body) {
+                                if v.get("type").and_then(|x| x.as_str()) == Some("WordBoundary") {
+                                    boundaries.push(serde_json::json!({
+                                        "text": v.get("text").and_then(|x| x.as_str()).unwrap_or(""),
+                                        "offset": v.get("offset").and_then(|x| x.as_u64()).unwrap_or(0),
+                                        "duration": v.get("duration").and_then(|x| x.as_u64()).unwrap_or(0)
+                                    }));
+                                }
+                            }
+                        }
+                    } else if t.contains("Path:turn.end") { break; }
+                }
+                Ok(Message::Close(_)) => break,
+                Ok(_) => {}
+                Err(e) => return Err(format!("ws read error: {}", e)),
+            }
+        }
+        Ok(())
+    })
+    .await;
+
+    let _ = write.close().await;
+    match result {
+        Ok(Ok(())) => {}
+        Ok(Err(e)) => return Err(e),
+        Err(_) => return Err("edge tts timeout".into()),
+    }
+
+    if audio.is_empty() {
+        return Err("edge tts: empty audio".into());
+    }
+    Ok(serde_json::json!({
+        "audio": base64::engine::general_purpose::STANDARD.encode(&audio),
+        "boundaries": boundaries,
+        "format": "mp3"
+    }))
+}
+
 /* ─── اختبارات: مطابقة الصف للبايت مع edge-tts 7.3.1 (drm.py) ─── */
 #[cfg(test)]
 mod tests {

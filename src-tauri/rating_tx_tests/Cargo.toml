@@ -1,0 +1,16 @@
+[package]
+name = "rating_tx_tests"
+version = "0.1.0"
+edition = "2021"
+description = "اختبارات تكامل منطق المعاملة الذرية والترحيل الآمن (rating_tx) على SQLite حقيقية — مستقلة عن مكدس Tauri"
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+rusqlite = { version = "0.32", features = ["bundled", "hooks"] }
+serde_json = "1"
+
+[[bin]]
+name = "tx_harness"
+path = "src/bin/tx_harness.rs"

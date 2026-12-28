@@ -1,0 +1,239 @@
+/* One aligned library, with source filters before any actions. */
+body .view[data-view=decks]{max-width:1080px;margin-inline:auto;min-width:0}
+body .view[data-view=decks]>*{width:100%;max-width:none;margin-inline:auto}
+body .view[data-view=decks] .cards-tabs{display:flex;width:fit-content;margin:18px auto;max-width:100%}
+body .view[data-view=decks] #deckSrcFilters{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:0;padding:0}
+body #deckSrcFilters button{display:flex;align-items:center;gap:7px;min-height:56px;justify-content:center;line-height:1.55;font-size:14px;color:var(--text);background:var(--sheet);border:1px solid var(--border);border-radius:14px;padding:8px 9px}
+#deckSrcFilters svg{flex:none;width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#deckSrcFilters b{font-size:12px;line-height:1.8;min-width:23px;border-radius:8px;font-variant-numeric:tabular-nums;background:color-mix(in srgb,currentColor 10%,transparent);padding-inline:6px}
+body #deckSrcFilters button:is(:hover,[aria-pressed=true]){border-color:var(--tone)}
+body #deckSrcFilters button[aria-pressed=true]{color:var(--sheet);background:var(--tone)}
+.lib-command{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-block:16px}
+#libQuery,.manual-fields input[type=text]{min-width:0;flex:1;background:var(--sheet);width:100%;border:1px solid var(--border);color:var(--ink);border-radius:12px;padding:11px 15px;font-size:15px}
+body .view[data-view=decks] .fk-transfer{margin:0;max-width:100%}
+.lib-command .fk-transfer[open]{width:100%}
+.lib-command .fk-transfer summary{padding:10px 16px;background:var(--surface-2);border:1px solid var(--border);border-radius:12px}
+#deckPicker.fk-library,#deckPicker.fk-library:has(.fk-group:nth-of-type(2)){grid-template-columns:minmax(0,1fr);gap:10px}
+#deckPicker .fk-group{--tone:var(--primary);padding:4px 16px 9px;overflow:hidden}
+#deckPicker .rx-group{min-height:48px}
+#deckPicker .rx-dues{display:block;color:var(--text-3);font-size:12px;padding-block:4px}
+#deckPicker .fk-row{padding-block:7px}
+#deckPicker .fk-name{font-size:15px;text-align:start;overflow-wrap:anywhere}
+#deckPicker .fk-name bdi{unicode-bidi:isolate}
+#deckPicker .fk-leaf:hover,#deckPicker summary:hover{background:var(--surface-2);border-radius:8px}
+#deckPicker .fk-branches{border-inline-start:2px solid color-mix(in srgb,var(--tone) 28%,transparent);padding-inline-start:14px}
+#deckPicker .rx-deck-list,#deckPicker .rx-deck-list>details>.fk-branches{overflow-y:auto;scrollbar-color:var(--text-3) var(--surface-2);scrollbar-width:thin;scrollbar-gutter:stable;max-height:clamp(245px,44dvh,385px)}
+#deckPicker .rx-deck-list>details>.fk-branches{max-height:clamp(186px,34dvh,308px);overscroll-behavior:contain}
+#deckPicker .rx-deck-list>details[open]>summary{position:sticky;top:0;z-index:1;background:var(--sheet)}
+#deckPicker .fk-create,.lib-empty{padding-block:11px;text-align:center}
+body #lrCards{justify-content:center}
+body .view[data-view=decks] .today-banner{margin-top:16px}
+.lib-empty{color:var(--text-2)}
+/* Explicit control foreground, background and native popup colors for WebKit. */
+body:not(.dark){color-scheme:light}body.dark{color-scheme:dark}
+body .view[data-view=add] .ai-panel{background:var(--sheet);border:1px solid var(--border);padding:clamp(15px,2vw,26px);border-radius:20px;box-shadow:none}
+body .ai-panel .ai-statusbar{display:flex;align-items:end;gap:14px;flex-wrap:wrap;background:none!important;border:none;padding:0 0 17px;border-radius:0;border-bottom:1px solid var(--border);margin-bottom:14px}
+body .ai-panel :is(.ai-lang-select-wrap,.ai-type-wrap){display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:142px;flex:1;background:transparent;border:0;padding:0}
+body .ai-panel .ai-statusbar label{font-size:14px;color:var(--text-2);font-weight:550}
+body .ai-panel :is(#aiTargetLangSelect,#aiTypeSelect),body #storiesCefrSelect{appearance:auto;-webkit-appearance:menulist;background:var(--surface-2)!important;color:var(--ink)!important;-webkit-text-fill-color:var(--ink);font:500 15px var(--font);width:100%;min-width:0;max-width:100%;height:44px;padding:6px 12px;border-radius:11px;border:1px solid var(--border-2);box-shadow:none}
+body :is(.ai-statusbar,#viewStoriesCreator) select option{background:var(--sheet)!important;color:var(--ink)!important}
+body .ai-panel .ai-lang-select-wrap:after,body .ai-panel .ai-type-wrap:after{display:none}
+body .ai-panel #aiBadge{order:2;align-self:center;background:var(--surface-2);color:var(--text-2);border-color:var(--border);font-size:13px}
+body .ai-panel #aiDetected:empty,body .ai-panel .ai-status-line:has(#aiCost:empty){display:none}
+body .ai-panel .ai-hint{display:block;margin-block:8px;line-height:1.65;color:var(--text-2)}
+body .ai-panel .ai-options{gap:10px;display:flex;align-items:center;flex-wrap:wrap;margin-block:12px}
+body .ai-panel :is(.ai-count-opt.on,.ai-option.on){background:color-mix(in srgb,var(--tone) 12%,var(--sheet));border-color:var(--border-2);color:var(--tone)}
+body .ai-panel .ai-check{background:var(--tone)}
+body .ai-panel .ai-input{border-radius:14px;padding:0;border:1px solid var(--border-2);background:var(--surface-2);overflow:hidden}
+body .ai-panel #aiText{padding:15px 18px;font-size:16px;line-height:1.8;background:transparent;border:0;min-height:190px;color:var(--ink)}
+body .ai-panel .ai-input:focus-within{border-color:var(--tone)}
+body .ai-panel .ai-input-footer{border:none;border-top:1px solid var(--border);padding:12px;background:var(--sheet);gap:8px;flex-wrap:wrap}
+#aiCharCount{direction:ltr}
+#viewStoriesCreator .creator-mode-tabs,.manual-fields label,#swStatus:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.manual-fields:not([hidden]){display:grid;gap:9px;font-size:14px;margin:12px 0}
+.manual-fields small,#swStatus{line-height:1.7;font-size:13px;color:var(--text-2)}
+.manual-fields input{accent-color:var(--tone)}
+#viewStoriesCreator:has([data-mode=manual].active) #lrWeak,#viewStoriesCreator:has([data-mode=paste].active) #lrWeak{display:none}
+#viewStoriesCreator .creator-mode-tab.active{background:var(--tone);color:var(--sheet)}
+#viewStoriesCreator .creator-level-select-wrap label{white-space:nowrap}
+#viewStoriesCreator .creator-level-select-wrap{max-width:100%}
+#viewStoriesCreator .stories-prompt-textarea{font-size:16px;line-height:1.8}
+#swStatus:not([hidden]){justify-content:center;background:var(--surface-2);border-radius:12px;margin-block:8px;padding:8px 12px}
+#swStatus button{color:var(--tone);font-weight:600;text-decoration:underline;cursor:pointer}
+#swStatus details{width:100%}#swStatus summary{cursor:pointer;color:var(--tone)}
+#swStatus p{white-space:pre-wrap;max-height:190px;overflow:auto;overflow-wrap:anywhere}
+#rxGaps[hidden],#swStatus[hidden],#manualFields[hidden]{display:none!important}
+#storiesGenBarFill{background:var(--tone)}
+@media(max-width:1140px){body #deckSrcFilters button{flex-wrap:wrap;font-size:13px;gap:5px}}
+@media(max-width:760px){
+ body .view[data-view=decks] #deckSrcFilters{display:flex;flex-wrap:wrap;gap:6px}
+ body #deckSrcFilters button{min-height:38px;flex:1 0 auto;padding:6px 9px}
+ #deckSrcFilters svg{width:15px;height:15px}
+ #deckPicker .fk-group{padding-inline:9px}
+ #deckPicker .fk-branches{padding-inline-start:5px;margin-inline-start:1px}
+ #deckPicker .fk-name{font-size:13px}
+ #deckPicker .fk-count{font-size:12px;padding:3px 6px}
+ .lib-command{gap:6px}#libQuery{padding-inline:10px;font-size:13px}
+ .lib-command .fk-transfer summary{padding-inline:8px;font-size:12px}
+ body .ai-panel .ai-statusbar{gap:9px}
+ body .ai-panel :is(.ai-lang-select-wrap,.ai-type-wrap){min-width:116px}
+ body .ai-panel :is(#aiTargetLangSelect,#aiTypeSelect){font-size:13px;padding:4px}
+ #viewStoriesCreator .creator-mode-tab{font-size:13px;padding:8px 11px}
+}
+
+/* Library and imports */
+body .view[data-view=decks] .today-banner{margin:14px 0 0;padding:16px 20px;align-items:center;gap:12px;background:var(--sheet);border-radius:16px}
+body .view[data-view=decks] .today-title{font-size:16px}
+.shelf-bar{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--border)}
+body .view[data-view=decks] #cardsTabsDecks{margin:0;padding:0;gap:4px;box-shadow:none;background:none;border:0;flex-wrap:wrap}
+body #cardsTabsDecks .cards-tab{box-shadow:none;border:0;background:none;color:var(--text-2);border-radius:9px;padding:8px 13px;font-size:14px}
+body #cardsTabsDecks .cards-tab:is(:hover,.active,[data-view=decks]){background:var(--surface-2);color:var(--primary)}
+.study-menu summary,.lib-command summary,#apkgModal summary{cursor:pointer;color:var(--text-2);font-weight:600;font-size:14px;padding:9px}
+body #lrCards{position:absolute;inset-inline-end:0;top:95%;z-index:10;display:grid;min-width:215px;margin:0;padding:8px;background:var(--sheet);border:1px solid var(--border);border-radius:14px;box-shadow:0 12px 34px #162c2518}
+body #lrCards button{background:transparent;color:var(--ink);border:0;text-align:start;padding:9px 13px;justify-content:flex-start}
+body #lrCards button:hover{background:var(--surface-2);color:var(--primary)}
+body .lib-command{gap:9px;margin:14px 0;align-items:center}
+body .lib-command .pack-open{min-height:43px;padding:8px 16px;border-radius:12px}
+#deckPicker .pack-list{display:grid;gap:14px;min-width:0;max-width:100%}
+#deckPicker .pack-list .fk-group{background:var(--sheet);padding:3px 16px;border-radius:15px}
+#deckPicker .pack-list .rx-deck-list{overflow:visible;max-height:none;scrollbar-gutter:auto}
+#deckPicker .pack-list .rx-deck-list>details>summary,#deckPicker .pack-list .rx-deck-list>.fk-leaf{border-top:none;min-height:70px}
+#deckPicker .pack-list .fk-name small{display:block;color:var(--text-2);font-weight:400;font-size:12px;margin-top:3px;unicode-bidi:isolate;text-align:inherit;direction:inherit}
+#deckPicker .pack-list .rx-deck-list>details>.fk-branches{max-height:clamp(170px,32dvh,288px);margin-bottom:10px;padding-inline-end:8px;overflow-y:auto;overscroll-behavior:contain}
+#deckPicker .pack-list .fk-play{background:var(--surface-2);color:var(--primary)}
+body select.fk-native,#apkgModal [hidden]{display:none!important}
+body button.fk-choice,body .fk-options button{display:flex;justify-content:space-between;align-items:center;gap:6px;font:inherit;font-size:14px;min-height:44px;background:var(--surface-2);color:var(--ink);border:1px solid var(--border-2);border-radius:11px;padding:9px 12px;width:100%;text-align:start;cursor:pointer}
+body button.fk-choice:after{content:'';flex:none;width:7px;height:7px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(45deg);margin:0 3px 4px}
+body .fk-options{position:fixed;overflow:auto;z-index:40000;box-sizing:border-box;overscroll-behavior:contain;padding:5px;border-radius:14px;box-shadow:0 14px 42px #12181727;background:var(--sheet);border:1px solid var(--border)}
+body .fk-options button{border:0;min-height:38px;background:none;border-radius:9px}
+body .fk-options button[aria-selected=true]{font-weight:bold;color:var(--primary);background:var(--surface-2)}
+body .fk-options button[aria-selected=true]:after{content:'✓'}
+body .fk-options button:is(:hover,:focus-visible),body .fk-choice[aria-expanded=true]{outline:1px solid var(--primary);outline-offset:-1px;background:var(--surface-2)}
+#apkgModal{padding:10px}
+#apkgModal .modal.wide{display:flex;flex-direction:column;gap:0;max-width:min(660px,100%);width:100%;padding:0;max-height:92vh;max-height:92dvh;overflow:hidden;border:1px solid var(--border);border-radius:22px;background:var(--sheet);color:var(--ink)}
+#apkgModal header,#apkgModal .modal-actions{position:static;flex:none;display:flex;align-items:center;justify-content:space-between;margin:0;gap:10px;padding:17px 22px;background:var(--sheet)}
+#apkgModal header{border-bottom:1px solid var(--border)}
+#apkgModal h2{font-size:20px;line-height:1.55;margin:0}
+#apkgModal header p{font-size:13px;color:var(--text-2);margin:3px 0 0}
+#apkgExit{font-size:24px;line-height:1;border:1px solid var(--border);background:var(--surface-2);color:var(--ink);border-radius:11px;width:38px;height:38px;flex:none;cursor:pointer}
+#apkgModal .pack-scroll{padding:18px 22px;min-height:0;overflow:auto;overscroll-behavior:contain}
+#apkgPick{display:flex;gap:11px;align-items:center;border:1px dashed var(--primary);border-radius:15px;padding:16px;background:var(--surface-2);cursor:pointer}
+#apkgPick svg{width:26px;height:26px;stroke:var(--primary);stroke-width:1.6;fill:none;flex:none}
+#apkgPick bdi{flex:1;overflow-wrap:anywhere;font-weight:600;font-size:14px}
+#apkgPick span{font-size:13px;color:var(--primary);font-weight:700}
+#apkgAdvanced{margin-top:7px}
+#apkgFeedback{font-size:14px;font-weight:600;line-height:1.9;color:var(--primary);margin-top:12px}
+#apkgModal:is([data-phase=done],[data-phase=reverted]) #apkgFeedback{padding:20px;border-radius:14px;background:var(--surface-2);margin:0;font-size:16px}
+#apkgModal[data-phase=error] #apkgFeedback{color:var(--danger,#b44337)}
+#apkgMeter{display:block;width:100%;height:9px;accent-color:var(--primary);margin:12px 0}
+#apkgModal #apkgSummarySection{margin:0;padding:0;border:0}
+#apkgModal #apkgSummary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 7px;background:transparent;padding:0}
+#apkgSummary>div{text-align:center;background:var(--surface-2);padding:9px;border-radius:12px;font-size:13px;color:var(--text-2)}
+#apkgSummary strong{display:block;color:var(--ink);font-size:19px}
+#apkgCounts{font-size:13px;color:var(--text-2);margin:6px 0}
+#apkgModal h3{margin:15px 0 6px;font-size:14px}
+#apkgModal #apkgSamples{max-height:166px;display:block;padding:0;border-radius:12px;border:1px solid var(--border);overflow:auto;background:var(--sheet)}
+#apkgSamples>div{display:grid;grid-template-columns:1fr 1.3fr;gap:11px;align-items:center;padding:9px 12px;font-size:14px;overflow-wrap:anywhere;border-bottom:1px solid var(--border)}
+#apkgModal .import-rejects{color:var(--text-2);margin:0;padding:0;overflow-wrap:anywhere}
+#apkgModal .modal-actions{border-top:1px solid var(--border);flex-wrap:wrap}
+#apkgModal .modal-actions button{min-height:42px}
+#apkgModal button:disabled{opacity:.55;cursor:default}
+@media(max-width:600px){
+ body .lib-command #libQuery{flex-basis:100%}
+ .lib-command>*{flex:1}
+ body .lib-command .pack-open,.lib-command .fk-transfer summary{font-size:13px;text-align:center;padding:8px}
+ body .view[data-view=decks] .today-banner{padding:12px;flex-direction:row;flex-wrap:wrap}
+ body #cardsTabsDecks .cards-tab{font-size:12px;padding:7px}
+ #deckPicker .pack-list .fk-group{padding-inline:9px}
+ #deckPicker .pack-list .fk-row{gap:4px}
+ #deckPicker .pack-list .fk-name{font-size:14px}
+ #apkgModal header,#apkgModal .pack-scroll,#apkgModal .modal-actions{padding:13px}
+ #apkgModal .import-opts-grid{grid-template-columns:1fr}
+ #apkgPick{padding:12px}
+ #apkgModal .modal-actions button{min-width:94px;font-size:13px}
+}
+#packNoun{font-size:.92rem;color:var(--text-2);line-height:1.75}
+#packNoun button{font:inherit;border:0;background:var(--surface-2);color:var(--primary);padding:3px 10px;border-radius:8px;cursor:pointer}
+#apkgSamples>div b,#apkgSamples>div span{text-align:start}
+#apkgModal #apkgCounts{font-size:12px;line-height:1.7}
+#apkgModal #apkgSummarySection details summary{padding:7px 0}
+#apkgModal #apkgSummarySection li{margin-block:4px;line-height:1.65}
+#apkgModal #apkgAdvanced .export-media-note{font-size:13px;line-height:1.65}
+@media(max-width:600px){
+ body .view[data-view=decks] #deckSrcFilters{display:flex;flex-wrap:wrap;gap:6px;overflow:visible}
+ body #deckSrcFilters button{min-height:39px;font-size:12px;gap:5px;padding:4px 7px;flex:1 1 auto}
+ body #deckSrcFilters svg{display:none}
+ body #deckSrcFilters b{font-size:11px;min-width:18px}
+ body .view[data-view=decks] .today-banner{gap:6px;padding:10px}
+ body .view[data-view=decks] .today-banner .btn-start{min-height:40px;padding:7px 11px;font-size:13px}
+ body .view[data-view=decks] .today-banner .today-meta{font-size:12px}
+ body .view[data-view=decks] .today-banner .today-info{min-width:0}
+ body .view[data-view=decks] #cardsTabsDecks{display:flex;width:100%;justify-content:space-between;gap:0}
+ body #cardsTabsDecks .cards-tab{padding:7px 4px}
+ .shelf-bar{gap:1px}
+ .study-menu summary{font-size:13px;padding:6px}
+ body .lib-command{margin-block:10px}
+ #apkgModal #apkgCounts{font-size:11px}
+}
+@media(max-width:600px){
+ body .view[data-view=decks] #cardsTabsDecks .cards-tab{width:auto;min-width:0;margin-inline:0;padding:7px 4px;flex:auto;white-space:nowrap}
+ #deckPicker .pack-list .rx-deck-list>details>summary .fk-row{display:grid;grid-template-columns:1fr auto auto}
+ #deckPicker .pack-list .rx-deck-list>details>summary .fk-name{grid-column:1/-1}
+ #deckPicker .pack-list .fk-count{justify-self:start}
+}
+/* Library transfer controls share the active reader palette. */
+.app .sidebar{overflow-y:auto;scrollbar-width:thin}
+.side-base{margin-top:auto;padding-top:20px;flex:none}
+.side-actions,.transfer-mini,.side-account{display:flex;align-items:center;gap:8px}
+.side-base :is(button,a),.transfer-mini button,#transferHub button{
+ display:flex;align-items:center;justify-content:center;gap:8px;min-height:42px;border-radius:12px;
+ border:1px solid var(--border);background:var(--sheet);color:var(--ink);font:inherit;font-weight:650;font-size:14px;cursor:pointer;text-decoration:none}
+.side-actions button,.transfer-mini button{flex:1}
+.side-base svg,.transfer-mini svg{width:18px;height:18px;stroke:var(--primary);stroke-width:1.75;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.side-account{border-top:1px solid var(--border);padding-top:12px;margin-top:12px}
+#sideProfile{border:none;background:none;min-width:0;justify-content:flex-start;flex:1;padding:4px}
+#sideLetter{display:grid;place-items:center;flex:none;border-radius:50%;width:35px;height:35px;background:var(--primary);color:var(--sheet)}
+#sideName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sideDownload{width:42px;flex:none;background:var(--surface-2)}
+#transferHub{width:min(450px,94vw);max-height:90dvh;overflow:auto;background:var(--sheet);color:var(--ink);
+ border-radius:21px;padding:20px;border:1px solid var(--border);box-shadow:0 24px 80px #0002;margin:auto}
+#transferHub::backdrop{background:#0d191b77;backdrop-filter:blur(4px)}
+#transferHub header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+#transferHub h2{font-size:20px;margin:0}
+#transferHub #closeHub{font-size:24px;width:40px}
+#transferHub section:not([hidden]){display:grid;gap:8px}
+#transferHub section button{padding:13px;gap:14px;text-align:start;justify-content:flex-start;font-size:15px;line-height:1.55}
+#transferHub small{display:block;color:var(--text-2);font-weight:500;font-size:13px}
+#transferHub b{display:grid;place-items:center;background:var(--surface-2);color:var(--primary);width:66px;flex:none;height:40px;font-size:12px;border-radius:10px}
+#transferHub #manageVault{width:100%;margin-top:14px;background:var(--surface-2)}
+#transferHub button:is(:hover,:focus-visible),.side-base :is(button,a):hover,.transfer-mini button:hover{border-color:var(--primary);background:var(--surface-2);color:var(--primary)}
+.pack-media{display:flex;align-items:center;gap:8px;margin:16px 2px 6px;font-size:14px;cursor:pointer}
+.pack-media input{width:17px;height:17px;accent-color:var(--primary)}
+#apkgPauseBtn{color:var(--primary);font-weight:700}
+.transfer-mini{display:none}
+@media(min-width:769px) and (max-width:1100px){
+ .side-actions,.side-account{flex-direction:column}.side-actions button{width:42px}.side-actions span,#sideName{display:none}
+}
+@media(max-width:768px){.transfer-mini{display:flex;flex-basis:100%}}
+.app.sidebar-hidden .transfer-mini{display:flex}
+.pack-media{flex-wrap:wrap}
+.pack-media small{color:var(--text-2);font-weight:400}
+#moreExamples{font-size:.92rem;margin:10px auto;max-height:24vh;overflow:auto;line-height:1.75;color:var(--text-2)}
+#moreExamples summary{cursor:pointer;color:var(--primary);font-weight:600}
+#moreExamples p{color:var(--ink);margin:8px 0 0;overflow-wrap:anywhere}
+#viewStoriesReader.reader-font-readex{--rx-font:'Readex Pro',sans-serif}
+#readerTypeface option[value=readex]{font-family:'Readex Pro',sans-serif}
+.fk-new-root{min-height:43px;white-space:nowrap;color:var(--primary)}
+#deckPicker .fk-child,#deckPicker .fk-add-here{color:var(--primary)}
+#deckPicker .fk-row button.fk-icon:hover{color:white}
+#deckPicker .fk-row .fk-icon{flex-shrink:0}
+#deckPicker .personal-trees{grid-column:1/-1}
+#newDeckParent,#editDeckParent{width:100%;max-width:100%;text-overflow:ellipsis}
+@media(max-width:620px){
+ #deckPicker .fk-row,#deckPicker .pack-list .rx-deck-list>details>summary .fk-row{display:flex;flex-wrap:wrap;gap:4px}
+ #deckPicker .fk-row .fk-name{flex:1 1 calc(100% - 65px);font-size:14px}
+ #deckPicker .fk-row .fk-count{margin-inline-end:4px}
+ #deckPicker .fk-branches{padding-inline-start:6px}
+}
+.page-controls{display:flex;align-items:center;justify-content:center;gap:14px;grid-column:1/-1;padding:12px}.page-controls button:disabled{opacity:.42}
+#versionNotice[hidden]{display:none!important}#versionNotice:not([hidden]){font-weight:600;background:var(--primary);color:white}

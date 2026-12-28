@@ -440,6 +440,48 @@ public class MainActivity extends Activity {
             }, "flashki-http").start();
         }
 
+        /* ── HTTP GET أصلي بلا قيود CORS (المهمة 10) — جلب قائمة نماذج Gemini
+              (ListModels). نفس بروتوكول httpPost: window.__fkHttpDone(id, status, body)
+              في خيط منفصل، status=-1 فشل شبكة و>=400 خطأ HTTP بنصه. ── */
+        @JavascriptInterface
+        public void httpGet(final String url, final String callbackId) {
+            new Thread(() -> {
+                int status;
+                String body;
+                try {
+                    javax.net.ssl.HttpsURLConnection conn =
+                            (javax.net.ssl.HttpsURLConnection) new java.net.URL(url).openConnection();
+                    conn.setRequestMethod("GET");
+                    conn.setConnectTimeout(15000);
+                    conn.setReadTimeout(30000);
+                    conn.setUseCaches(false);
+                    status = conn.getResponseCode();
+                    InputStream is = status >= 400 ? conn.getErrorStream() : conn.getInputStream();
+                    ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                    if (is != null) {
+                        byte[] buf = new byte[8192];
+                        int n;
+                        while ((n = is.read(buf)) > 0) bos.write(buf, 0, n);
+                        is.close();
+                    }
+                    body = bos.toString("UTF-8");
+                    conn.disconnect();
+                } catch (Exception e) {
+                    android.util.Log.w("Flashki", "httpGet failed", e);
+                    status = -1;
+                    body = String.valueOf(e.getMessage() == null ? "network error" : e.getMessage());
+                }
+                final int fStatus = status;
+                final String fBody = body;
+                runOnUiThread(() -> {
+                    if (webView == null) return;
+                    webView.evaluateJavascript(
+                            "window.__fkHttpDone && window.__fkHttpDone(" + jsStr(callbackId) + "," +
+                                    fStatus + "," + jsStr(fBody) + ");", null);
+                });
+            }, "flashki-http").start();
+        }
+
         /* ── أذونات الميكروفون والإشعارات: يطلب إذن النظام ثم يعيد عبر
               window.__fkPermDone(cbId, granted) — granted=false يعني رفض المستخدم ── */
         @JavascriptInterface

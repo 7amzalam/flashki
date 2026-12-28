@@ -10,18 +10,18 @@
    ويخفي المحتوى العربي الثابت حتى تطبّق i18n لغة المستخدم (احتياط 3 ثوانٍ إجباري للكشف) */
 (function(){try{var l=localStorage.getItem('flashki.ui');if(l){document.documentElement.lang=l;document.documentElement.dir=(l==='ur'||l==='fa')?'rtl':'ltr';if(l!=='ar'){document.documentElement.className+=' boot-wait';setTimeout(function(){document.documentElement.classList.remove('boot-wait');},3000);}}}catch(e){}})();
 </script>
-<link rel="stylesheet" href="css/fonts.css" />
-<link rel="stylesheet" href="css/styles.css?v=32" />
+<link rel="stylesheet" href="css/fonts.css?v=77">
+    <link rel="stylesheet" href="css/styles.css?v=77" />
 <script>
 /* اختبار تطويري فقط: ?android=1 يحاكي جسر أندرويد في متصفح سطح المكتب (dev-android-stub.js) */
 if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/dev-android-stub.js"><\/script>');
 </script>
-</head>
-<body class="light">
+<link rel="stylesheet" href="css/reading.css?v=77"><link rel="stylesheet" href="css/learn.css?v=77"><link rel="stylesheet" href="css/workspace.css?v=77"></head>
+<body class="sand">
 <script>
 /* إقلاع الثيم وحجم الخط المتزامن — قبل أول رسم (لا وميض): كاش localStorage يُكتب مع كل تغيير،
    وقاعدة الحقيقة تبقى في الإعدادات (SQLite) وتُطبّق فور جاهزيتها في applyTheme() */
-(function(){try{var t=localStorage.getItem('flashki.theme');if(t==='light'||t==='dark'){document.body.className=document.body.className.replace(/\b(dark|light)\b/g,'').trim();document.body.classList.add(t);}var f=parseInt(localStorage.getItem('flashki.fsz'),10);if(f>=14&&f<=24)document.body.style.setProperty('--font-size-base',f+'px');}catch(e){}})();
+(function(){try{var t=localStorage.getItem('flashki.theme');if(t==='light'||t==='dark'||t==='sand'||t==='stone'||t==='sage'){document.body.className=document.body.className.replace(/\b(dark|light|sand|sage|stone)\b/g,'').trim();document.body.classList.add(t);}else{document.body.classList.add('sand');}var f=parseInt(localStorage.getItem('flashki.fsz'),10);if(f>=14&&f<=24)document.body.style.setProperty('--font-size-base',f+'px');var AR={readex:"'Readex Pro'",plex:"'IBM Plex Sans Arabic'",naskh:"'Noto Naskh Arabic'",system:"'Tajawal',sans-serif"};var LA={inter:"'Inter'",lora:"'Lora'",system:"system-ui,-apple-system,sans-serif"};var fa=localStorage.getItem('flashki.fontar'),fl=localStorage.getItem('flashki.fontlatin');if(fa&&AR[fa])document.body.style.setProperty('--font-ar',AR[fa]);if(fl&&LA[fl])document.body.style.setProperty('--font-latin',LA[fl]);}catch(e){}})();
 </script>
 
 
@@ -37,49 +37,62 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
       <div class="brand-text"><div class="brand-name">Flashki</div><div class="brand-tag" data-i18n="brandTag">بطاقاتك الذكية</div></div>
     </div>
     <nav class="nav">
-      <button class="nav-item active" data-view="home"><svg viewBox="0 0 24 24"><path d="M3 12l9-9 9 9M5 10v10a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V10"/></svg><span data-i18n="navHome">الرئيسية</span></button>
-      <button class="nav-item" data-view="decks"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg><span data-i18n="navReview">مراجعة</span><span class="nav-badge">24</span></button>
-      <button class="nav-item" data-view="stories"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span data-i18n="navStories">القصص</span></button>
-      <button class="nav-item" data-view="browse"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span data-i18n="navBrowse">تصفح</span></button>
-      <button class="nav-item" data-view="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><span data-i18n="navSearch">بحث</span></button>
-      <button class="nav-item" data-view="stats"><svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><span data-i18n="navStats">الإحصائيات</span></button>
-      <button class="nav-item" data-view="add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="navAdd">إضافة بطاقات</span></button>
-      <button class="nav-item" data-view="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span data-i18n="navSettings">الإعدادات</span></button>
+      <button class="nav-item active" data-view="home"><svg viewBox="0 0 24 24"><path d="M3 12l9-9 9 9M5 10v10a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V10"/></svg><span data-i18n="navToday">اليوم</span><span class="nav-badge" id="navDueBadge" style="display:none">0</span></button>
+      <button class="nav-item" data-view="stories"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span data-i18n="navRead">القراءة</span></button>
+      <button class="nav-item" data-view="cards"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span data-i18n="navCards">البطاقات</span></button>
+      <button class="nav-item nav-add" data-view="add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="navAddShort">إضافة</span></button>
+      <button class="nav-item nav-about" data-view="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span data-i18n="navAbout">حول التطبيق</span></button>
     </nav>
-    <div class="sidebar-footer">
-      <a href="https://7amzalam.github.io/flashki/" target="_blank" rel="noopener noreferrer" class="download-app-btn" id="downloadAppBtn" title="تحميل التطبيق" data-i18n-title="downloadApp">
-        <div class="download-app-icon">
-          <img src="assets/app-icon-btn.png" alt="Flashki" draggable="false" />
-        </div>
-        <div class="download-app-text">
-          <div class="download-app-title" data-i18n="downloadApp">تحميل التطبيق</div>
-          <div class="download-app-sub" data-i18n="downloadAppSub">GitHub</div>
-        </div>
-        <svg class="download-app-ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-      </a>
-      <div class="streak-card"><div class="streak-flame">🔥</div><div><div class="streak-num" data-i18n="streakNum">7 أيام</div><div class="streak-label" data-i18n="streakLabel">سلسلة التعلم</div></div></div>
-      <div class="profile"><div class="avatar">أ</div><div class="profile-text"><div class="profile-name">أحمد</div><div class="profile-sub" data-i18n="planFree">خطة مجانية</div></div><svg class="profile-more" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></div>
-    </div>
+    <footer class="side-base">
+        <button id="versionNotice" hidden type="button"></button>
+      <div class="side-actions"><button data-transfer="in" title="استيراد" aria-label="استيراد"><svg viewBox="0 0 24 24"><path d="M4 13v6h16v-6M12 3v11m-5-5 5 5 5-5"/></svg><span>استيراد</span></button>
+        <button data-transfer="out" title="تصدير" aria-label="تصدير"><svg viewBox="0 0 24 24"><path d="M4 13v6h16v-6M12 14V3m-5 5 5-5 5 5"/></svg><span>تصدير</span></button></div>
+      <div class="side-account">
+        <button id="sideProfile" title="تعديل الملف الشخصي"><span id="sideLetter">ز</span><bdi id="sideName">زائر</bdi></button>
+        <a href="https://7amzalam.github.io/flashki/" target="_blank" rel="noopener noreferrer" id="sideDownload" aria-label="تحميل التطبيق" title="تحميل التطبيق"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="13" rx="2"/><path d="M8 21h8m-4-5v5M12 6v6m-3-3 3 3 3-3"/></svg></a>
+      </div>
+    </footer>
   </aside>
 
   <main class="main">
     <header class="topbar">
       <div class="topbar-start">
-        <button type="button" class="sidebar-toggle-btn" id="sidebarToggleBtn" title="آخر القصص" data-i18n-title="recentStories" aria-label="آخر القصص">
+        <button type="button" class="sidebar-toggle-btn" id="sidebarToggleBtn" title="القائمة" data-i18n-title="toggleSidebar" aria-label="القائمة">
           <!-- سطح المكتب (>1100px): إظهار/إخفاء القائمة الجانبية — الهاتف: قائمة آخر القصص -->
           <svg class="sti-side" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/></svg>
           <svg class="sti-menu" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
         </button>
-        <div class="topbar-title" id="pageTitle">بطاقاتي</div>
+        <button type="button" class="fk-icon" id="storyHome" title="العودة إلى اليوم" aria-label="العودة إلى اليوم" data-view="home"><svg viewBox="0 0 24 24"><path d="M3 11 12 3 21 11 M5 10V21H10V14H14V21H19V10"/></svg></button><button type="button" class="fk-icon" id="storyHistory" title="آخر القصص" aria-label="آخر القصص" data-i18n-title="recentStories"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 1 3 7 M3 5v7h6 M12 7v5l4 2"/></svg></button><div class="topbar-title" id="pageTitle">بطاقاتي</div>
       </div>
+      <div class="stories-toolbar-tools fk-tools"><button aria-label="استمع" title="استمع" data-i18n-title="listen" type="button" class="stories-tool-btn  tts-btn" id="storiesTtsBtn">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+              <span id="storiesTtsBtnText" data-i18n="listen">استمع</span></button>
+<button aria-label="استماع متسلسل" type="button" class="stories-tool-btn " id="sequentialTtsBtn" data-i18n-title="seqListen" title="قراءة القصة جملة بعد جملة مع تمييز الجملة الحالية">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+              <span id="sequentialTtsLabel" data-i18n="seqListen">استماع متسلسل</span></button>
+<select class="select-style" id="rxMode" aria-label="وضع الترجمة"></select><button aria-label="ترجمة الجمل" type="button" class="stories-tool-btn " id="storiesToggleInterlinearBtn" data-i18n-title="interlinearToggle" title="عرض ترجمة كل جملة تحتها مباشرة">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h14"/></svg>
+              <span id="interlinearBtnLabel" data-i18n="interlinearToggle">ترجمة بالجمل</span></button>
+<button aria-label="ترجمة الجمل المتبقية" type="button" class="stories-tool-btn " id="translateMissingBtn" data-i18n-title="translateMissing" title="ترجمة الجمل غير المترجمة فقط — طلب واحد لكل المتبقي">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 5h12M8 2v3M5 8q2 5 7 8M12 5Q10 13 2 17M12 22l5-13 5 13M14 18h6"/></svg>
+              <span data-i18n="translateMissing">ترجمة الجمل المتبقية</span></button>
+<button aria-label="تعديل القصة" type="button" class="stories-tool-btn " id="storiesEditStoryBtn" data-i18n-title="editStory" title="تعديل نص القصة ثم حفظ">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+              <span data-i18n="editStory">تعديل القصة</span></button><button type="button" id="rxFavorite" aria-pressed="false" class="stories-tool-btn" title="المفضلة" aria-label="المفضلة"><svg viewBox="0 0 24 24"><path d="M6 4q0-1 1-1h10q1 0 1 1v17l-6-4-6 4z"/></svg></button></div>
       <div class="topbar-actions">
         <!-- البحث: أيقونة مكبر فقط — الضغط يفتح صفحة البحث (لا يظهر في عرض القصص) -->
+        <!-- أدوات القارئ: تعليقات + إعدادات القارئ — تظهران فقط عند قراءة قصة -->
+        <button type="button" class="btn-ghost btn-sm icon-btn reader-only" id="readerCommentsBtn" data-i18n-title="readerComments" title="تعليقات القصة" aria-label="تعليقات القصة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button>
+        <button type="button" class="btn-ghost btn-sm icon-btn reader-only" id="readerGearBtn" data-i18n-title="readerSettings" title="إعدادات القارئ — الخط والعرض والترجمة والتعديل" aria-label="إعدادات القارئ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+        <button type="button" class="btn-ghost btn-sm icon-btn" id="focusToggleBtn" title="وضع التركيز (F)" data-i18n-title="focusMode" aria-label="وضع التركيز" data-i18n-aria="focusMode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
+        <!-- السمات الثلاث: أبيض عاجي / رملي / أسود ليلي — تظهر في كل العروض -->
+        <div class="theme-dots" id="themeDots" role="group" aria-label="السمة"><button type="button" data-set-theme="sand" class="theme-dot sand" title="سيبيا" aria-label="سيبيا" data-i18n-title="themeSand"></button><button type="button" data-set-theme="stone" class="theme-dot stone" title="حجري" aria-label="حجري" data-i18n-title="themeStone"></button><button type="button" data-set-theme="dark" class="theme-dot dark" title="رمادي" aria-label="رمادي" data-i18n-title="themeNight"></button><button type="button" data-set-theme="light" class="theme-dot light" title="مكسور" aria-label="مكسور" data-i18n-title="themeIvory"></button><button type="button" data-set-theme="sage" class="theme-dot sage" title="مريمي" aria-label="مريمي" data-i18n-title="themeSage"></button></div>
         <button type="button" class="search-toggle" id="searchToggleBtn" data-view="search" title="بحث" data-i18n-title="navSearch" aria-label="بحث">
           <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
         </button>
         <button class="btn-primary" id="quickAddBtn" data-view="add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="newCard">بطاقة جديدة</span></button>
       </div>
-    </header>
+    <div id="rxMeter" aria-hidden="true"><i></i></div></header>
 
     <!-- قائمة آخر القصص: تُفتح من زر ☰ في عرض القصص فقط -->
     <div class="recent-stories-menu" id="recentStoriesMenu" style="display:none">
@@ -87,25 +100,36 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
         <span data-i18n="recentStories">آخر القصص</span>
       </div>
-      <div id="recentStoriesMenuList"></div>
+      <button id="rxShelf" type="button" class="btn-ghost btn-sm" data-i18n="rxShelf">مكتبة القصص</button><div id="recentStoriesMenuList"></div>
     </div>
 
     <div class="content" id="content">
 
       <section class="view active" data-view="home">
-        <div class="hero"><h1 id="homeWelcome">مرحباً 👋</h1><p data-i18n="heroSub">لديك <b id="dueHeroCount">0</b> بطاقة مستحقة اليوم. لنبدأ!</p></div>
-        <div class="stats">
-          <div class="stat" style="--icon-bg:rgba(139,92,246,0.14);--icon-color:#a78bfa"><div class="stat-head"><div class="stat-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div><span class="stat-trend">+12%</span></div><div class="stat-value">24</div><div class="stat-label" data-i18n="dueToday">مستحقة اليوم</div></div>
-          <div class="stat" style="--icon-bg:rgba(245,158,11,0.14);--icon-color:#fbbf24"><div class="stat-head"><div class="stat-icon"><svg viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></div></div><div class="stat-value">7</div><div class="stat-label" data-i18n="streak">سلسلة التعلم</div></div>
-          <div class="stat" style="--icon-bg:rgba(6,182,212,0.14);--icon-color:#67e8f9"><div class="stat-head"><div class="stat-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9h6v6H9z"/></svg></div></div><div class="stat-value">1,597</div><div class="stat-label" data-i18n="totalCards">إجمالي البطاقات</div></div>
-          <div class="stat" style="--icon-bg:rgba(16,185,129,0.14);--icon-color:#6ee7b7"><div class="stat-head"><div class="stat-icon"><svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4 12 14.01l-3-3"/></svg></div><span class="stat-trend">+3%</span></div><div class="stat-value">94%</div><div class="stat-label" data-i18n="accuracy">دقة الإجابة</div></div>
+        <div class="fk-welcome"><div class="hero"><h1 id="homeWelcome">مرحباً 👋</h1><p data-i18n="heroSub">لديك <b id="dueHeroCount">0</b> بطاقة مستحقة اليوم. لنبدأ!</p></div>
+        <div class="today-actions">
+          <button class="btn-start today-start" data-deck="all" data-open-session><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg><span data-i18n="todayStart">ابدأ مراجعة اليوم</span></button>
         </div>
-        <div class="section-header"><h2 data-i18n="myDecks">أقسامي</h2><button class="btn-ghost" data-view="decks" data-i18n="viewAll">عرض الكل</button></div>
+        </div>
+        <div class="stats">
+          <div class="stat" style="--icon-bg:rgba(139,92,246,0.14);--icon-color:#a78bfa"><div class="stat-head"><div class="stat-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div></div><div class="stat-value" id="cntDueNowVal">0</div><div class="stat-label" data-i18n="cntDueNow">المستحق الآن</div></div>
+          <div class="stat" style="--icon-bg:rgba(245,158,11,0.14);--icon-color:#fbbf24"><div class="stat-head"><div class="stat-icon"><svg viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></div></div><div class="stat-value" id="cntNewAllowedVal">0</div><div class="stat-label" data-i18n="cntNewAllowed">الجديد المسموح</div></div>
+          <div class="stat" style="--icon-bg:rgba(6,182,212,0.14);--icon-color:#67e8f9"><div class="stat-head"><div class="stat-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9h6v6H9z"/></svg></div></div><div class="stat-value" id="cntNewDeferredVal">0</div><div class="stat-label" data-i18n="cntNewDeferred">الجديد المؤجل</div></div>
+          <div class="stat" style="--icon-bg:rgba(16,185,129,0.14);--icon-color:#6ee7b7"><div class="stat-head"><div class="stat-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9h6v6H9z"/></svg></div></div><div class="stat-value" id="cntTotalVal">0</div><div class="stat-label" data-i18n="cntTotal">إجمالي البطاقات</div></div>
+        </div>
+        <div id="lrToday" class="lr-strip"></div>
+        <div class="today-progress" id="todayProgress">
+          <div class="today-progress-line" id="todayProgressLine"></div>
+          <button class="btn-ghost btn-sm" data-view="stats" data-i18n="todayProgressLink">التقدم الكامل</button>
+        </div>
+        <div class="today-last-story" id="todayLastStory" style="display:none"></div>
+        <div class="section-header"><h2 data-i18n="myDecks">أقسامي</h2><button type="button" class="btn-ghost budget-chip" id="budgetChip" data-i18n-title="budgetChipTitle"><span class="budget-chip-dot"></span><span data-i18n="budgetChip">جلسة بميزانية</span></button><button class="btn-ghost" data-view="decks" data-i18n="viewAll">عرض الكل</button></div>
         <div class="decks" id="homeDecks"></div>
       </section>
 
       <section class="view" data-view="decks">
         <div class="hero"><h1 data-i18n="pickDeck">اختر قسماً للمراجعة</h1><p data-i18n="pickDeckSub">راجع بطاقاتك حسب التصنيف — وليس بشكل عشوائي</p></div>
+        <div class="lib-head"><div class="filter-chips" id="deckSrcFilters" role="group" aria-label="مصدر البطاقات"></div></div>
         <div class="today-banner">
           <div class="today-info">
             <div class="today-label" data-i18n="todayLabel">✨ كلمات اليوم</div>
@@ -114,7 +138,23 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
           </div>
           <button class="btn-start" data-deck="all" data-open-session><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg><span data-i18n="startReview">بدء المراجعة</span></button>
         </div>
-        <div class="section-header"><h2 data-i18n="allDecks">كل الأقسام</h2></div>
+        <div class="shelf-bar">
+        <div class="cards-tabs" id="cardsTabsDecks">
+          <button class="cards-tab" data-view="decks" data-i18n="cardsTabDecks">الأقسام</button>
+          <button class="cards-tab" data-view="browse" data-i18n="cardsTabBrowse">تصفح</button>
+          <button class="cards-tab" data-view="search" data-i18n="cardsTabSearch">بحث البطاقات</button>
+          <button class="cards-tab cards-tab-stories" data-view="stories" data-i18n="cardsTabStorySearch">بحث القصص</button>
+        </div>
+          <details class="study-menu"><summary>أدوات التدريب</summary>
+        <div id="lrCards" class="lr-strip"></div>
+          </details>
+        </div>
+        <div class="lib-command"><input id="libQuery" type="search" dir="auto" placeholder="ابحث عن قسم أو جزيرة…" aria-label="بحث الأقسام">
+        <button class="btn-ghost fk-new-root" data-action="new-deck" type="button">＋ <span data-i18n="newDeck">إنشاء قسم</span></button>
+        <div class="transfer-mini"><button data-transfer="in" title="استيراد" aria-label="استيراد"><svg viewBox="0 0 24 24"><path d="M4 13v6h16v-6M12 3v11m-5-5 5 5 5-5"/></svg><span>استيراد</span></button>
+        <button data-transfer="out" title="تصدير" aria-label="تصدير"><svg viewBox="0 0 24 24"><path d="M4 13v6h16v-6M12 14V3m-5 5 5-5 5 5"/></svg><span>تصدير</span></button></div>
+        
+        </div>
         <div class="picker-grid" id="deckPicker"></div>
       </section>
 
@@ -123,6 +163,7 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
         <div class="stories-main-col">
         <!-- صندوق إنشاء قصة جديدة (واسع ومريح) -->
         <div class="stories-creator-card" id="viewStoriesCreator">
+          <button id="creatorImportBtn" title="TXT / Markdown · تبدأ الترجمة باستخدام Gemini عند توفر المفتاح" class="btn-ghost btn-sm" type="button" data-i18n="importMd">استيراد MD</button>
           <div class="creator-card-header">
             <div class="creator-card-title-group">
               <div class="creator-card-title" data-i18n="storiesCreatorTitle">اكتب موضوعاً أو كلمات للقصة</div>
@@ -132,7 +173,17 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
           </div>
 
           <div class="creator-input-wrap">
-            <textarea id="storiesPromptInput" class="stories-prompt-textarea" rows="4" data-i18n-placeholder="storiesPromptPh" placeholder="اكتب موضوعاً يدور في ذهنك (مثال: محادثة في مقهى ببرلين، رحلة بالقطار، مقابلة عمل، مواقف طارئة بالمطار...) أو الصق مفردات تريد تعلمها داخل سياق قصة ممتعة..."></textarea>
+            <div class="creator-mode-tabs" id="creatorModeTabs">
+              <button type="button" class="creator-mode-tab active" data-mode="idea" data-i18n="creatorModeIdea">فكرة قصيرة</button>
+              <button type="button" class="creator-mode-tab" data-mode="paste" data-i18n="creatorModePaste">لصق نص كما هو</button>
+              <button type="button" class="creator-mode-tab" data-mode="manual">قصة يدوية</button>
+            </div>
+            <div class="manual-fields" id="manualFields" hidden>
+              <input id="manualTitle" dir="auto" type="text" maxlength="180" placeholder="عنوان اختياري · سأقترح عنواناً إذا تركته فارغاً" aria-label="عنوان القصة">
+              <label><input id="manualProof" type="checkbox" checked> تدقيق الأخطاء مع حفظ النص الأصلي</label>
+              <small>بعد الحفظ تُرسل القصة إلى Gemini لترجمة الجمل والكلمات. يُجهّز الصوت وفق إعدادات الاستماع.</small>
+            </div>
+            <div id="lrWeak" class="lr-tools"></div><textarea id="storiesPromptInput" class="stories-prompt-textarea" rows="4" data-i18n-placeholder="storiesPromptPh" placeholder="اكتب موضوعاً يدور في ذهنك (مثال: محادثة في مقهى ببرلين، رحلة بالقطار، مقابلة عمل، مواقف طارئة بالمطار...) أو الصق مفردات تريد تعلمها داخل سياق قصة ممتعة..."></textarea>
           </div>
 
           <div class="creator-card-footer">
@@ -156,44 +207,98 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
 
         <!-- عرض القصة الكاملة (شاشة قراءة فسيحة ونظيفة) -->
         <div class="stories-reader-container" id="viewStoriesReader" style="display:none">
-          <!-- شريط الأدوات: شارة المعلومات أولاً ثم الأدوات — العنوان في الشريط العلوي فقط (بلا تكرار) -->
-          <div class="stories-reader-toolbar">
-            <div class="stories-toolbar-tools">
-              <div class="stories-reader-meta-badge" id="storiesViewSub">…</div>
+          <!-- (+19) لوحة خيارات القراءة: السمة (عاجي/رملي/ليلي) والخط والتكبير والتباعد وعرض العمود والتركيز وإخفاء السجل -->
+          <div class="reader-panel" id="readerPanel" style="display:none">
+            <div id="rxThemes" class="theme-chip-group"></div><div class="reader-panel-title" data-i18n="readerSettings">إعدادات القارئ</div>
+            
+            
+            <label class="reader-panel-row"><span data-i18n="readerTypeface">نوع الخط</span><select id="readerTypeface" class="select-style"><option value="readex">Readex Pro</option><option value="sans">Sans</option><option value="serif">Serif</option><option value="mono">Mono</option></select></label>
+<div class="reader-panel-row"><span class="reader-panel-label" data-i18n="readerFontSize">حجم الخط</span>
+              <div class="stories-reader-font-box"><button type="button" id="storiesFontDec" title="تصغير الخط" data-i18n-title="fontSizeMinus">A-</button><span id="storiesFontPercent">100%</span><button type="button" id="storiesFontInc" title="تكبير الخط" data-i18n-title="fontSizePlus">A+</button></div></div>
+            <div class="reader-panel-row"><span class="reader-panel-label" data-i18n="readerWidth">عرض القراءة</span>
+              <div class="stories-reader-font-box"><button type="button" id="readerWidthDec" title="تضييق العمود" aria-label="تضييق">−</button><span id="readerWidthLabel" data-i18n="readerWidthMedium">متوسط</span><button type="button" id="readerWidthInc" title="توسيع العمود" aria-label="توسيع">+</button></div></div>
+            <div class="reader-panel-row"><span class="reader-panel-label" data-i18n="readerZoom">التكبير</span>
+              <input type="range" id="readerZoomRange" min="90" max="150" step="5" value="100" />
+              <span class="reader-range-val" id="readerZoomVal">100%</span></div>
+            <div class="reader-panel-row"><span class="reader-panel-label" data-i18n="readerSpacing">التباعد</span>
+              <input type="range" id="readerSpacingRange" min="140" max="220" step="10" value="160" />
+              <span class="reader-range-val" id="readerSpacingVal">1.6</span></div>
+            <div class="reader-panel-row"><span class="reader-panel-label" data-i18n="transMode">وضع الترجمة</span>
+              <select class="select-style" id="transModeSelect">
+<option value="word" data-i18n="rxWord">ترجمة الكلمة</option>
+<option value="click" data-i18n="rxSentence">ترجمة الجملة</option>
+<option value="paragraph" data-i18n="rxParagraph">ترجمة الفقرة</option>
+<option value="below" data-i18n="transBelow">أسفل الجملة</option>
+<option value="hidden" data-i18n="transHidden">مخفية</option></select></div>
+            
+            
+            <div class="reader-panel-sep"></div>
+            
+            <div class="reader-panel-row"><button type="button" class="stories-tool-btn wide" id="readerImportBtn" data-i18n-title="importMd" title="استيراد ملف Markdown أو نص">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+              <span data-i18n="importMd">استيراد MD</span></button>
+              <input type="file" id="readerImportFile" accept=".md,.markdown,.txt,text/markdown,text/plain" style="display:none" /></div>
+            <div class="reader-panel-row"><button type="button" class="stories-tool-btn wide" id="readerExportBtn" data-i18n-title="exportMd" title="تصدير القصة بصيغة Markdown">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+              <span data-i18n="exportMd">تصدير MD</span></button></div>
+          </div>
 
-              <!-- زر الترجمة الموازية بالجمل (تشغيل / إطفاء) -->
-              <button type="button" class="stories-tool-btn" id="storiesToggleInterlinearBtn" title="عرض ترجمة كل جملة تحتها مباشرة" data-i18n-title="interlinearToggle">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h14"/></svg>
-                <span id="interlinearBtnLabel" data-i18n="interlinearToggle">ترجمة بالجمل</span>
-              </button>
-
-              <!-- زر الاستماع الصوتي -->
-              <button type="button" class="stories-tool-btn tts-btn" id="storiesTtsBtn">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
-                <span id="storiesTtsBtnText" data-i18n="listen">استمع</span>
-              </button>
-
-              <!-- زر تعديل القصة: تحويل النص إلى نص قابل للتحرير ثم حفظ -->
-              <button type="button" class="stories-tool-btn" id="storiesEditStoryBtn" data-i18n-title="editStory" title="تعديل نص القصة — احذف أو أضف ما تريد ثم اضغط حفظ">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-                <span data-i18n="editStory">تعديل القصة</span>
-              </button>
-
-              <!-- أزرار تكبير وتصغير الخط -->
-              <div class="stories-reader-font-box">
-                <button type="button" id="storiesFontDec" title="تصغير الخط" data-i18n-title="fontSizeMinus">A-</button>
-                <span id="storiesFontPercent">100%</span>
-                <button type="button" id="storiesFontInc" title="تكبير الخط" data-i18n-title="fontSizePlus">A+</button>
-              </div>
+          <!-- (+19) لوحة التعليقات: تُخزن في meta القصة داخل المكتبة الدائمة -->
+          <div class="reader-panel reader-comments" id="readerCommentsPanel" style="display:none">
+            <div class="reader-comments-list" id="readerCommentsList"></div>
+            <div class="reader-comment-add">
+              <textarea id="readerCommentInput" rows="2" data-i18n-placeholder="readerCommentPh" placeholder="ملاحظة على موضع القراءة الحالي…"></textarea>
+              <button type="button" class="stories-tool-btn save" id="readerCommentAddBtn"><span data-i18n="save">حفظ</span></button>
             </div>
           </div>
 
           <!-- 1. منطقة القصة الرئيسية (القصة المستهدفة أو الترجمة بالجمل) -->
-          <div class="story-read-card" id="storiesTargetCard">
+          <div class="story-read-card reader-surface" id="storiesTargetCard">
             <div class="story-card-header">
               <span class="story-card-badge" id="storiesTargetLangLabel">القصة (الألمانية)</span>
+              <span class="stories-reader-meta-badge" id="storiesViewSub">…</span>
             </div>
-            <div class="story-text-container" id="storiesViewText"></div>
+            <div id="lrMap" class="lr-tools"></div><div id="swStatus" aria-live="polite" hidden></div><button type="button" class="rx-gaps" id="rxGaps" hidden></button><div class="story-text-container" id="storiesViewText"></div>
+
+            <!-- (+21) أسئلة الفهم وإعادة السرد — قسماً قابلاً للطي بعد آخر فقرة،
+                 لا يقاطع القراءة ولا نطق القصة: مطوّى افتراضياً وخارجه عن نص القصة والجمل الصوتية -->
+            <div id="lrRetell" class="lr-tools"></div><div class="story-questions" id="storyQuestionsSection" style="display:none">
+              <button type="button" class="story-questions-toggle" id="storyQuestionsToggle" aria-expanded="false">
+                <svg class="story-questions-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                <span data-i18n="sqTitle">هل فهمت القصة؟</span>
+                <span class="story-questions-badge" id="storyQuestionsBadge"></span>
+              </button>
+              <div class="story-questions-body" id="storyQuestionsBody" style="display:none">
+                <div class="story-questions-stale" id="storyQuestionsStale" style="display:none">
+                  <span data-i18n="sqStale">هذه الأسئلة تخص نسخة قديمة من نص القصة.</span>
+                  <button type="button" class="stories-tool-btn" id="storyQuestionsRenewBtn" data-i18n-title="sqRenewTitle"><span data-i18n="sqRenew">تجديد الأسئلة</span></button>
+                </div>
+                <div class="story-questions-hidden-note" id="storyQuestionsHiddenNote" style="display:none">
+                  <span data-i18n="sqStoryHidden">القصة مخفية لإعادة السرد من ذاكرتك.</span>
+                  <button type="button" class="stories-tool-btn" id="storyQuestionsShowStoryBtn"><span data-i18n="sqShowStory">أظهر القصة</span></button>
+                </div>
+                <div id="storyQuestionsList" class="story-questions-list"></div>
+                <div class="story-questions-empty" id="storyQuestionsEmpty" style="display:none">
+                  <div class="story-questions-fail" id="storyQuestionsFailMsg" style="display:none" data-i18n="sqFailMsg">تعذّر توليد الأسئلة — القصة محفوظة ويمكن إعادة المحاولة وحدها.</div>
+                  <p class="story-questions-perm" data-i18n="sqPerm">لإنشاء الأسئلة يُرسل نص القصة إلى Gemini بطلب واحد مجمع، وتُحفظ الأسئلة وإجاباتك محلياً في مكتبتك.</p>
+                  <button type="button" class="stories-tool-btn wide" id="storyQuestionsCreateBtn"><span data-i18n="sqCreate">أنشئ أسئلة</span></button>
+                  <button type="button" class="stories-tool-btn wide" id="storyQuestionsRetryBtn" style="display:none"><span data-i18n="sqRetry">إعادة محاولة الأسئلة</span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- (+24) اللوحة التكيفية — وضع اختياري (من الإعدادات) يقترح تعبيرات ضعيفة
+               متجانسة مع موضوع القصة، ويعيد استخدام أسئلة نهاية القصة (المهمة 21)
+               بلا توليد مكرر، ويقترح تدريب فراغات في سياق جديد عند الحاجة.
+               كل شيء محلي: صفر شبكة وصفر صوت وصفر حدث مراجعة. -->
+          <div class="story-read-card adaptive-card" id="adaptiveSection" style="display:none">
+            <button type="button" class="story-questions-toggle" id="adaptiveToggle" aria-expanded="false">
+              <svg class="story-questions-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+              <span data-i18n="adpTitle">تعبيرات ضعيفة مرتبطة بالقصة</span>
+              <span class="story-questions-badge" id="adaptiveBadge"></span>
+            </button>
+            <div class="story-questions-body" id="adaptiveBody" style="display:none"></div>
           </div>
 
           <!-- 2. الترجمة العربية الكاملة (تختفي عند تفعيل الترجمة بالجمل لمنع التكرار) -->
@@ -226,6 +331,9 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
                 </button>
               </div>
             </div>
+            <div class="manual-fields"><input type="text" id="editStoryTitle" dir="auto" aria-label="عنوان القصة" placeholder="عنوان القصة">
+            <label><input type="checkbox" id="editStoryProof" checked> تدقيق الجمل المعدّلة فقط</label>
+            <small>عند الحفظ يُرسل الجزء المتغيّر إلى Gemini لاستكمال ترجمته. تبقى الترجمات المحفوظة للجمل الأخرى.</small></div>
             <textarea class="stories-edit-textarea" id="storiesEditTextarea" rows="14"></textarea>
             <div class="stories-edit-hint" data-i18n="editStoryHint">عدّل القصة كما تريد — احذف أو أضف أي جملة — ثم اضغط «حفظ» لتكمل مع القصة المعدّلة (استمع، ترجمة بالجمل، تحويل إلى بطاقات)</div>
           </div>
@@ -265,12 +373,24 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
 
       <section class="view" data-view="browse">
         <div class="hero"><h1 data-i18n="browseTitle">كل البطاقات</h1><p data-i18n="browseSub">تصفح، عدّل، أو احذف أي بطاقة</p></div>
-        <div class="browse-toolbar"><div class="filter-chips" id="browseFilters"></div><button class="btn-ghost btn-sm" id="renameDeckBtn" style="display:none" data-i18n="renameDeck">إعادة تسمية القسم</button><button class="btn-ghost btn-sm" id="trashToggle" data-i18n="trash">السلة</button></div>
+        <div class="cards-tabs" id="cardsTabsBrowse">
+          <button class="cards-tab" data-view="decks" data-i18n="cardsTabDecks">الأقسام</button>
+          <button class="cards-tab" data-view="browse" data-i18n="cardsTabBrowse">تصفح</button>
+          <button class="cards-tab" data-view="search" data-i18n="cardsTabSearch">بحث البطاقات</button>
+          <button class="cards-tab cards-tab-stories" data-view="stories" data-i18n="cardsTabStorySearch">بحث القصص</button>
+        </div>
+        <div class="browse-toolbar"><div class="filter-chips" id="browseFilters"></div><button class="btn-ghost btn-sm" id="importOpenBtn" data-i18n="importBtn">استيراد</button><button class="btn-ghost btn-sm" id="apkgOpenBtn" data-i18n="apkgBtn">حزمة Anki</button><button class="btn-ghost btn-sm" id="apkgExportOpenBtn" data-i18n="apkgExpBtn">تصدير Anki</button><button class="btn-ghost btn-sm" id="colpkgOpenBtn" data-i18n="colpkgBtn">مجموعة Anki (COLPKG)</button><button class="btn-ghost btn-sm" id="colpkgExportOpenBtn" data-i18n="colpkgExpBtn">تصدير مجموعة</button><button class="btn-ghost btn-sm" id="exportOpenBtn" data-i18n="exportBtn">تصدير</button><button class="btn-ghost btn-sm" id="renameDeckBtn" style="display:none" data-i18n="renameDeck">إعادة تسمية القسم</button><button class="btn-ghost btn-sm" id="trashToggle" data-i18n="trash">السلة</button></div>
         <div class="card-list" id="browseList"></div>
       </section>
 
       <section class="view" data-view="search">
         <div class="hero"><h1 data-i18n="searchTitle">بحث في كل البطاقات</h1><p data-i18n="searchSub">ابحث بكلمة أو جملة — في الأمام والخلف والوسوم</p></div>
+        <div class="cards-tabs" id="cardsTabsSearch">
+          <button class="cards-tab" data-view="decks" data-i18n="cardsTabDecks">الأقسام</button>
+          <button class="cards-tab" data-view="browse" data-i18n="cardsTabBrowse">تصفح</button>
+          <button class="cards-tab" data-view="search" data-i18n="cardsTabSearch">بحث البطاقات</button>
+          <button class="cards-tab cards-tab-stories" data-view="stories" data-i18n="cardsTabStorySearch">بحث القصص</button>
+        </div>
         <div class="search-hero-input"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><input type="text" id="searchInput" data-i18n-placeholder="searchWhatPh" placeholder="اكتب ما تبحث عنه..." /></div>
         <div class="search-results-meta"><div class="count" data-i18n-html="foundCount">وجدنا <b id="searchCount">0</b> بطاقة</div><div class="filter-chips" id="searchFilters"></div></div>
         <div class="card-list" id="searchList"></div>
@@ -278,13 +398,26 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
 
       <section class="view" data-view="stats">
         <div class="hero"><h1 data-i18n="statsTitle">إحصائياتك</h1><p data-i18n="statsSub">تتبّع تقدمك خلال آخر 30 يوماً</p></div>
-        <div class="stats-overview" id="statsOverview"></div>
+        <section id="lrReport" class="lr-strip"></section><div class="stats-overview" id="statsOverview"></div>
         <div class="chart-card">
           <div class="chart-header"><h3 data-i18n="chartActivity">نشاط المراجعة</h3><div class="chart-tabs"><button class="chart-tab" data-range="7" data-i18n="chart7">7 أيام</button><button class="chart-tab active" data-range="30" data-i18n="chart30">30 يوم</button><button class="chart-tab" data-range="365" data-i18n="chartYear">سنة</button></div></div>
           <div class="bar-chart" id="barChart"></div>
         </div>
+        <div class="chart-card" id="rxForecast" hidden></div>
+        <!-- (+23) التشخيص: الأداء لكل مهارة + مواطن الضعف والمقترحات — محلي بلا شبكة -->
+        <div class="chart-card" id="diagPerfCard">
+          <div class="chart-header"><h3 data-i18n="diagPerfTitle">الأداء لكل مهارة</h3></div>
+          <div class="diag-note" data-i18n="diagPerfNote">من المحاولات الأولى المستقلة فقط — التعرّض لا يدخل في النسب، والنجاح بصعوبة ليس نسياناً</div>
+          <div id="diagPerf"></div>
+        </div>
+        <div class="chart-card" id="diagWeakCard">
+          <div class="chart-header"><h3 data-i18n="diagWeakTitle">مواطن الضعف والمقترحات</h3></div>
+          <div class="diag-note" data-i18n="diagWeakNote">مقترح واحد قابل للتنفيذ لكل ضعف متكرر — الرفض والتراجع متاحان دائماً</div>
+          <div id="diagWeak"></div>
+        </div>
         <div class="chart-card">
           <div class="chart-header"><h3 data-i18n="chartDecks">التقدم حسب القسم</h3></div>
+          <p class="diag-note" data-i18n="rxProgress"></p>
           <div class="deck-stats-list" id="deckStatsList"></div>
         </div>
         <div class="chart-card">
@@ -304,7 +437,7 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
 
           <!-- شريط التقدم -->
           <div class="fx-progress">
-            <div class="fx-progress-text"><span id="progressText">1 / 6</span></div>
+            <div class="fx-progress-text"><span id="progressText">1 / 6</span><span class="study-budget-line" id="studyBudgetLine" style="display:none"></span></div>
             <div class="fx-progress-track"><div id="progressBar" style="width:0%"></div></div>
           </div>
 
@@ -330,31 +463,32 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
                       </svg>
                     </button>
                   </div>
-                  <img class="fx-image" id="flashImage" style="display:none" alt="" />
                   <div id="wordArea" class="fx-word-area">
                     <h2 id="wordH2" class="fx-word" dir="ltr">
                       <span id="articleEl" class="fx-article" style="display:none"></span><span id="wordEl"></span>
                     </h2>
                   </div>
-                  <button id="flipBtn" type="button" class="fx-flip-btn">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                      <path d="M3 12a9 9 0 0 1 15.3-6.4L21 8" stroke-linecap="round" stroke-linejoin="round"/>
-                      <path d="M21 3v5h-5" stroke-linecap="round" stroke-linejoin="round"/>
-                      <path d="M21 12a9 9 0 0 1-15.3 6.4L3 16" stroke-linecap="round" stroke-linejoin="round"/>
-                      <path d="M3 21v-5h5" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
-                    <span data-i18n="flipCardBtn">اقلب البطاقة</span>
-                  </button>
+                  <!-- (+32) صورة البطاقة أسفل الكلمة ومصغّرة — لم تعد خلفية مموّهة فوقها الكتابة -->
+                  <img class="fx-image" id="flashImage" style="display:none" alt="" />
                 </section>
 
-                <!-- الوجه الخلفي: الترجمة بلغة المستخدم -->
+                <!-- الوجه الخلفي (المهمة 15): اللفظ أعلى المعنى ثم المثال البارز ثم ترجمة قابلة للإخفاء
+                     (+26) فاصل مرئي وفراغ واضح بين الجملة الألمانية والجملة العربية
+                     (+27) صورة المعنى تبقى ظاهرة عند القلب: صورة ← اللفظ ← المعنى ← الجملة -->
                 <section class="fx-face fx-back">
                   <div class="fx-back-scroll">
                     <div class="fx-back-center">
-                      <div>
-                        <h2 id="translationEl" class="fx-translation"></h2>
+                      <!-- (+32) الكتابة أعلى البطاقة والصورة المصغّرة أسفلها.
+                           زر الصوت بجانب اللفظ وزر المثال بجانب جملته — لا زر صوت معلّق أسفل البطاقة -->
+                      <div class="fx-back-word-row">
+                        <button id="backWordAudioBtn" type="button" class="fx-audio-btn" aria-label="نطق اللفظ" data-i18n-title="speakTitle">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5 6 9H3v6h3l5 4V5Z" stroke-linejoin="round"/><path d="M15.5 8.5a5 5 0 0 1 0 7" stroke-linecap="round"/><path d="M18.5 5.5a9 9 0 0 1 0 13" stroke-linecap="round"/></svg>
+                        </button>
+                        <div id="backWordEl" dir="ltr" class="fx-back-word"></div>
                       </div>
-                      <div class="fx-divider"></div>
+                      <div id="packNoun" dir="ltr" hidden></div>
+                      <div class="fx-lang-sep" aria-hidden="true"></div>
+                      <h2 id="translationEl" class="fx-translation"></h2>
                       <div id="exampleBlock" class="fx-example-block" style="display:none">
                         <div class="fx-example-row" dir="ltr">
                           <button id="exampleAudioBtn" type="button" class="fx-example-audio" aria-label="نطق الجملة" data-i18n-title="speakTitle">
@@ -365,18 +499,34 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
                           </button>
                           <p id="exampleEl" class="fx-example"></p>
                         </div>
-                        <p id="exampleTranslation" class="fx-example-tr"></p>
+                        <button id="exTrToggle" type="button" class="fx-extr-toggle" data-i18n="showTranslation" style="display:none">إظهار الترجمة</button>
+                        <p id="exampleTranslation" class="fx-example-tr" style="display:none"></p>
+                        <details id="moreExamples" hidden><summary>أمثلة إضافية</summary><div></div></details>
                       </div>
+                      <img class="fx-back-image" id="backImageEl" style="display:none" alt="" />
                     </div>
                   </div>
+                  <!-- زر للكلمة وآخر للمثال. الاستماع لا يقلب البطاقة. -->
                   <footer class="fx-back-footer">
-                    <div id="fullWordEl" dir="ltr" class="fx-full-word"></div>
                     <div id="repInfoEl" class="fx-rep-info">—</div>
                   </footer>
                 </section>
 
               </div>
             </div>
+          </div>
+
+          <!-- زر قلب البطاقة خارج البطاقة نفسها أسفلها -->
+          <div id="flipWrap" class="fx-flip-wrap">
+            <button id="flipBtn" type="button" class="fx-flip-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M3 12a9 9 0 0 1 15.3-6.4L21 8" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M21 3v5h-5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M21 12a9 9 0 0 1-15.3 6.4L3 16" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M3 21v-5h5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span data-i18n="flipCardBtn">اقلب البطاقة</span>
+            </button>
           </div>
 
           <!-- شريط التقييم (SRS) -->
@@ -395,6 +545,51 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
                 <span class="srs-key">4</span><span class="srs-label" data-i18n="rAgain">صعب جداً</span><span class="srs-interval" id="intAgain">—</span>
               </button>
             </div>
+            <!-- المهمة 03: تراجع واحد عن آخر تقييم -->
+            <button type="button" id="undoRateBtn" class="srs-undo-btn" data-action="undo-rate" style="display:none">↺ <span data-i18n="undoRate">تراجع</span></button>
+          </div>
+          <!-- المهمة 16: لوحة «اكتب أحياناً» — تمرين كتابة قصير بعد تثبيت التقييم.
+               تحل محل البطاقة وشريط التقييم حتى إنهائها، ولا تعرض الحل مسبقاً -->
+          <div id="dictationPanel" class="dict-panel" style="display:none">
+            <div class="dict-head">
+              <span class="dict-badge">✎ <span data-i18n="dictTitle">اكتب أحياناً</span></span>
+              <button type="button" id="dictAudioBtn" class="dict-audio-btn" style="display:none" aria-label="إملاء صوتي">🔊 <span data-i18n="dictAudioMode">إملاء صوتي</span></button>
+            </div>
+            <p id="dictPrompt" class="dict-prompt"></p>
+            <p id="dictContext" class="dict-context" style="display:none"></p>
+            <input id="dictInput" type="text" dir="ltr" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"
+                   placeholder="Schreiben Sie hier…" class="dict-input" data-i18n-placeholder="dictInputPh" />
+            <div id="dictKeys" class="dict-keys" dir="ltr">
+              <button type="button" class="dict-key" data-ch="ä">ä</button>
+              <button type="button" class="dict-key" data-ch="ö">ö</button>
+              <button type="button" class="dict-key" data-ch="ü">ü</button>
+              <button type="button" class="dict-key" data-ch="ß">ß</button>
+              <button type="button" class="dict-key" data-ch="Ä">Ä</button>
+              <button type="button" class="dict-key" data-ch="Ö">Ö</button>
+              <button type="button" class="dict-key" data-ch="Ü">Ü</button>
+            </div>
+            <div id="dictFeedback" class="dict-feedback" style="display:none" dir="rtl"></div>
+            <div id="dictSelf" class="dict-self" style="display:none" dir="rtl">
+              <span id="dictSelfQ" class="dict-self-q"></span>
+              <button type="button" id="dictSelfYes" class="btn-primary" data-i18n="dictSelfYes">نعم، يقبل</button>
+              <button type="button" id="dictSelfNo" class="btn-ghost" data-i18n="dictSelfNo">لا، غير مطابق</button>
+            </div>
+            <div class="dict-actions">
+              <button type="button" id="dictSubmit" class="btn-primary" data-i18n="dictCheck">تحقق (Enter)</button>
+              <button type="button" id="dictHint" class="btn-ghost" data-i18n="dictHint">تلميح</button>
+              <button type="button" id="dictReveal" class="btn-ghost" data-i18n="dictReveal">كشف الحل</button>
+              <button type="button" id="dictSkip" class="btn-ghost" data-i18n="dictSkip">تخطي</button>
+              <button type="button" id="dictNext" class="btn-primary" style="display:none" data-i18n="dictNext">التالي</button>
+            </div>
+            <p id="dictNote" class="dict-note" style="display:none"></p>
+          </div>
+          <!-- المهمة 03: انتظار عودة البطاقة المنسية عند الفراغ -->
+          <div id="relearnWait" class="fx-wait-wrap" style="display:none">
+            <div class="fx-wait-card">
+              <div class="fx-wait-title" data-i18n="relearnWaitTitle">بطاقة تعود قريباً</div>
+              <div id="relearnWaitSub" class="fx-wait-sub"></div>
+              <button type="button" class="btn-primary" data-action="session-finish" data-i18n="sessionFinish">إنهاء الجلسة</button>
+            </div>
           </div>
         </div>
       </section>
@@ -409,6 +604,8 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
             <div class="session-stat"><div class="session-stat-val" style="color:#6ee7b7" id="endAccuracy">87%</div><div class="session-stat-lbl" data-i18n="endAccuracy">دقة الإجابة</div></div>
             <div class="session-stat"><div class="session-stat-val" id="endTime">8:12</div><div class="session-stat-lbl" data-i18n="endTime">الوقت المستغرق</div></div>
           </div>
+          <!-- (+24) متبقي الميزانية الزمنية — يظهر فقط لجلسة ميزانية -->
+          <div class="session-remainder" id="sessionRemainder" style="display:none"></div>
           <div class="session-actions">
             <button class="btn-ghost" data-view="decks"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg><span data-i18n="backToDecks">الأقسام</span></button>
             <button class="btn-primary" data-view="decks"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg><span data-i18n="studyAgain">جلسة أخرى</span></button>
@@ -425,63 +622,144 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
         <div class="add-panel" data-panel="manual">
           <div class="panel-grid">
             <div>
-              <div class="field"><div class="field-label-row"><label id="frontLabel">الوجه الأول (الإنجليزية)</label><button class="tts-mini" data-tts="Question" title="نطق الوجه الأول — كشف تلقائي للغة" data-i18n-title="ttsMiniQ"><svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></button></div><textarea id="frontInput" data-i18n-placeholder="frontPh" placeholder="اكتب السؤال أو الكلمة..."></textarea></div>
+              <!-- المهمة 13: اليدوي المختصر — اللفظ والمعنى والقسم فقط في المقدمة،
+                   والباقي في «تفاصيل إضافية» قابلة للفتح. لا يُرسل النص لأي خدمة تلقائياً:
+                   الترجمة والنطق أزرار صريحة فقط، والحفظ محلي خالص. -->
+              <div class="field"><div class="field-label-row"><label id="frontLabel">الوجه الأول (الإنجليزية)</label><button class="tts-mini" data-tts="Question" title="نطق الوجه الأول — كشف تلقائي للغة" data-i18n-title="ttsMiniQ"><svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></button></div><textarea dir="auto" id="frontInput" data-i18n-placeholder="frontPh" placeholder="اكتب السؤال أو الكلمة..."></textarea><div id="rxGerman" hidden></div></div>
               <div class="field"><div class="field-label-row"><label id="backLabel">الوجه الثاني (العربية)</label><div class="field-label-actions"><button class="tts-mini" data-tts="Answer" title="نطق الوجه الثاني — كشف تلقائي للغة" data-i18n-title="ttsMiniA"><svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></button><button class="translate-btn" id="translateBtn" title="ترجمة تلقائية إلى لغتك الأم" data-i18n-title="translateBtnTitle"><svg viewBox="0 0 24 24"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg><span data-i18n="translateBtn">ترجم</span></button></div></div><textarea id="backInput" data-i18n-placeholder="backPh" placeholder="اكتب الإجابة أو التعريف..."></textarea></div>
-              <div class="field"><div class="field-label-row"><label id="exampleLabel" data-i18n="exampleLabel">جملة توضيحية على الوجه الخلفي (اختياري)</label><button class="tts-mini" data-tts="Example" title="نطق المثال" data-i18n-title="ttsMiniEx"><svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></button></div><input type="text" id="exampleInput" data-i18n-placeholder="examplePh" placeholder="اكتب جملة مثال توضح الكلمة..." style="margin-bottom:8px" /><input type="text" id="exampleTranslationInput" data-i18n-placeholder="exampleTranslationPh" placeholder="اكتب ترجمة جملة المثال..." /></div>
-              <div class="field"><label data-i18n="lblVoiceFront">تسجيل صوتي للبطاقة (اختياري)</label>
-                <div class="voice-recorder" data-recorder="front">
-                  <button class="rec-btn" data-rec><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/></svg></button>
-                  <div class="rec-wave"><div class="rec-wave-bar"></div><div class="rec-wave-bar"></div><div class="rec-wave-bar"></div><div class="rec-wave-bar"></div><div class="rec-wave-bar"></div><div class="rec-wave-bar"></div><div class="rec-wave-bar"></div><div class="rec-wave-bar"></div></div>
-                  <span class="rec-time">0:00</span>
-                  <div class="rec-actions"><button class="rec-action" title="تشغيل" data-i18n-title="play"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></button><button class="rec-action del" title="حذف" data-i18n-title="delete"><svg viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></div>
-                </div>
+              <div class="field-row deck-inline-row">
+                <div class="field"><label data-i18n="lblDeck">القسم</label><div class="deck-inline"><select id="deckSelect"></select><button type="button" class="deck-inline-add" id="deckInlineAdd" title="إنشاء قسم جديد" data-i18n-title="newDeck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div></div>
               </div>
-              <div class="field-row">
-                <div class="field"><label data-i18n="lblDeck">القسم</label><select id="deckSelect"></select></div>
-                <div class="field"><label data-i18n="lblTags">الوسوم</label><input type="text" id="tagsInput" data-i18n-placeholder="tagsPh" placeholder="مفردات، قواعد..." /></div>
+              <div class="form-actions add-main-actions">
+                <button class="btn-ghost" id="saveContinueBtn" data-i18n="saveContinue">حفظ ومتابعة</button><button class="btn-ghost" id="cancelEditCardBtn" style="display:none" data-i18n="cancelEdit">إلغاء التعديل</button><button class="btn-primary" id="saveCardBtn"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><span data-i18n="saveCard">حفظ البطاقة</span></button>
               </div>
-              <div class="field">
-                <label data-i18n="lblImage">صورة (اختياري)</label>
-                <div class="upload-zone" id="cardUploadZone">
-                  <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
-                  <span data-i18n="uploadHint">اسحب صورة هنا أو اضغط للرفع</span>
+              <div class="save-hint"><kbd>Ctrl</kbd>+<kbd>Enter</kbd> <span data-i18n="saveContinueHint">حفظ ومتابعة — تظل في نفس الصفحة لإضافة الكلمة التالية</span></div>
+              <details class="add-details" id="addDetails">
+                <summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg><span data-i18n="addDetailsSummary">تفاصيل إضافية — مثال، وسوم، صورة، تسجيل</span></summary>
+                <div class="add-details-body">
+                  <div class="field"><div class="field-label-row"><label id="exampleLabel" data-i18n="exampleLabel">جملة توضيحية على الوجه الخلفي (اختياري)</label><button class="tts-mini" data-tts="Example" title="نطق المثال" data-i18n-title="ttsMiniEx"><svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></button></div><input type="text" id="exampleInput" data-i18n-placeholder="examplePh" placeholder="اكتب جملة مثال توضح الكلمة..." style="margin-bottom:8px" /><input type="text" id="exampleTranslationInput" data-i18n-placeholder="exampleTranslationPh" placeholder="اكتب ترجمة جملة المثال..." /></div>
+                  <div class="field-row">
+                    <div class="field"><label data-i18n="lblTags">الوسوم</label><input type="text" id="tagsInput" data-i18n-placeholder="tagsPh" placeholder="مفردات، قواعد..." /></div>
+                  </div>
+                  <div class="field"><label data-i18n="lblVoiceFront">تسجيل صوتي للبطاقة (اختياري)</label>
+                    <div class="voice-recorder" data-recorder="front">
+                      <button class="rec-btn" data-rec><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/></svg></button>
+                      <div class="rec-wave"><div class="rec-wave-bar"></div><div class="rec-wave-bar"></div><div class="rec-wave-bar"></div><div class="rec-wave-bar"></div><div class="rec-wave-bar"></div><div class="rec-wave-bar"></div><div class="rec-wave-bar"></div><div class="rec-wave-bar"></div></div>
+                      <span class="rec-time">0:00</span>
+                      <div class="rec-actions"><button class="rec-action" title="تشغيل" data-i18n-title="play"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></button><button class="rec-action del" title="حذف" data-i18n-title="delete"><svg viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></div>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label data-i18n="lblImage">صورة (اختياري)</label>
+                    <div class="upload-zone" id="cardUploadZone">
+                      <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+                      <span data-i18n="uploadHint">اسحب صورة هنا أو اضغط للرفع</span>
+                    </div>
+                    <input type="file" id="imageFileInput" accept="image/png,image/jpeg,image/webp" style="display:none" />
+                    <div class="card-image-preview" id="cardImagePreview" style="display:none;margin-top:10px">
+                      <img id="cardImageImg" alt="" />
+                      <button type="button" class="card-image-remove" id="cardImageRemove" title="إزالة الصورة" data-i18n-title="removeImage">×</button>
+                    </div>
+                  </div>
                 </div>
-                <input type="file" id="imageFileInput" accept="image/png,image/jpeg,image/webp" style="display:none" />
-                <div class="card-image-preview" id="cardImagePreview" style="display:none;margin-top:10px">
-                  <img id="cardImageImg" alt="" />
-                  <button type="button" class="card-image-remove" id="cardImageRemove" title="إزالة الصورة" data-i18n-title="removeImage">×</button>
-                </div>
-              </div>
-              <div class="form-actions"><button class="btn-ghost" id="previewCardBtn" data-i18n="preview">معاينة</button><button class="btn-ghost" id="cancelEditCardBtn" style="display:none" data-i18n="cancelEdit">إلغاء التعديل</button><button class="btn-primary" id="saveCardBtn"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><span data-i18n="saveCard">حفظ البطاقة</span></button></div>
+              </details>
             </div>
             <div>
+              <!-- المهمة 13: المعاينة الحقيقية — وجهَا بطاقة الدراسة الفعليان (fx-face)
+                   مع اتجاه صحيح لكل لغة وألوان أدوات التعريف وقلب حقيقي -->
               <div class="preview-label" data-i18n="livePreview">معاينة مباشرة</div>
-              <div class="preview-card">
-                <div class="preview-tag" data-i18n="preview">معاينة</div>
-                <div style="font-size:18px;font-weight:700;margin-bottom:20px;line-height:1.5" data-i18n="qPreview">السؤال يظهر هنا</div>
-                <div style="width:40px;height:1px;background:var(--border-2);margin:0 auto 20px;border-radius:1px"></div>
-                <div style="font-size:15px;color:var(--text-2);line-height:1.6" data-i18n="aPreview">الإجابة تظهر هنا</div>
+              <div class="pv-stage">
+                <div class="pv-perspective">
+                  <div class="pv-inner" id="pvCard">
+                    <section class="fx-face fx-front pv-face">
+                      <div class="fx-card-bg" id="pvCardBg" style="display:none"></div>
+                      <div class="fx-top-row">
+                        <div class="fx-badges"><span id="pvTagBadge" class="fx-badge fx-badge-type" style="display:none"></span></div>
+                        <button id="pvSpeakBtn" type="button" class="fx-audio-btn" tabindex="-1" aria-label="نطق اللفظ" data-i18n-title="speakTitle">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5 6 9H3v6h3l5 4V5Z" stroke-linejoin="round"/><path d="M15.5 8.5a5 5 0 0 1 0 7" stroke-linecap="round"/><path d="M18.5 5.5a9 9 0 0 1 0 13" stroke-linecap="round"/></svg>
+                        </button>
+                      </div>
+                      <div class="fx-word-area"><h2 id="pvWordH2" class="fx-word" dir="ltr"><span id="pvArticleEl" class="fx-article" style="display:none"></span><span id="pvWordEl"></span></h2></div>
+                      <!-- (+32) صورة المعاينة أسفل الكلمة ومصغّرة — مطابقة لبطاقة الدراسة -->
+                      <img class="fx-image" id="pvFrontImageEl" style="display:none" alt="" />
+                      <button id="pvFlipBtn" type="button" class="fx-flip-btn" tabindex="-1">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 12a9 9 0 0 1 15.3-6.4L21 8" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 3v5h-5" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 12a9 9 0 0 1-15.3 6.4L3 16" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 21v-5h5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        <span data-i18n="flipCardBtn">اقلب البطاقة</span>
+                      </button>
+                    </section>
+                    <section class="fx-face fx-back pv-face">
+                      <div class="fx-back-scroll"><div class="fx-back-center">
+                        <div>
+                        <h2 id="pvTranslationEl" class="fx-translation"></h2>
+                        </div>
+                      <div class="fx-divider"></div>
+                      <div id="pvExampleBlock" class="fx-example-block" style="display:none">
+                        <div class="fx-example-row" dir="ltr"><p id="pvExampleEl" class="fx-example"></p></div>
+                        <p id="pvExampleTr" class="fx-example-tr"></p>
+                      </div>
+                      <img class="fx-back-image" id="pvBackImageEl" style="display:none" alt="" />
+                      </div></div>
+                      <footer class="fx-back-footer">
+                        <div id="pvFullWordEl" dir="ltr" class="fx-full-word"></div>
+                        <div id="pvDeckEl" class="fx-rep-info"></div>
+                      </footer>
+                    </section>
+                  </div>
+                </div>
+              </div>
+              <div class="pv-side-row" id="pvSideRow">
+                <button type="button" class="pv-side on" data-pv="front" data-i18n="pvFaceFront">الوجه الأول</button>
+                <button type="button" class="pv-side" data-pv="back" data-i18n="pvFaceBack">الوجه الثاني</button>
               </div>
             </div>
           </div>
         </div>
 
         <div class="add-panel ai-panel" data-panel="ai" style="display:none">
-          <div class="ai-header">
+          <!-- المهمة 14: شريط صغير يدمج حالة الخدمة واللغة ونوع الإدخال -->
+          <div class="ai-statusbar">
             <div class="ai-badge" id="aiBadge"><span class="dot"></span> <span id="aiBadgeText">Gemini</span></div>
             <div class="ai-lang-select-wrap">
-              <label for="aiTargetLangSelect" data-i18n="targetLang">اللغة التي تتعلمها</label>:
+              <label for="aiTargetLangSelect" data-i18n="targetLang">اللغة التي تتعلمها</label>
               <select id="aiTargetLangSelect" class="select-style-sm"></select>
             </div>
-            <span class="ai-hint" id="aiHint" data-i18n="aiHint">الصق نصاً طويلاً — سيحوّله الذكاء الاصطناعي إلى بطاقات</span>
+            <div class="ai-type-wrap">
+              <label for="aiTypeSelect" data-i18n="aiTypeLabel">نوع الإدخال</label>
+              <select id="aiTypeSelect" class="select-style-sm">
+                <option value="auto" data-i18n="aiTypeAuto">اكتشاف تلقائي</option>
+                <option value="word" data-i18n="aiTypeWord">كلمة</option>
+                <option value="phrase" data-i18n="aiTypePhrase">عبارة</option>
+                <option value="list" data-i18n="aiTypeList">قائمة أسطر</option>
+                <option value="text" data-i18n="aiTypeText">نص</option>
+              </select>
+            </div>
+            <span class="ai-detected" id="aiDetected"></span>
           </div>
-          <div class="ai-input"><textarea id="aiText" data-i18n-placeholder="aiPh" placeholder="الصق النص هنا..."></textarea><div class="ai-input-footer"><div class="ai-input-actions"></div><span class="ai-char-count" id="aiCharCount">0 / 10,000</span></div></div>
+          <span class="ai-hint" id="aiHint" data-i18n="aiHint">الصق نصاً طويلاً — سيحوّله الذكاء الاصطناعي إلى بطاقات</span>
           <div class="ai-options" id="aiOptions"><div class="ai-count-seg" id="aiCountSeg"><button type="button" class="ai-count-opt" data-count="5" data-i18n="cnt5">5 بطاقات</button><button type="button" class="ai-count-opt" data-count="10" data-i18n="cnt10">10 بطاقات</button><button type="button" class="ai-count-opt on" data-count="auto" data-i18n="cntAuto">تلقائي</button></div><div class="ai-option on" data-opt="context"><span class="ai-check"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span> <span data-i18n="aiOptContext">أمثلة سياقية</span></div></div>
-          <div class="ai-footer"><div class="ai-cost" id="aiCost"></div><button class="btn-ai" id="generateBtn"><svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="3"/></svg> <span id="generateBtnLabel" data-i18n="generateCards">توليد البطاقات</span></button></div>
+          <div class="ai-input"><textarea id="aiText" data-i18n-placeholder="aiPh" placeholder="الصق النص هنا..."></textarea><div class="ai-input-footer"><span class="ai-char-count" id="aiCharCount" dir="ltr">0 / 10,000</span><div class="ai-run"><button type="button" class="btn-ghost btn-sm" id="aiCancelBtn" style="display:none" data-i18n="aiCancel">إلغاء</button><button type="button" class="btn-ghost btn-sm" id="aiRetryBtn" style="display:none" data-i18n="aiRetry">إعادة المحاولة</button><button class="btn-ai btn-ai-sm" id="generateBtn"><svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="3"/></svg> <span id="generateBtnLabel" data-i18n="generateCards">توليد البطاقات</span></button></div></div></div>
+
+          <div class="ai-status-line"><div class="ai-cost" id="aiCost"></div></div>
+          <!-- المهمة 14: شريط آخر دفعة محفوظة — تراجع لا يمسّ ما كان موجوداً -->
+          <div class="ai-batch-strip" id="aiBatchStrip" style="display:none"><span id="aiBatchStripText"></span><button type="button" class="btn-ghost btn-sm danger" id="aiUndoBatchBtn" data-i18n="aiUndoBatch">تراجع عن الدفعة</button></div>
         </div>
       </section>
 
       <section class="view" data-view="settings">
+        <nav id="settingsShortcuts"></nav>
+        <div class="settings-block" id="accountBlock">
+          <h3><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> <span data-i18n="accountBlock">الحساب والتنزيل</span></h3>
+          <p class="settings-desc" data-i18n="accountDesc">ملفك وسلسلة تعلّمك وزر تحميل التطبيق — انتقلت هنا من الشريط الجانبي (المهمة 18)</p>
+          <div class="account-row">
+            <div class="profile profile-inline"><div class="avatar" id="aboutAvatar">أ</div><div class="profile-text"><div class="profile-name" id="aboutProfileName">أحمد</div><div class="profile-sub" data-i18n="planFree">خطة مجانية</div></div></div>
+            <div class="streak-card streak-inline"><div class="streak-flame">🔥</div><div><div class="streak-num" id="aboutStreakNum" data-i18n="streakNum">7 أيام</div><div class="streak-label" data-i18n="streakLabel">سلسلة التعلم</div></div></div>
+            <a href="https://7amzalam.github.io/flashki/" target="_blank" rel="noopener noreferrer" class="download-app-btn download-inline" id="downloadAppBtn" title="تحميل التطبيق" data-i18n-title="downloadApp">
+              <div class="download-app-icon"><img src="assets/app-icon-btn.png" alt="Flashki" draggable="false" /></div>
+              <div class="download-app-text"><div class="download-app-title" data-i18n="downloadApp">تحميل التطبيق</div><div class="download-app-sub" data-i18n="downloadAppSub">GitHub</div></div>
+              <svg class="download-app-ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+            </a>
+          </div>
+        </div>
         <div class="settings-block">
           <h3><svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></svg> <span data-i18n="ttsBlock">النطق الصوتي (TTS)</span></h3>
           <p class="settings-desc" data-i18n="ttsDetectNote">يُكتشف لغة كل وجه تلقائياً من نصه — الأمامي بلغة التعلم والخلفي بلغتك الأم. لا إعداد مطلوب.</p>
@@ -499,15 +777,33 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
           <h3><svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="3"/></svg> <span data-i18n="aiBlock">تكامل الذكاء الاصطناعي</span></h3>
           <p class="settings-desc" data-i18n="aiDesc">مفتاح Gemini يُخزَّن محليًا على جهازك فقط لتفعيل توليد البطاقات.</p>
           <div class="settings-row settings-row-col"><div><div class="settings-row-label" data-i18n="apiKeyLabel">مفتاح Gemini API</div><a class="settings-row-sub key-link" id="aiStudioLink" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" data-i18n="keyGetFree">احصل على مفتاح مجاني من Google AI Studio ↗</a><div class="key-hint" id="keyHint" style="display:none"></div></div><div class="api-key-box"><div class="api-key-field"><svg class="api-key-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg><input type="password" id="apiKeyInput" placeholder="AIza..." autocomplete="off" spellcheck="false" /><button type="button" class="api-key-eye" id="apiKeyEyeBtn" title="إظهار المفتاح" data-i18n-title="keyShow" aria-label="إظهار المفتاح"><svg class="eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button></div><div class="field-stack-btns"><button class="btn-primary btn-sm" id="saveKeyBtn" data-i18n="save">حفظ</button><button class="btn-ghost btn-sm danger" id="deleteKeyBtn" disabled><svg viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><span data-i18n="deleteKey">حذف المفتاح</span></button></div></div></div>
-          <div class="settings-row fluid"><div><div class="settings-row-label" data-i18n="modelRow">نموذج Gemini</div><div class="settings-row-sub" data-i18n="modelRowSub">عند توقف نموذج يُجرَّب البديل تلقائياً</div></div><select class="select-style" id="modelSelect"></select></div>
+          <div class="settings-row settings-row-col"><div><div class="settings-row-label" data-i18n="aiModelsTitle">حالة نماذج Gemini</div><div class="settings-row-sub" id="aiModelsHeadline"></div></div><div class="aim-statusbox" id="aiModelsStatus" style="display:none"></div></div>
+          <div class="settings-row"><div><div class="settings-row-label" data-i18n="modelModeRow">اختيار النموذج</div><div class="settings-row-sub" data-i18n="modelModeSub">تلقائي: ترشيح وترتيب لكل مهمة حسب القدرات ونجاحك الأخير — يدوي: نموذج ثابت لا يتجاوزه التطبيق</div></div><div class="aim-mode" id="aimMode"><button type="button" class="aim-opt" data-aim-mode="auto" data-i18n="modelModeAuto">تلقائي</button><button type="button" class="aim-opt" data-aim-mode="manual" data-i18n="modelModeManual">يدوي</button></div></div>
+          <div class="settings-row fluid"><div><div class="settings-row-label" data-i18n="modelRow">النموذج الثابت (للوضع اليدوي)</div><div class="settings-row-sub" data-i18n="modelRowSub">عند توقف نموذج يُجرَّب البديل تلقائياً</div></div><select class="select-style" id="modelSelect"></select></div>
           <div class="settings-row"><div><div class="settings-row-label" data-i18n="connStatus">حالة الاتصال</div></div><span class="status-badge" id="aiStatus" style="display:none"><span class="dot"></span> <span id="aiStatusText">متصل</span></span><span class="status-badge off" id="aiStatusOff"><span class="dot"></span> <span data-i18n="aiOffShort">غير متصل</span></span></div>
+          <div class="settings-row"><div><div class="settings-row-label" data-i18n="aiModelsListTitle">النماذج المكتشفة والأدلة</div><div class="settings-row-sub" id="aiModelsListSub"></div></div><button type="button" class="btn-ghost btn-sm" id="aiRefreshModelsBtn" data-i18n="aiModelsRefresh">تحديث القائمة</button></div>
+          <div id="aiModelsList" class="aim-modellist" style="display:none"></div>
           <div class="settings-row"><div><div class="settings-row-label" data-i18n="updateCheck">فحص التحديثات</div><div class="settings-row-sub" id="updateStatus" data-i18n="updateSub">تحقق من وجود إصدار أحدث من التطبيق</div></div><span style="display:inline-flex;gap:8px;align-items:center"><button class="btn-primary btn-sm" id="installUpdateBtn" style="display:none" data-i18n="updateInstallNow">تحميل وتثبيت</button><button class="btn-ghost btn-sm" id="checkUpdateBtn" data-i18n="checkNow">فحص الآن</button></span></div>
           <div class="settings-row"><div><div class="settings-row-label" data-i18n="translateToggle">زر الترجمة التلقائية</div><div class="settings-row-sub" data-i18n="translateToggleSub">زر «ترجم» بجانب حقل الإجابة في الإضافة اليدوية</div></div><div class="toggle on" id="translateToggle"></div></div>
         </div>
 
         <div class="settings-block">
           <h3><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg> <span data-i18n="appearance">المظهر</span></h3>
-          <div class="settings-row"><div><div class="settings-row-label" data-i18n="lightMode">الوضع النهاري</div><div class="settings-row-sub" data-i18n="themeSub">التبديل بين الليلي والنهاري</div></div><div class="toggle" id="themeToggle"></div></div>
+          <div class="settings-row fluid"><div><div class="settings-row-label" data-i18n="themeLabel">السمة</div><div class="settings-row-sub" data-i18n="themeSub3">أبيض عاجي أو رملي أو أسود ليلي — للأزرار نفسها في الشريط العلوي</div></div>
+            <div class="theme-chip-group" id="themeChipGroup"><button type="button" data-set-theme="sand" class="theme-chip"><span class="theme-dot sand"></span><span data-i18n="themeSand">سيبيا</span></button><button type="button" data-set-theme="stone" class="theme-chip"><span class="theme-dot stone"></span><span data-i18n="themeStone">حجري</span></button><button type="button" data-set-theme="dark" class="theme-chip"><span class="theme-dot dark"></span><span data-i18n="themeNight">رمادي</span></button><button type="button" data-set-theme="light" class="theme-chip"><span class="theme-dot light"></span><span data-i18n="themeIvory">مكسور</span></button><button type="button" data-set-theme="sage" class="theme-chip"><span class="theme-dot sage"></span><span data-i18n="themeSage">مريمي</span></button></div></div>
+          <div class="settings-row fluid"><div><div class="settings-row-label" data-i18n="fontArLabel">الخط العربي</div><div class="settings-row-sub" data-i18n="fontsSub">خطوط مدمجة في البرنامج — تعمل بلا اتصال</div></div>
+            <select class="select-style" id="fontArSelect">
+              <option value="readex">Readex Pro</option>
+              <option value="plex">IBM Plex Sans Arabic</option>
+              <option value="naskh">نسخ — Noto Naskh</option>
+              <option value="system" data-i18n="fontSystem">النظام</option>
+            </select></div>
+          <div class="settings-row fluid"><div><div class="settings-row-label" data-i18n="fontLatinLabel">الخط اللاتيني</div></div>
+            <select class="select-style" id="fontLatinSelect">
+              <option value="inter">Inter</option>
+              <option value="lora">Lora</option>
+              <option value="system" data-i18n="fontSystem">النظام</option>
+            </select></div>
           <div class="settings-row"><div><div class="settings-row-label" data-i18n="animations">تأثيرات الحركة</div></div><div class="toggle on" id="animationsToggle"></div></div>
           <div class="settings-row"><div><div class="settings-row-label" data-i18n="fontSize">حجم الخط</div></div><div class="font-stepper"><button type="button" id="fontSizeMinus" aria-label="−" data-i18n-title="fontSizeMinus">−</button><span id="fontSizeVal">16px</span><button type="button" id="fontSizePlus" aria-label="+" data-i18n-title="fontSizePlus">+</button></div></div>
         </div>
@@ -523,14 +819,73 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
         <div class="settings-block">
           <h3><svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg> <span data-i18n="reviewPrefs">تفضيلات المراجعة</span></h3>
           <div class="settings-row"><div><div class="settings-row-label" data-i18n="dailyNew">حد البطاقات الجديدة يومياً</div></div><input type="number" id="dailyNewInput" value="20" style="width:80px;padding:9px 12px;background:var(--surface-2);border:1px solid var(--border);border-radius:9px;font-size:13px;text-align:center;outline:none;color:var(--text)" /></div>
+          <!-- (+24) ميزانية الجلسة الزمنية + الوضع التكيفي -->
+          <div class="settings-row"><div><div class="settings-row-label" data-i18n="sessionBudgetMin">ميزانية الجلسة الزمنية (دقائق)</div><div class="settings-row-sub" data-i18n="sessionBudgetMinHint">تُستعمل مع زر «جلسة بميزانية» في الأقسام — التقدير من متوسط زمن نوع السؤال في سجلك، والمؤجّل لا يُسجّل نجاحاً</div></div><input type="number" id="sessionBudgetInput" min="1" max="240" value="20" style="width:80px;padding:9px 12px;background:var(--surface-2);border:1px solid var(--border);border-radius:9px;font-size:13px;text-align:center;outline:none;color:var(--text)" /></div>
+          <div class="settings-row"><div><div class="settings-row-label" data-i18n="adaptiveMode">الوضع التكيفي مع القصص</div><div class="settings-row-sub" data-i18n="adaptiveModeHint">اختياري: يقترح تعبيرات ضعيفة مرتبطة بموضوع القصة ويقترح تدريب فراغات في سياق جديد — محلي بلا شبكة ولا صوت ولا مساس بمواعيد البطاقات</div></div><div class="toggle" id="adaptiveModeToggle"></div></div>
+                    <div class="settings-row"><div><div class="settings-row-label" data-i18n="maxIntervalLabel">أقصى فاصل تكرار (يوم)</div><div class="settings-row-hint" data-i18n="maxIntervalHint">سقف الفواصل الجديدة منعاً لتجاوز نطاق التواريخ — لا يعيد جدولة الموجود</div></div><input type="number" id="maxIntervalDaysInput" min="1" max="36500" value="36500" style="width:80px;padding:9px 12px;background:var(--surface-2);border:1px solid var(--border);border-radius:9px;font-size:13px;text-align:center;outline:none;color:var(--text)" /></div>
+                    <div class="settings-row"><div><div class="settings-row-label" data-i18n="ratingOrder">ترتيب أزرار التقييم</div><div class="settings-row-sub" data-i18n="ratingOrderHint">الكلاسيكي يحفظ اختصاراتك القديمة (1=سهل …)، وترتيب Anki يجعل «نسيت» أولاً (1=نسيت … 4=سهل)</div></div><select class="select-style" id="ratingOrderSelect"><option value="classic" data-i18n="ratingOrderClassic">كلاسيكي — السهل أولاً</option><option value="anki" data-i18n="ratingOrderAnki">Anki — النسيان أولاً</option></select></div>
+                    <!-- المهمة 16: «اكتب أحياناً» — تمرين كتابة متقطع داخل المراجعة -->
+                    <div class="settings-row"><div><div class="settings-row-label" data-i18n="dictationPct">اكتب أحياناً</div><div class="settings-row-sub" data-i18n="dictationPctHint">تمرين كتابة قصير لبطاقات مستحقة تُختار عشوائياً — لا يغيّر المواعيد ولا يضيف حدث مراجعة. يبدأ تجريبياً بخُمس الفرص (20%)</div></div><select class="select-style" id="dictationPctSelect"><option value="0" data-i18n="dictationOff">إيقاف</option><option value="10">10%</option><option value="20">20% — تجريبي</option><option value="30">30%</option></select></div>
           <div class="settings-row"><div><div class="settings-row-label" data-i18n="notifRow">إشعارات المراجعة</div><div class="settings-row-sub" data-i18n="notifRowSub">تنبيه عند استحقاق بطاقات، و«نسيت اليوم؟» إذا غبت — بلا أي إزعاج إذا راجعت</div></div><div class="toggle on" id="notificationsToggle"></div></div>
-          <div class="settings-row"><div><div class="settings-row-label" data-i18n="algo">خوارزمية التكرار</div></div><select class="select-style" disabled><option>SM-2</option></select></div>
+          <div class="settings-row"><div><div class="settings-row-label" data-i18n="algo">خوارزمية التكرار</div><div class="settings-row-sub" data-i18n="algoHint">محركا الجدولة كاملان وفعّالان: FSRS الافتراضي للملفات الجديدة، وSM-2 الكلاسيكي بالاختيار في أي وقت — التبديل لا يمس أعمدة SM-2 والرجوع فوري ويحفظ الأحداث كلها</div></div><select class="select-style" id="algoSelect"><option value="sm2" data-i18n="algoSm2">SM-2 — الكلاسيكي</option><option value="fsrs" data-i18n="algoFsrs">FSRS — المتقدم (افتراضي)</option></select></div>
+          <div class="settings-row" id="fsrsRetentionRow" style="display:none"><div><div class="settings-row-label" data-i18n="fsrsRetention">هدف الاحتفاظ (FSRS)</div><div class="settings-row-sub" data-i18n="fsrsRetentionHint">0.90 افتراضياً — قابل للتغيير بين 0.70 و0.99</div></div><input type="number" id="fsrsRetention" min="0.7" max="0.99" step="0.01" value="0.9" style="width:80px;padding:9px 12px;background:var(--surface-2);border:1px solid var(--border);border-radius:9px;font-size:13px;text-align:center;outline:none;color:var(--text)" /></div>
+          <div class="settings-row" id="fsrsStepsRow" style="display:none"><div><div class="settings-row-label" data-i18n="fsrsSteps">خطوات التعلم وإعادة التعلم (FSRS)</div><div class="settings-row-sub" data-i18n="fsrsStepsHint">بالفواصل، وحدات m/h/d — التعلم: 1m,10m وإعادة التعلم: 10m</div></div><input type="text" id="fsrsLearningSteps" value="1m,10m" style="width:110px;padding:9px 12px;background:var(--surface-2);border:1px solid var(--border);border-radius:9px;font-size:13px;text-align:center;outline:none;color:var(--text)" /><input type="text" id="fsrsRelearningSteps" value="10m" style="width:90px;margin-inline-start:8px;padding:9px 12px;background:var(--surface-2);border:1px solid var(--border);border-radius:9px;font-size:13px;text-align:center;outline:none;color:var(--text)" /></div>
+          <div class="settings-row" id="fsrsImpactRow" style="display:none"><div><div class="settings-row-label" data-i18n="fsrsImpactTitle">أثر التحويل على الأسبوع</div><div class="settings-row-sub" data-i18n="fsrsImpactHint">معاينة مواعيد FSRS مقابل الحالية لسبعة أيام — قراءة فقط بلا أي كتابة</div></div><button type="button" class="btn-ghost" id="fsrsImpactBtn"><span data-i18n="fsrsImpactBtn">احسب المعاينة</span></button></div>
+          <div id="fsrsImpactOut" style="display:none"></div>
           <div class="settings-row"><div><div class="settings-row-label" data-i18n="autoTwoSided">بطاقات الوجهين تلقائياً</div></div><div class="toggle on" id="autoTwoSidedToggle"></div></div>
+        </div>
+
+        <!-- (+25) التجارب المحلية الاختيارية — وضع ظل مطفأ افتراضياً: قراءة حصراً، بلا شبكة ولا جدولة -->
+        <div class="settings-block" id="expSettingsBlock" style="display:none">
+          <h3><svg viewBox="0 0 24 24"><path d="M10 2v6L4 20a2 2 0 0 0 2 3h12a2 2 0 0 0 2-3L14 8V2"/><path d="M8 2h8"/><path d="M7 16h10"/></svg> <span data-i18n="expSection">التجارب المحلية الاختيارية</span></h3>
+          <p class="settings-desc" data-i18n="expSectionHint">وضع ظل: نموذج يتنبأ بأخطاء الإنتاج من سجلك المحلي ويُقارن مع FSRS على بيانات محجوبة زمنياً — قراءة حصراً بلا أي مساس بالمراجعات أو المواعيد، ولا شبكة ولا ذكاء خارجي</p>
+          <div class="settings-row"><div><div class="settings-row-label" data-i18n="expMode">تشغيل وضع الظل التجريبي</div><div class="settings-row-sub" data-i18n="expModeHint">الافتراضي مطفأ — لا يُغيَّر الافتراضي بلا فائدة قابلة للتكرار</div></div><div class="toggle" id="expModeToggle"></div></div>
+          <div id="expPanel" style="display:none">
+            <div class="exp-actions">
+              <button type="button" class="btn-ghost" id="expRunBtn" data-i18n="expRunShadow">تشغيل تقييم الظل على بياناتك</button>
+              <button type="button" class="btn-ghost" id="expSyntheticBtn" data-i18n="expRunSynthetic">تشغيل توضيحي على بيانات اصطناعية</button>
+            </div>
+            <div id="expResults" class="exp-results" style="display:none"></div>
+            <div class="exp-designs">
+              <div class="settings-row"><div><div class="settings-row-label" data-i18n="expCloseDesign">تجربة المعاني المتقاربة (توفير الوقت)</div><div class="settings-row-sub" data-i18n="expCloseDesignHint">توزيع عشوائي موزون مع إبقاء أسئلة كل معنى في المجموعة نفسها، محتوى وزمن مثبتان، فحص بعد 7 و30 يوماً — منفصلة عن تقييم التنبؤ</div></div><button type="button" class="btn-ghost" id="expCloseBtn" data-i18n="expDesignBtn">إنشاء التصميم</button></div>
+              <div class="settings-row"><div><div class="settings-row-label" data-i18n="expStoryDesign">تجربة أسئلة نهاية القصة</div><div class="settings-row-sub" data-i18n="expStoryDesignHint">قراءة بأسئلة مقابل قراءة دونها — المحرك والزمن ومستوى النصوص مثبتة، اختبار موحّد جديد بعد 7 و30 يوماً على الفهم والإنتاج في سياق جديد</div></div><button type="button" class="btn-ghost" id="expStoryBtn" data-i18n="expDesignBtn">إنشاء التصميم</button></div>
+            </div>
+            <div id="expDesigns" class="exp-results" style="display:none"></div>
+            <div class="exp-fix-note" data-i18n="expFixNote">الإصلاح العاجل لا ينتظر هذه التجارب — تظل اختيارية ومعزولة تماماً عن مسار الجدولة</div>
+          </div>
+        </div>
+
+        <div class="settings-block">
+          <h3><svg viewBox="0 0 24 24"><path d="M8 21h12M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg> <span data-i18n="transferBlock">النقل والتبادل مع Anki</span></h3>
+          <p class="settings-desc" data-i18n="transferDesc">استيراد وتصدير رزم Anki والمجموعة الكاملة — كلها تعمل محلياً بلا رفع، مع معاينة وتراجع. النسخة الاحتياطية JSON تبقى في «البيانات» أسفله.</p>
+          <div class="export-row">
+            <button class="export-btn import" data-open-colpkg-import><div class="export-btn-icon"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg></div><div><div class="export-btn-title" data-i18n="colpkgBtn">مجموعة Anki كاملة (COLPKG)</div><div class="export-btn-sub" data-i18n="colpkgImportSub">استيراد المجموعة في مكتبة منفصلة افتراضياً — معاينة قبل الاعتماد</div></div></button>
+            <button class="export-btn export" data-open-colpkg-export><div class="export-btn-icon"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg></div><div><div class="export-btn-title" data-i18n="colpkgExpBtn">تصدير مجموعة كاملة (COLPKG)</div><div class="export-btn-sub" data-i18n="colpkgExportSub">حزمة توافقية — الاستيراد في Anki يستبدل المجموعة الحالية</div></div></button>
+          </div>
+          <div class="export-row">
+            <button class="export-btn import" data-open-apkg-import><div class="export-btn-icon"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg></div><div><div class="export-btn-title" data-i18n="apkgBtn">حزمة Anki (.apkg)</div><div class="export-btn-sub" data-i18n="apkgImportSub2">إضافة رزمة بأقسامها ووسائطها — بلا استبدال</div></div></button>
+            <button class="export-btn export" data-open-apkg-export><div class="export-btn-icon"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg></div><div><div class="export-btn-title" data-i18n="apkgExpBtn">تصدير حزمة Anki (.apkg)</div><div class="export-btn-sub" data-i18n="apkgExportSub2">رزمة قابلة للفتح في Anki Desktop — المحتوى دون تقدم</div></div></button>
+          </div>
+          <details class="format-matrix" id="formatMatrixPanel" style="margin-top:10px">
+            <summary data-i18n="matrixTitle">📊 الصيغ المدعومة فعلياً — في كل اتجاه وعلى كل منصة</summary>
+            <div id="formatMatrixBody"></div>
+          </details>
+          <div class="export-row">
+            <button class="export-btn import" data-open-import-txt><div class="export-btn-icon"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div><div><div class="export-btn-title" data-i18n="importBtn">استيراد نصي (TXT/CSV/TSV)</div><div class="export-btn-sub" data-i18n="txtImportSub">معاينة وربط حقول قبل الحفظ — والمكتبة لا تُحذف أبداً</div></div></button>
+            <button class="export-btn export" data-open-export-txt><div class="export-btn-icon"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div><div><div class="export-btn-title" data-i18n="exportBtn">تصدير نصي (TXT/CSV/TSV)</div><div class="export-btn-sub" data-i18n="txtExportSub">ملاحظات أو وجهين بترميز Anki القابل لإعادة القراءة</div></div></button>
+          </div>
+        </div>
+
+        <div class="settings-block" id="legacyMigrateCard" style="display:none">
+          <h3><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 21h16"/></svg> <span data-i18n="legMigTitle">ترحيل البيانات القديمة</span></h3>
+          <p class="settings-desc" data-i18n="legMigDesc">وجدنا بيانات إصدار سابق محفوظة داخل تخزين واجهة التطبيق. انقلها إلى قاعدة التطبيق الأصلية — تُؤخذ نسخة موثقة قبل النقل، وتبقى النسخة القديمة كما هي دون أي حذف.</p>
+          <p id="legacyMigrateStatus" style="font-size:13px;line-height:1.7;opacity:.9;margin:6px 0"></p>
+          <button class="btn btn-primary" id="legacyMigrateBtn" style="display:none">ترحيل البيانات الآن</button>
         </div>
 
         <div class="settings-block">
           <h3><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg> <span data-i18n="dataBlock">البيانات</span></h3>
-          <div class="export-row">
+          <div id="lrVault" class="lr-strip"></div><div class="export-row">
             <button class="export-btn export" id="exportBtn"><div class="export-btn-icon"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg></div><div><div class="export-btn-title" data-i18n="exportTitle">تصدير البطاقات</div><div class="export-btn-sub" data-i18n="exportSub">نسخة احتياطية كاملة (JSON)</div></div></button>
             <button class="export-btn import" id="importBtn"><div class="export-btn-icon"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg></div><div><div class="export-btn-title" data-i18n="importTitle">استيراد البطاقات</div><div class="export-btn-sub" data-i18n="importSub">استعادة من ملف JSON</div></div></button>
           </div>
@@ -542,13 +897,41 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
   </main>
 
   <nav class="bottom-nav">
-    <button class="bottom-nav-item active" data-view="home"><svg viewBox="0 0 24 24"><path d="M3 12l9-9 9 9M5 10v10a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V10"/></svg><span data-i18n="navHome">الرئيسية</span></button>
-    <button class="bottom-nav-item" data-view="decks"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg><span data-i18n="navReview">مراجعة</span><span class="nav-badge">24</span></button>
-    <button class="bottom-nav-item" data-view="stories"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span data-i18n="navStories">القصص</span></button>
-    <button class="bottom-nav-item" data-view="stats"><svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><span data-i18n="navStats">إحصائيات</span></button>
-    <button class="bottom-nav-item" data-view="add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="navAdd">إضافة</span></button>
-    <button class="bottom-nav-item" data-view="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span data-i18n="navSettings">إعدادات</span></button>
+    <button class="bottom-nav-item active" data-view="home"><svg viewBox="0 0 24 24"><path d="M3 12l9-9 9 9M5 10v10a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V10"/></svg><span data-i18n="navToday">اليوم</span><span class="nav-badge" id="navDueBadgeM" style="display:none">0</span></button>
+    <button class="bottom-nav-item" data-view="stories"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span data-i18n="navRead">القراءة</span></button>
+    <button class="bottom-nav-item" data-view="cards"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span data-i18n="navCards">البطاقات</span></button>
+    <button class="bottom-nav-item" data-view="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span data-i18n="navAboutShort">حول</span></button>
+    <button class="fab-add" data-view="add" aria-label="إضافة بطاقات" data-i18n-aria="navAddShort"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
   </nav>
+    <button type="button" class="focus-exit" id="focusExitBtn" data-i18n="focusExit">✕ الخروج من التركيز</button>
+
+  <!-- (+32) نافذة اختيار طريقة التعلم للملف الأم — بطاقة الشجرة التي فيها أقسام (جزر):
+       النقر عليها لا يبدأ الجلسة مباشرة بل يفتح اختياراً: كل البطاقات عشوائياً أم قسماً قسماً -->
+  <div class="modal-overlay" id="deckGroupModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title" id="deckGroupModalTitle">—</div>
+        <div class="modal-sub" data-i18n="deckGroupSub">اختر طريقة تعلم هذا الملف</div>
+      </div>
+      <div class="modal-section deck-group-choices">
+        <button type="button" class="group-choice" id="deckGroupLearnAll">
+          <span class="group-choice-ico" aria-hidden="true">🎲</span>
+          <span class="group-choice-txt"><b data-i18n="groupLearnAll">تعلم الكل عشوائياً</b><small id="deckGroupAllSub"></small></span>
+        </button>
+        <button type="button" class="group-choice" id="deckGroupPickSection">
+          <span class="group-choice-ico" aria-hidden="true">🗂️</span>
+          <span class="group-choice-txt"><b data-i18n="groupLearnSection">تعلم قسماً قسماً</b><small data-i18n="groupLearnSectionSub">اختر قسماً واحداً تحت هذا الملف وابدأ به</small></span>
+        </button>
+      </div>
+      <div class="modal-section" id="deckGroupSections" style="display:none">
+        <div class="modal-section-title" data-i18n="groupPickSection">الأقسام تحت هذا الملف</div>
+        <div class="deck-group-seclist" id="deckGroupSecList"></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost btn-sm" data-close-modal data-i18n="cancel">إلغاء</button>
+      </div>
+    </div>
+  </div>
 
   <!-- نافذة تعديل كلمات القسم -->
   <div class="modal-overlay" id="deckCardsModal">
@@ -578,6 +961,7 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
       <div class="modal-header"><div class="modal-title" data-i18n="editDeckTitle">تعديل القسم</div><div class="modal-sub" data-i18n="editDeckSub">عدّل الاسم والوصف والأيقونة واللون</div></div>
       <div class="modal-section">
         <div class="field"><label data-i18n="deckName">اسم القسم</label><input id="editDeckName" type="text" data-i18n-placeholder="deckNamePh" /></div>
+        <div class="field"><label for="editDeckParent">القسم الأب</label><select class="select-style" id="editDeckParent" dir="auto"></select></div>
         <div class="field"><label data-i18n="deckDesc">وصف قصير (اختياري)</label><input id="editDeckDesc" type="text" data-i18n-placeholder="deckDescPh" /></div>
         <div class="field"><label data-i18n="deckIcon">الأيقونة</label><div class="emoji-row" id="emojiRow"></div></div>
         <div class="field"><label data-i18n="deckColor">اللون</label><div class="color-row" id="colorRowEdit"></div></div>
@@ -595,10 +979,27 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
       <div class="modal-header"><div class="modal-title" data-i18n="newDeckTitle">إنشاء قسم جديد</div><div class="modal-sub" data-i18n="newDeckSub">نظّم بطاقاتك في تصنيفات</div></div>
       <div class="modal-section">
         <div class="field"><label data-i18n="deckName">اسم القسم</label><input id="newDeckName" type="text" data-i18n-placeholder="deckNamePh" placeholder="مثال: قواعد الإنجليزية" /></div>
+        <div class="field"><label for="newDeckParent">القسم الأب</label><select class="select-style" id="newDeckParent" dir="auto"></select></div>
         <div class="field"><label data-i18n="deckDesc">وصف قصير (اختياري)</label><input id="newDeckDesc" type="text" data-i18n-placeholder="deckDescPh" placeholder="مثال: تفسيرات وقواعد" /></div>
         <div class="field"><label data-i18n="deckColor">اللون</label><div class="color-row" id="colorRow"></div></div>
       </div>
       <div class="modal-actions"><button class="btn-ghost" data-close-modal data-i18n="cancel">إلغاء</button><button class="btn-primary" id="createDeckConfirm" data-i18n="create">إنشاء</button></div>
+    </div>
+  </div>
+
+  <!-- المهمة 13: تحذير التكرار — ثلاثة خيارات: إضافة المثال للبطاقة الموجودة / معنى جديد / إلغاء -->
+  <div class="modal-overlay" id="dupCardModal">
+    <div class="modal">
+      <div class="modal-header"><div class="modal-title" data-i18n="dupTitle">بطاقة مشابهة موجودة</div><div class="modal-sub" data-i18n="dupQuestion">ماذا تريد أن تفعل؟</div></div>
+      <div class="modal-section">
+        <p class="modal-body-text" id="dupBodyFront"></p>
+        <p class="modal-body-text" id="dupExistingMeaning" style="font-size:13px;opacity:.85"></p>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-ghost" id="dupCancelBtn" data-close-modal data-i18n="cancel">إلغاء</button>
+        <button class="btn-ghost" id="dupMeaningBtn" data-i18n="dupNewMeaning">حفظ كمعنى جديد</button>
+        <button class="btn-primary" id="dupExampleBtn" data-i18n="dupAddExample">إضافة المثال للبطاقة الموجودة</button>
+      </div>
     </div>
   </div>
 
@@ -645,13 +1046,301 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
 
     <div class="modal-overlay" id="aiResultModal">
     <div class="modal wide">
-      <div class="modal-header"><div class="modal-title" data-i18n="aiResultTitle">البطاقات المولّدة</div><div class="modal-sub" id="aiResultSub"></div></div>
-      <div class="ai-result-list" id="aiResultsList"></div>
+      <div class="modal-header"><div class="modal-title" data-i18n="aiResultTitle">جدول المسودات</div><div class="modal-sub" id="aiResultSub"></div></div>
+      <div class="modal-sub-hint" data-i18n="aiDraftsHint">راجع المسودات وعدّلها قبل الحفظ — الفاشل والمكرر ظاهران ولا يُحفظان إلا باختيارك</div>
+      <div class="ai-drafts-wrap" id="aiResultsList"></div>
       <div class="field" id="aiDeckTitleField"><label data-i18n="aiDeckTitle">عنوان القسم</label><input type="text" id="aiDeckTitleInput" /><div class="settings-row-sub" data-i18n="aiDeckTitleHint">اختاره الذكاء الاصطناعي حسب النص — عدّله كما تشاء</div></div>
       <div class="field"><label data-i18n="saveToDeck">حفظ في قسم</label><select id="aiDeckSelect"></select></div>
       <div class="modal-actions">
+        <button class="btn-ghost" id="aiRetryFailedBtn" style="display:none" data-i18n="aiRetryFailedOnly">إعادة الفاشل وحده</button>
+        <span class="modal-actions-spacer"></span>
         <button class="btn-ghost" data-close-modal data-i18n="cancel">إلغاء</button>
         <button class="btn-primary" id="saveAiCardsBtn" data-i18n="saveSelected">حفظ المحدد</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ المهمة 07: نافذة تصدير حزمة Anki (.apkg) حقيقية — نطاق وخيارات ومعاينة قبل التنزيل ═══ -->
+  <div class="modal-overlay" id="apkgExportModal">
+    <div class="modal wide">
+      <div class="modal-header">
+        <div class="modal-title" data-i18n="apkgExpTitle">تصدير حزمة Anki (.apkg)</div>
+        <div class="modal-sub" data-i18n="apkgExpSub">حزمة حقيقية قابلة للاستيراد في Anki Desktop — المحتوى دون تقدم، ولا كشف لأي بيانات مستخدم</div>
+      </div>
+      <div class="modal-section">
+        <div class="field"><label data-i18n="apkgExpScopeLbl">نطاق التصدير</label>
+          <select id="apkgExpScope">
+            <option value="all" data-i18n="apkgExpScopeAll">كل البطاقات</option>
+            <option value="deck" data-i18n="apkgExpScopeDeck">قسم وأقسامه الفرعية</option>
+            <option value="cards" data-i18n="apkgExpScopeCards">بطاقات محددة</option>
+          </select>
+        </div>
+        <div class="field" id="apkgExpDeckWrap" style="display:none"><label data-i18n="apkgExpDeckLbl">القسم</label>
+          <select id="apkgExpDeck"></select>
+        </div>
+        <div id="apkgExpPicker" style="display:none">
+          <label data-i18n="apkgExpPickerLbl">اختر البطاقات</label>
+          <input type="text" id="apkgExpFilter" placeholder="" data-i18n-ph="apkgExpPickerFilter" />
+          <div class="apkg-exp-picker" id="apkgExpList"></div>
+          <div class="import-file-name" id="apkgExpSelected"></div>
+        </div>
+      </div>
+      <div class="modal-section">
+        <div class="field field-check"><label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="apkgExpMedia" checked style="width:auto;min-width:0" /><span data-i18n="apkgExpMediaLbl">تضمين الوسائط (صور وأصوات)</span></label></div>
+        <div class="field"><label data-i18n="apkgExpSkillsLbl">المهارات الخاصة (كتابة/تعبير/استماع)</label>
+          <select id="apkgExpSkills">
+            <option value="exclude" data-i18n="apkgExpSkillsExclude">استبعاد — بلا فقد أي معلومة (افتراضي)</option>
+            <option value="basic" data-i18n="apkgExpSkillsBasic">إضافة كملاحظات تدريب أساسية — بقرارك وفقدان معلن</option>
+          </select>
+          <div class="export-media-note" data-i18n="apkgExpSkillsNote">الفهم يُصدَّر دوماً باتجاهيه. تمارين الكتابة/التعبير تتحول إلى بطاقات موجه←إجابة، والاستماع إلى نص — فيخسر شكل التمارين التفاعلي والصوت الخاص بالسؤال؛ لهذا تُستبعد افتراضياً وتُضاف فقط بقرارك.</div>
+        </div>
+        <div class="field field-check"><label style="flex-direction:row;align-items:center;gap:8px;opacity:.55"><input type="checkbox" disabled style="width:auto;min-width:0" /><span data-i18n="apkgExpSchedLbl">تصدير التقدم والسجل (معطل — يتطلب تحويل موثق واختباراً مستقلاً)</span></label></div>
+      </div>
+      <div class="modal-section" id="apkgExpPreview" style="display:none"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-primary btn-sm" id="apkgExpPreviewBtn" data-i18n="apkgExpPreviewBtn">👁 فحص ومعاينة</button>
+        <button type="button" class="btn-primary btn-sm" id="apkgExpDownloadBtn" style="display:none" data-i18n="apkgExpDownloadBtn">⬇ تنزيل الحزمة</button>
+        <button type="button" class="btn-ghost btn-sm" id="apkgExpCancelBtn" data-i18n="cancel">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ المهمة 06: نافذة استيراد حزمة Anki (.apkg) عبر مركز النقل — معاينة وخسائر قبل الاعتماد ═══ -->
+  <dialog id="transferHub" aria-labelledby="hubTitle">
+    <header><h2 id="hubTitle">استيراد</h2><button aria-label="إغلاق" id="closeHub">×</button></header>
+<section data-choice="in">
+      <button class="pack-open" data-open-apkg-import><b dir="ltr">APKG</b><span>حزمة Anki<small>بطاقات وأقسام وصور وصوت</small></span></button>
+      <button data-open-colpkg-import><b dir="ltr">COLPKG</b><span>مجموعة Anki كاملة<small>مجموعة تضم عدة حزم</small></span></button>
+      <button data-open-import-txt><b dir="ltr">TXT</b><span>نص أو جدول<small>TXT · CSV · TSV · XLSX · JSON</small></span></button>
+      <button data-backup="importBtn"><b dir="ltr">JSON</b><span>استعادة نسخة Flashki<small>المكتبة والقصص وتقدّم المراجعة</small></span></button>
+    </section>
+<section data-choice="out">
+      <button data-open-apkg-export><b dir="ltr">APKG</b><span>حزمة Anki<small>بطاقات وأقسام وصور وصوت</small></span></button>
+      <button data-open-colpkg-export><b dir="ltr">COLPKG</b><span>مجموعة Anki كاملة<small>مجموعة تضم عدة حزم</small></span></button>
+      <button data-open-export-txt><b dir="ltr">TXT</b><span>نص أو جدول<small>TXT · CSV · TSV · XLSX · JSON</small></span></button>
+      <button data-backup="exportBtn"><b dir="ltr">JSON</b><span>تصدير نسخة Flashki<small>المكتبة والقصص وتقدّم المراجعة</small></span></button>
+    </section>
+    <button id="manageVault">النسخ المحلية والاستعادة</button>
+  </dialog>
+  <div class="modal-overlay" id="apkgModal" role="dialog" aria-modal="true" aria-labelledby="apkgHeading">
+    <div class="modal wide">
+      <header><div><h2 id="apkgHeading">استيراد حزمة Anki</h2><p>افحص البطاقات على جهازك قبل إضافتها إلى المكتبة.</p></div><button id="apkgExit" aria-label="إغلاق" title="إغلاق">×</button></header>
+      <div class="pack-scroll">
+      <div id="apkgSetup">
+        <label id="apkgPick" tabindex="0">
+          <svg viewBox="0 0 24 24"><path d="M3 8V5a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v11H3V8m9 2v6m-3-3 3 3 3-3"/></svg>
+          <bdi id="apkgFileName"></bdi><span>اختيار ملف</span>
+          <input type="file" id="apkgFileInput" hidden>
+        </label>
+        <label class="pack-media"><input id="apkgMedia" type="checkbox" checked> تضمين الصور والصوت <small>ألغِ التحديد لاستيراد النص فقط</small></label>
+        <details id="apkgAdvanced"><summary>اللغة وخيارات الاستيراد</summary>
+        <div class="import-opts-grid">
+          <div class="field"><label data-i18n="importLangLbl">لغة المحتوى (لغة التعلم)</label>
+            <select id="apkgLang"><option value="de">Deutsch</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option><option value="it">Italiano</option><option value="tr">Türkçe</option><option value="ru">Русский</option><option value="zh">中文</option><option value="ja">日本語</option><option value="pt">Português</option><option value="ar">العربية</option></select>
+          </div>
+          <div class="field"><label data-i18n="importModeLbl">الموجود المطابق</label>
+            <select id="apkgMode"><option value="skip" data-i18n="modeSkip">تخطٍ آمن (لا تغيير)</option><option value="update" data-i18n="modeUpdate">تحديث المحتوى (بلا استبدال التقدم)</option></select>
+          </div>
+          <div class="field field-check"><label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="apkgTransferChk" style="width:auto;min-width:0" /><span data-i18n="apkgTransferLbl">نقل التقدم (اختياري — حقول SM-2 الموثقة فقط)</span></label></div>
+        </div>
+        <div class="export-media-note" data-i18n="apkgTransferNote">نقل التقدم معطل افتراضياً — يبدأ محتوى الحزمة جديداً. عند التفعيل تُنقل حقول التكرار المتباعد الموثقة فقط (الموعد، الفاصل، معامل السهولة، المراجعات، التعثر) — حالات FSRS لا تُعادل بـ SM-2 قسراً ولا تُنقل.</div>
+        </details>
+      </div>
+      <div id="apkgFeedback" role="status"><span id="apkgStatus"></span><progress id="apkgMeter" max="100"></progress></div>
+      <div class="modal-section" id="apkgSummarySection" style="display:none">
+        <div class="apkg-summary" id="apkgSummary"></div>
+        <div class="import-counts" id="apkgCounts"></div>
+        <h3>عيّنة من البطاقات</h3><div class="import-preview-rows" id="apkgSamples"></div>
+        <div class="import-rejects" id="apkgDecksPlan"></div>
+        <div class="import-rejects" id="apkgNotetypes"></div>
+        <div class="import-rejects" id="apkgLosses"></div>
+      </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost btn-sm" id="apkgPauseBtn" hidden>إيقاف مؤقت</button>
+        <button type="button" class="btn-primary btn-sm" id="apkgInspectBtn">إعادة الفحص</button>
+        <button type="button" class="btn-primary btn-sm" id="apkgCommitBtn">حفظ في المكتبة</button>
+        <button type="button" class="btn-primary btn-sm" id="apkgOpenLibrary">عرض البطاقات</button>
+        <button type="button" class="btn-ghost btn-sm" id="apkgUndoBtn">تراجع عن الاستيراد</button>
+        <button type="button" class="btn-ghost btn-sm" id="apkgCancelBtn">إغلاق</button>
+      </div>
+    </div>
+  </div>
+  <!-- ═══ المهمة 08: نافذة استيراد مجموعة Anki الكاملة (.colpkg / collection.apkg القديم)
+       — مكتبة منفصلة افتراضياً أو استبدال بنسخة قابلة للاستعادة وتأكيد صريح ═══ -->
+  <div class="modal-overlay" id="colpkgModal">
+    <div class="modal wide">
+      <div class="modal-header">
+        <div class="modal-title" data-i18n="colpkgTitle">استيراد مجموعة Anki كاملة (.colpkg)</div>
+        <div class="modal-sub" data-i18n="colpkgSub">مسار مستقل عن الرزم العادية — يُفتح في مكتبة منفصلة افتراضياً مع معاينة كاملة، ويمكن التعرف على collection.apkg القديم</div>
+      </div>
+      <div class="modal-section">
+        <div class="import-source-row">
+          <label class="btn-ghost btn-sm" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px">
+            <span data-i18n="colpkgPickFile">📁 اختر ملف مجموعة (.colpkg أو collection.apkg)</span>
+            <input type="file" id="colpkgFileInput" accept=".colpkg,.apkg,.zip" style="display:none" />
+          </label>
+          <span class="import-file-name" id="colpkgFileName"></span>
+        </div>
+        <div class="import-opts-grid">
+          <div class="field"><label data-i18n="colpkgModeLbl">وجهة الاستيراد</label>
+            <select id="colpkgMode">
+              <option value="separate" data-i18n="colpkgModeSep">مكتبة منفصلة (افتراضي — عزلة كاملة + إزالة لاحقة)</option>
+              <option value="replace" data-i18n="colpkgModeRep">استبدال المكتبة الحالية (يتطلب نسخة قابلة للاستعادة وتأكيداً)</option>
+            </select>
+          </div>
+          <div class="field"><label data-i18n="importLangLbl">لغة المحتوى (لغة التعلم)</label>
+            <select id="colpkgLang"><option value="de">Deutsch</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option><option value="it">Italiano</option><option value="tr">Türkçe</option><option value="ru">Русский</option><option value="zh">中文</option><option value="ja">日本語</option><option value="pt">Português</option><option value="ar">العربية</option></select>
+          </div>
+          <div class="field field-check"><label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="colpkgTransferChk" style="width:auto;min-width:0" /><span data-i18n="colpkgTransferLbl">نقل الجدولة القابلة للتحويل (اختياري — موعد/فاصل/سهولة/مراجعات/تعثر/تعليق)</span></label></div>
+        </div>
+        <div class="export-media-note" data-i18n="colpkgTransferNote">نقل الجدولة معطل افتراضياً — الحقول الموثقة من SM-2 فقط. حالات FSRS لا تُعادل قسراً ولا تُنقل، وسجل المراجعات الكامل (revlog) لا يُنقل في أي اتجاه — لا يُدّعى نقل كامل للتاريخ.</div>
+      </div>
+      <div class="modal-section" id="colpkgSummarySection" style="display:none">
+        <div class="apkg-summary" id="colpkgSummary"></div>
+        <div class="import-counts" id="colpkgCounts"></div>
+        <div class="import-preview-rows" id="colpkgDecksList"></div>
+        <div class="import-rejects" id="colpkgSamples"></div>
+        <div class="import-rejects" id="colpkgLosses"></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-primary btn-sm" id="colpkgInspectBtn" data-i18n="colpkgInspectBtn">👁 فحص ومعاينة</button>
+        <button type="button" class="btn-primary btn-sm" id="colpkgCommitBtn" style="display:none" data-i18n="colpkgCommitBtn">⬇ اعتماد الاستيراد</button>
+        <button type="button" class="btn-ghost btn-sm" id="colpkgUndoBtn" style="display:none" data-i18n="undoBatchBtn">↺ تراجع عن الدفعة</button>
+        <button type="button" class="btn-ghost btn-sm" id="colpkgImportsListBtn" data-i18n="colpkgImportsListBtn">🗂 دفعات المكتبات المستوردة</button>
+        <button type="button" class="btn-ghost btn-sm" id="colpkgCancelBtn" data-i18n="cancel">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ المهمة 08: نافذة تصدير المجموعة الكاملة (.colpkg توافقي) — تحذير الاستبدال في Anki ═══ -->
+  <div class="modal-overlay" id="colpkgExportModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title" data-i18n="colpkgExpTitle">تصدير المجموعة الكاملة (.colpkg)</div>
+        <div class="modal-sub" data-i18n="colpkgExpSub">حزمة توافقية قابلة للاستيراد في Anki — انتبه: الاستيراد في Anki يستبدل المجموعة الحالية بالكامل</div>
+      </div>
+      <div class="modal-section">
+        <div class="field field-check"><label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="colpkgExpMedia" checked style="width:auto;min-width:0" /><span data-i18n="apkgExpMediaLbl">تضمين الوسائط (صور وأصوات)</span></label></div>
+        <div class="field field-check"><label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="colpkgExpSched" style="width:auto;min-width:0" /><span data-i18n="colpkgExpSchedLbl">نقل الجدولة القابلة للتحويل (اختياري — الحقول الموثقة فقط)</span></label></div>
+        <div class="field field-check"><label style="flex-direction:row;align-items:center;gap:8px;opacity:.55"><input type="checkbox" disabled style="width:auto;min-width:0" /><span data-i18n="colpkgExpRevlogLbl">سجل المراجعات الكامل (revlog) — معطل: لا نقل كامل للتاريخ، للمحتوى فقط استخدم APKG</span></label></div>
+        <div class="export-media-note" data-i18n="colpkgExpWarn">⚠ استيراد هذا الملف في Anki يستبدل المجموعة الحالية بالكامل — جرّبه أولاً في ملف Anki فارغ. الجدولة المنقولة: الموعد والفاصل ومعامل السهولة وعدد المراجعات والتعثر والتعليق؛ حالات FSRS لا تُعادل قسراً.</div>
+      </div>
+      <div class="modal-section" id="colpkgExpPreview" style="display:none"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-primary btn-sm" id="colpkgExpPreviewBtn" data-i18n="colpkgInspectBtn">👁 فحص ومعاينة</button>
+        <button type="button" class="btn-primary btn-sm" id="colpkgExpDownloadBtn" style="display:none" data-i18n="apkgExpDownloadBtn">⬇ تنزيل الحزمة</button>
+        <button type="button" class="btn-ghost btn-sm" id="colpkgExpCancelBtn" data-i18n="cancel">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ المهمة 05: نافذة الاستيراد النصي (TXT/CSV/TSV) — معاينة وربط حقول بلا كتابة ═══ -->
+  <div class="modal-overlay" id="importModal">
+    <div class="modal wide">
+      <div class="modal-header">
+        <div class="modal-title" data-i18n="importTitle">استيراد ملف نصي</div>
+        <div class="modal-sub" data-i18n="importSub">TXT وCSV وTSV — معاينة وربط حقول قبل الحفظ، والمكتبة لا تُحذف أبداً</div>
+      </div>
+      <div class="modal-section">
+        <div class="import-source-row">
+          <label class="btn-ghost btn-sm" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px">
+            <span data-i18n="importPickFile">📁 اختر ملفاً (.txt/.csv/.tsv/.xlsx/.json)</span>
+            <input type="file" id="importFileInput" accept=".txt,.csv,.tsv,.xlsx,.json,.apkg,.colpkg" style="display:none" />
+          </label>
+          <span class="import-file-name" id="importFileName"></span>
+        </div>
+        <!-- المهمة 09: اختيار ورقة العمل لـ XLSX -->
+        <div class="import-opts-grid" id="importSheetRow" style="display:none">
+          <div class="field"><label data-i18n="xlsxSheetLbl">ورقة العمل</label>
+            <select id="importSheetSelect"></select>
+          </div>
+        </div>
+        <div class="export-media-note" id="importXlsxNote" style="display:none"></div>
+        <!-- المهمة 09: تقدم الدفعات الكبيرة + الإلغاء (المعاينة بلا كتابة، والالتزام معاملة ذرية) -->
+        <div id="importProgressRow" style="display:none;align-items:center;gap:10px;margin:8px 0">
+          <div class="fx-progress-track" style="flex:1"><div id="importProgressBar" style="width:0%"></div></div>
+          <span id="importProgressPct" style="font-size:12px;color:var(--text-3);min-width:110px;text-align:center">0 / 0</span>
+          <button type="button" class="btn-ghost btn-sm" id="importCancelPreviewBtn" data-i18n="cancelPreviewBtn">✕ إلغاء المعاينة</button>
+        </div>
+        <textarea id="importPasteArea" class="import-paste" rows="4" data-i18n-placeholder="importPastePh" placeholder="…أو الصق نصاً مفصولاً هنا (كل صف: صيغة، معنى)"></textarea>
+        <div class="import-opts-grid">
+          <div class="field"><label data-i18n="importSepLbl">الفاصل</label>
+            <select id="importSep"><option value="auto" data-i18n="sepAuto">تلقائي</option><option value="tab" data-i18n="sepTab">جدولة</option><option value="comma" data-i18n="sepComma">فاصلة</option><option value="semicolon" data-i18n="sepSemicolon">فاصلة منقوطة</option><option value="space">مسافة</option><option value="pipe">خط عمودي |</option><option value="colon">نقطتان :</option></select>
+          </div>
+          <div class="field"><label data-i18n="importLangLbl">لغة المحتوى (لغة التعلم)</label>
+            <select id="importLang"><option value="de">Deutsch</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option><option value="it">Italiano</option><option value="tr">Türkçe</option><option value="ru">Русский</option><option value="zh">中文</option><option value="ja">日本語</option><option value="pt">Português</option><option value="ar">العربية</option></select>
+          </div>
+          <div class="field"><label data-i18n="importDirLbl">اتجاه البطاقة</label>
+            <select id="importDir"><option value="t2n" data-i18n="dirT2N">من لغة التعلم إلى الأم</option><option value="n2t" data-i18n="dirN2T">من الأم إلى لغة التعلم</option></select>
+          </div>
+          <div class="field"><label data-i18n="importModeLbl">الموجود المطابق</label>
+            <select id="importMode"><option value="skip" data-i18n="modeSkip">تخطٍ آمن (لا تغيير)</option><option value="update" data-i18n="modeUpdate">تحديث (حفظ المواعيد)</option></select>
+          </div>
+          <div class="field field-check"><label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="importHeaderChk" style="width:auto;min-width:0" /><span data-i18n="importHeaderLbl">أول صف عناوين أعمدة</span></label></div>
+        </div>
+      </div>
+      <div class="modal-section" id="importMapSection" style="display:none">
+        <div class="modal-sub" data-i18n="importMapHint">اربط كل عمود بحقله — الأعمدة غير المرتبطة تُحفظ كحقول مصدر كاملة (للنقل مع Anki)</div>
+        <div class="import-map-grid" id="importMapGrid"></div>
+      </div>
+      <div class="modal-section" id="importResultSection" style="display:none">
+        <div class="import-counts" id="importCounts"></div>
+        <div class="import-rejects" id="importDiffSection"></div>
+        <div class="import-preview-rows" id="importPreviewRows"></div>
+        <div class="import-rejects" id="importRejects"></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost btn-sm" id="importSaveSettingsBtn" data-i18n="saveSettingsBtn">💾 حفظ الإعدادات</button>
+        <button type="button" class="btn-primary btn-sm" id="importPreviewBtn" data-i18n="importPreviewBtn">👁 معاينة</button>
+        <button type="button" class="btn-primary btn-sm" id="importCommitBtn" style="display:none" data-i18n="importCommitBtn">⬇ استيراد الدفعة</button>
+        <button type="button" class="btn-ghost btn-sm" id="importUndoBtn" style="display:none" data-i18n="undoBatchBtn">↺ تراجع عن الدفعة</button>
+        <button type="button" class="btn-ghost btn-sm" id="importCancelBtn" data-i18n="cancel">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ المهمة 05: نافذة التصدير النصي — مراجع الوسائط نص فقط بلا ملفاتها ═══ -->
+  <div class="modal-overlay" id="exportModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title" data-i18n="exportTitle">تصدير نصي</div>
+        <div class="modal-sub" data-i18n="exportSub">ملاحظات أو وجهين — بترميز Anki القابل لإعادة القراءة</div>
+      </div>
+      <div class="modal-section">
+        <div class="export-opts-grid">
+          <div class="field"><label data-i18n="exportScopeLbl">النطاق</label>
+            <div class="export-radios">
+              <label><input type="radio" name="exportScope" value="all" checked /><span data-i18n="exportScopeAll">الكل</span></label>
+              <label><input type="radio" name="exportScope" value="deck" /><span data-i18n="exportScopeDeck">قسم:</span></label>
+              <select id="exportDeckSelect" style="max-width:160px"></select>
+              <label><input type="radio" name="exportScope" value="selected" /><span data-i18n="exportScopeSelected">المعروض حالياً (<b id="exportSelectedCount">0</b>)</span></label>
+            </div>
+          </div>
+          <div class="field"><label data-i18n="exportStyleLbl">النمط</label>
+            <div class="export-radios">
+              <label><input type="radio" name="exportStyle" value="notes" checked /><span data-i18n="exportStyleNotes">نص ملاحظات (مفردة+معنى+مثال)</span></label>
+              <label><input type="radio" name="exportStyle" value="twosided" /><span data-i18n="exportStyleTwosided">وجهان (أمام/خلف)</span></label>
+            </div>
+          </div>
+          <div class="field"><label data-i18n="exportFormatLbl">الصيغة</label>
+            <div class="export-radios">
+              <label><input type="radio" name="exportFormat" value="tsv" checked /><span>TSV (جدولة)</span></label>
+              <label><input type="radio" name="exportFormat" value="txt" /><span>TXT (جدولة)</span></label>
+              <label><input type="radio" name="exportFormat" value="csv" /><span>CSV (فاصلة)</span></label>
+              <label><input type="radio" name="exportFormat" value="xlsx" /><span data-i18n="fmtXlsx">XLSX (جدول)</span></label>
+              <label><input type="radio" name="exportFormat" value="json" /><span data-i18n="fmtJson">JSON تبادل</span></label>
+            </div>
+          </div>
+          <div class="export-media-note" id="exportFormatNote" data-i18n="exportFormatNote">⚠ حماية الصيغ مفعّلة في CSV وXLSX (الخلايا التي تبدأ بـ = + - @ تُسبق بـ' مع بيان العدد) — وTSV/TXT بلا حماية عمداً لأنها مسار Anki والهروب سيغيّر محتوى البطاقات.</div>
+          <div class="field field-check"><label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="exportHtmlSafe" style="width:auto;min-width:0" /><span data-i18n="exportHtmlSafeLbl">تنسيق HTML آمن (تهريب &lt;&gt;&amp; وتعطيل HTML)</span></label></div>
+          <div class="field field-check"><label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="exportAnkiHeaders" checked style="width:auto;min-width:0" /><span data-i18n="exportAnkiHeadersLbl">ترويسات Anki (فاصل، أعمدة، قسم، وسوم، GUID)</span></label></div>
+        </div>
+        <div class="export-media-note" data-i18n="exportMediaNote">⚠ مراجع الوسائط النصية ([sound:…] أو صور بأسماء ملفات) تُصدَّر كنص فقط — لا تُضمّن ملفات الوسائط نفسها في ملفات TXT/CSV/TSV.</div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-primary btn-sm" id="exportDoBtn" data-i18n="exportDoBtn">⬇ تنزيل الملف</button>
+        <button type="button" class="btn-ghost btn-sm" id="exportCancelBtn" data-i18n="cancel">إلغاء</button>
       </div>
     </div>
   </div>
@@ -724,24 +1413,58 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
   <div id="storyWordPopover" class="story-word-popover" style="display:none"></div>
 
   <div id="toast"></div>
-  <input type="file" id="importFile" accept=".json,application/json" style="display:none" />
+  <input type="file" id="importFile" style="display:none" />
 
 </div>
 
 
 <script src="vendor/sql-wasm.js"></script>
-<script src="js/util.js?v=32"></script>
-<script src="js/i18n.js?v=32"></script>
-<script src="js/db.js?v=32"></script>
-<script src="js/srs.js?v=32"></script>
-<script src="js/store.js?v=32"></script>
-<script src="js/tts.js?v=32"></script>
-<script src="js/precache.js?v=32"></script>
-<script src="js/audio.js?v=32"></script>
-<script src="js/ai.js?v=32"></script>
-<script src="js/render.js?v=32"></script>
-<script src="js/handlers.js?v=32"></script>
-<script src="js/platform-android.js?v=32"></script>
-<script src="js/app.js?v=32"></script>
+<script src="js/util.js?v=77"></script>
+<script src="js/i18n.js?v=77"></script>
+<script src="js/lang.js?v=77"></script>
+<script src="js/lang/de.js?v=77"></script>
+<script src="js/local-disk.js?v=77"></script>
+<script src="js/db.js?v=77"></script>
+<script src="js/migrate-legacy.js?v=77"></script>
+<script src="vendor/ts-fsrs.umd.js?v=1"></script>
+<script src="js/srs.js?v=77"></script>
+<script src="js/fsrs.js?v=77"></script>
+<script src="js/store.js?v=77"></script>
+<script src="js/txio.js?v=77"></script>
+<script src="js/apkg.js?v=77"></script>
+<script src="js/apkg-export.js?v=77"></script>
+<script src="js/xlsxio.js?v=77"></script>
+<script src="js/colpkg.js?v=77"></script>
+<script src="js/tts.js?v=77"></script>
+<script src="js/speech.js?v=77"></script>
+<script src="js/precache.js?v=77"></script>
+<script src="js/audio.js?v=77"></script>
+<script src="js/ai-models.js?v=77"></script>
+<script src="js/ai.js?v=77"></script>
+<script src="js/md.js?v=77"></script>
+<script src="js/german-rules.js?v=77"></script>
+<script src="js/dictation.js?v=77"></script>
+<script src="js/diagnostics.js?v=77"></script>
+<script src="js/adaptive.js?v=77"></script>
+<script src="js/experiments.js?v=77"></script>
+<script src="js/render.js?v=77"></script>
+<script src="js/handlers-decks.js?v=77"></script>
+<script src="js/handlers-stories.js?v=77"></script>
+<script src="js/handlers-import-export.js?v=77"></script>
+<script src="js/handlers-settings.js?v=77"></script>
+<script src="js/handlers-study.js?v=77"></script>
+<script src="js/handlers.js?v=77"></script>
+<script src="js/platform-android.js?v=77"></script>
+<script src="vendor/fzstd.js"></script>
+<script src="js/reading.js?v=77"></script>
+<script src="js/library.js?v=77"></script>
+<script src="js/layout.js?v=77"></script>
+<script src="js/polish.js?v=77"></script>
+<script src="js/learn.js?v=77"></script>
+<script src="js/vault.js?v=77"></script>
+<script src="js/story-work.js?v=77"></script>
+<script src="js/deck-media.js?v=77"></script>
+<script src="js/shelf.js?v=77"></script>
+<script src="js/app.js?v=77"></script>
 </body>
 </html>

@@ -310,6 +310,70 @@
     });
   }
 
+  /* ═════════ التجميع الصوتي (المهمة 12): طلب واحد + حدود زمنية للكلمات ═════════
+     نفس بروتوكول Edge TTS مع wordBoundaryEnabled:true — رسائل Path:audio.metadata
+     تحمل لكل كلمة {text, offset, duration} بوحدات 100 نانوثانية. النص قد يحوي
+     عدة مقاطع (جمل القصة / حقول البطاقات) والخريطة تُبنى في speech.js.
+     المهلة: نقل حارس فقط — تتناسب مع حجم الرد المقدَّر (48kbps ≈ 6KB/s)
+     ولا تُستخدم أبداً كتوقيت تشغيل. قابلة للحقن في الاختبارات (المزود الوهمي). */
+  function edgeSpeakBatch(text, voice, opts) {
+    return new Promise(function (resolve, reject) {
+      try {
+        var clean = String(text || '');
+        if (!clean.trim()) return reject(new Error('empty'));
+        var bytes = (opts && opts.bytes) || clean.length;
+        var estSec = Math.max(8, Math.round((bytes / 2) / 24 / 2.2) + 8); /* تقدير متحفظ لحجم الرد */
+        var timeoutMs = Math.min(120000, 15000 + Math.round(Math.min(estSec, 105) * 1000));
+        var connId = randHex(16);
+        var url = 'wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1' +
+          '?TrustedClientToken=' + TOKEN + '&Sec-MS-GEC=' + genGec() + '&Sec-MS-GEC-Version=' + GEC_VERSION + '&ConnectionId=' + connId;
+        var ws = new WebSocket(url);
+        ws.binaryType = 'arraybuffer';
+        var chunks = [], boundaries = [];
+        var opened = false;
+        var timer = setTimeout(function () { cleanup(); reject(new Error('timeout')); }, timeoutMs);
+
+        function cleanup() { clearTimeout(timer); try { ws.close(); } catch (e) {} }
+
+        ws.onopen = function () {
+          opened = true;
+          var date = new Date().toString();
+          /* الفرق الجوهري عن edgeSpeak: طلب بيانات حدود الكلمات من المحرك */
+          ws.send('X-Timestamp:' + date + '\r\nContent-Type:application/json; charset=utf-8\r\nPath:speech.config\r\n\r\n' +
+            '{"context":{"synthesis":{"audio":{"metadataoptions":{"sentenceBoundaryEnabled":"false","wordBoundaryEnabled":"true"},"outputFormat":"audio-24khz-48kbitrate-mono-mp3"}}}}');
+          var reqId = randHex(32);
+          var langPrefix = voice.split('-').slice(0, 2).join('-');
+          var ssml = "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='" + langPrefix + "'><voice name='" + voice + "'><prosody pitch='+0Hz' rate='" + ratePct(voice) + "' volume='+0%'>" + escXml(clean) + '</prosody></voice></speak>';
+          ws.send('X-RequestId:' + reqId + '\r\nContent-Type:application/ssml+xml\r\nX-Timestamp:' + date + 'Z\r\nPath:ssml\r\n\r\n' + ssml);
+        };
+        ws.onmessage = function (ev) {
+          if (ev.data instanceof ArrayBuffer) {
+            var view = new DataView(ev.data);
+            var headerLen = view.getUint16(0);
+            if (ev.data.byteLength > headerLen + 2) chunks.push(new Uint8Array(ev.data, 2 + headerLen));
+          } else {
+            var msg = String(ev.data);
+            if (msg.indexOf('Path:audio.metadata') >= 0) {
+              var body = msg.substring(msg.indexOf('Path:audio.metadata') + 'Path:audio.metadata'.length).trim();
+              try {
+                var md = JSON.parse(body);
+                if (md && md.type === 'WordBoundary') {
+                  boundaries.push({ text: String(md.text || ''), offset: Number(md.offset) || 0, duration: Number(md.duration) || 0 });
+                }
+              } catch (e) { /* سطر metadata غير محلول — يُتجاهل */ }
+            } else if (msg.indexOf('Path:turn.end') >= 0) {
+              cleanup();
+              if (!chunks.length) { reject(new Error('empty audio')); return; }
+              resolve({ blob: new Blob(chunks, { type: 'audio/mp3' }), boundaries: boundaries });
+            }
+          }
+        };
+        ws.onerror = function () { if (!opened) { clearTimeout(timer); reject(new Error('ws error')); } };
+        ws.onclose = function () { if (!chunks.length) { clearTimeout(timer); reject(new Error('closed before audio')); } };
+      } catch (e) { reject(e); }
+    });
+  }
+
   /* ═══ سرعة النطق: سرعتان مستقلتان ═══
      ttsRate = سرعة صوت لغة التعلم (البطاقات والقصص والكلمات)
      ttsRateNative = سرعة صوت اللغة الأم (الترجمات والإجابات)
@@ -454,6 +518,10 @@
   }
   function cacheKeyOf(voice, rate, text) {
     var s = voice + '|' + rate + '|' + text;
+    /* المهمة 12: إعدادات النطق تدخل المفتاح — محرك الهاتف 'phone' (أندرويد)
+       ينتج صوتاً مختلفاً فعلاً فحكّه بمفتاح مستقل؛ الافتراضي auto/edge يحافظ
+       على المفاتيح القديمة كما هي (بلا إبطال لأصوات مخزنة سابقاً). */
+    if (IS_ANDROID && enginePref() === 'phone') s = 'phone|' + s;
     return hash32(s, 0x811c9dc5) + hash32(s, 0x9e3779b9);
   }
   var memCache = new Map(); /* key → Blob */
@@ -542,25 +610,63 @@
       return App.db.audioCachePut({ cacheKey: key, kind: kind, refId: refId, voice: voice, rate: rate, sourceText: text, audioB64: b64, bytes: blob.size });
     }).catch(function () { return false; });
   }
-  /* يضمن وجود صوت النص في الكاش: ذاكرة → DB → توليد وتخزين — بلا أي تشغيل */
+  /* تخزين من speech.js — الطبقة العامة للتخزين الموحد (المهمة 12) */
+  function saveCacheRowPublic(key, kind, refId, voice, blob, text) {
+    return saveCacheRow(key, kind, refId, voice, ratePct(voice), text, blob);
+  }
+
+  /* ═════════ دمج الطلبات المتزامنة المتطابقة (المهمة 12) ═════════
+     التهيئة المسبقة وزر التشغيل قد يطلبان نفس النص في اللحظة نفسها —
+     قبل المهمة 12 كان كل مسار يفتح اتصالاً مستقلاً (طلب مزدوج للشبكة).
+     الآن: أول طلب يفتح الاتصال والثاني ينتظر نفس الوعد — اتصال واحد،
+     وفاتورة واحدة، وبلا سباق كتابة في الكاش. */
+  var inFlight = {}; /* key → Promise<blob> */
+  function getOrMakeBlob(text, voice, kind, refId) {
+    var t = String(text || '').trim();
+    if (!t) return Promise.reject(new Error('empty'));
+    var rate = ratePct(voice);
+    var key = cacheKeyOf(voice, rate, t);
+    if (inFlight[key]) return inFlight[key];
+    var p;
+    if (!(App.db && App.db.audioCacheGet)) {
+      p = synthesizeBlobRaw(t, voice).then(function (blob) { memPut(key, blob); return blob; });
+    } else {
+      p = App.db.audioCacheGet(key).then(function (row) {
+        if (row && row.audio_b64) {
+          var b = b64ToBlob(row.audio_b64);
+          if (b) { memPut(key, b); return b; }
+        }
+        return synthesizeBlobRaw(t, voice).then(function (blob) {
+          memPut(key, blob);
+          return saveCacheRow(key, kind || 'card', refId || null, voice, rate, t, blob).then(function () { return blob; });
+        });
+      });
+    }
+    p = p.then(function (blob) { delete inFlight[key]; return blob; }, function (e) { delete inFlight[key]; throw e; });
+    inFlight[key] = p;
+    return p;
+  }
+
+  /* يضمن وجود صوت النص في الكاش: ذاكرة → DB → توليد وتخزين — بلا أي تشغيل.
+     (المهمة 12: يمر عبر getOrMakeBlob للدمج مع أي طلب متزامن مطابق) */
   function ensureCached(text, voice, kind, refId) {
     var t = String(text || '').trim();
     if (!t) return Promise.resolve({ cached: true });
     var rate = ratePct(voice);
     var key = cacheKeyOf(voice, rate, t);
     if (memCache.get(key)) return Promise.resolve({ cached: true });
-    if (!(App.db && App.db.audioCacheGet)) {
-      return synthesizeBlobRaw(t, voice).then(function (blob) { memPut(key, blob); return { cached: false }; });
-    }
-    return App.db.audioCacheGet(key).then(function (row) {
-      if (row && row.audio_b64) {
-        var b = b64ToBlob(row.audio_b64);
-        if (b) { memPut(key, b); return { cached: true }; }
-      }
-      return synthesizeBlobRaw(t, voice).then(function (blob) {
-        memPut(key, blob);
-        return saveCacheRow(key, kind || 'card', refId || null, voice, rate, t, blob).then(function () { return { cached: false }; });
-      });
+    return getOrMakeBlob(t, voice, kind, refId).then(function () { return { cached: false }; });
+  }
+
+  /* تشغيل من سجل التجميع (speech.js) إن وُجد — تشغيل مقطع من ملف مجمّع
+     بلا أي اتصال جديد (نفس الملف يشغّل القصة والجملة والكلمة) */
+  function playFromRegistry(key, onStatus) {
+    if (!(App.speech && App.speech.getSegmentClip)) return Promise.resolve(false);
+    var clip = App.speech.getSegmentClip(key);
+    if (!clip) return Promise.resolve(false);
+    return App.speech.getBatchBlob(clip.b).then(function (blob) {
+      if (!blob) return false;
+      return App.speech.playClip(blob, clip.b, clip.s, clip.d, onStatus);
     });
   }
 
@@ -611,24 +717,31 @@
       return fallbackSpeak(text, lang);
     }
 
-    /* 2) قاعدة البيانات (التحميل المسبق) — فوري بلا شبكة */
+    /* 2) قاعدة البيانات (التحميل المسبق) — فوري بلا شبكة
+       2.5) المهمة 12: سجل التجميع — مقطع من ملف مجمّع (من التهيئة المسبقة)
+            بلا أي اتصال جديد: نفس ملف القصة يشغّل البطاقة/الكلمة المرتبطة */
     var dbp = (App.db && App.db.audioCacheGet) ? App.db.audioCacheGet(key) : Promise.resolve(null);
     dbp.then(function (row) {
       if (row && row.audio_b64) {
         var b = b64ToBlob(row.audio_b64);
         if (b) { memPut(key, b); deliver(b); return; }
       }
-      /* 3) توليد الآن + تخزينه في الكاش للمرات القادمة */
-      synthesizeBlobRaw(String(text), voice).then(function (blob) {
-        memPut(key, blob);
-        saveCacheRow(key, 'speak', null, voice, rate, String(text), blob);
-        deliver(blob);
-      }).catch(function () { nativeFallback(); });
+      return playFromRegistry(key, onStatus).then(function (played) {
+        if (played) return;
+        /* 3) توليد الآن عبر الدمج الموحد (المهمة 12) — طلب متزامن مطابق = اتصال واحد */
+        return getOrMakeBlob(String(text), voice, 'speak', null).then(function (blob) {
+          if (typeof onBlob === 'function') { try { onBlob(blob); } catch (e) {} }
+          playBlob(blob);
+        }).catch(function () { nativeFallback(); });
+      });
     }).catch(function () {
-      synthesizeBlobRaw(String(text), voice).then(function (blob) {
-        memPut(key, blob);
-        deliver(blob);
-      }).catch(function () { nativeFallback(); });
+      playFromRegistry(key, onStatus).then(function (played) {
+        if (played) return;
+        return getOrMakeBlob(String(text), voice, 'speak', null).then(function (blob) {
+          if (typeof onBlob === 'function') { try { onBlob(blob); } catch (e) {} }
+          playBlob(blob);
+        }).catch(function () { nativeFallback(); });
+      });
     });
   }
 
@@ -650,6 +763,10 @@
         edgeAudio.onerror = null;
         edgeAudio.pause();
       } catch (e) {}
+    }
+    /* المهمة 12: قطع المقاطع المشغّلة من Web Audio (خريطة القصة المجمّعة) */
+    if (App.speech && typeof App.speech.stopClips === 'function') {
+      try { App.speech.stopClips(); } catch (e) {}
     }
     if (IS_ANDROID) {
       /* قطع النطق المباشر الجاري على المحرك الأصلي */
@@ -691,6 +808,9 @@
     detectLang: detectLang, voiceFor: voiceFor, EDGE_VOICES: EDGE_VOICES,
     edgeSpeak: edgeSpeak, playAudioBlob: playAudioBlob, _genGec: genGec, isSpeaking: isSpeaking,
     ensureCached: ensureCached, synthesizeBlobRaw: synthesizeBlobRaw,
+    /* المهمة 12: التجميع الصوتي + الدمج الموحد + واجهات speech.js */
+    edgeSpeakBatch: edgeSpeakBatch, getOrMakeBlob: getOrMakeBlob,
+    saveCacheRowPublic: saveCacheRowPublic, b64ToBlob: b64ToBlob,
     nativeInfo: function () { return nativeInfo; },
     enginePref: enginePref,
     cacheKeyFor: function (text, voice) { return cacheKeyOf(voice, ratePct(voice), String(text || '').trim()); }

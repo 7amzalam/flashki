@@ -98,6 +98,20 @@
     } catch (e) { return null; }
   }
 
+  /* المهمة 05 — تنزيل ملف نصي (UTF-8) عبر Blob + رابط مؤقت */
+  function downloadFile(name, text, mime) {
+    var blob = new Blob([text], { type: mime || 'text/plain;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = name || 'flashki-export.txt';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () {
+      try { document.body.removeChild(a); URL.revokeObjectURL(url); } catch (e2) {}
+    }, 150);
+  }
+
   /* ═════════ اللغات المدعومة + كشف اللغة التلقائي + CEFR ═════════
      كل اسم لغة متوفر بثماني لغات الواجهة (ar/en/fr/es/de/tr/ur/fa) — لا نص إنجليزي/عربي ثابت */
   var LANGS = {
@@ -208,6 +222,7 @@
     getEl: getEl, qsa: qsa, qs: qs, esc: esc, escRe: escRe, fmtInt: fmtInt, fmtTime: fmtTime,
     todayKey: todayKey, dayDiff: dayDiff, toast: toast, uid: uid, debounce: debounce,
     ringSvg: ringSvg, shuffle: shuffle, blobToDataURL: blobToDataURL, dataURLToBlob: dataURLToBlob,
+    downloadFile: downloadFile,
     compressImage: compressImage,
     LANGS: LANGS, UI_LANGS: UI_LANGS, uiLangInfo: uiLangInfo, detectTextLang: detectTextLang, langName: langName,
     CEFR_ORDER: CEFR_ORDER, cefrDistance: cefrDistance

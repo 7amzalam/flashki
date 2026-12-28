@@ -12,7 +12,37 @@
   }
 
   function cardsOf(deckId) {
-    return deckId === 'all' ? App.state.cards : App.state.cards.filter(function (c) { return c.deckId === deckId; });
+    /* (+31) قسم بأبناء → بطاقات شجرته الفرعية كلها (الملف الأم وأقسامه) */
+    if (deckId === 'all') return App.state.cards;
+    var sub = App.deckSubtreeIds(deckId);
+    return App.state.cards.filter(function (c) { return sub.indexOf(c.deckId) >= 0; });
+  }
+
+  /* ---------- (+31) تصنيف المصدر: ملفات خارجية / ذكاء اصطناعي / قصص / يدوي ----------
+     مصدر القسم من meanings.source (استيراد apkg/import/colpkg)، وبطاقة التوليد من
+     generatedFrom (الذكاء الاصطناعي)، والباقي يدوي. مصدر «القصص» محفوظ للمعنى
+     الموسوم story مستقبلاً حتى لا يُخلط مع توليد الذكاء الاصطناعي العام. */
+  var SRC_ORDER = ['import', 'ai', 'story', 'manual'];
+  function srcCategoryOf(meaningSource) {
+    var s = String(meaningSource || '').toLowerCase();
+    if (s === 'apkg' || s === 'import' || s === 'colpkg') return 'import';
+    if (s === 'story') return 'story';
+    if (s === 'ai') return 'ai';
+    return 'manual';
+  }
+  function deckSrcMap() {
+    var map = {};
+    (App.state.meanings || []).forEach(function (m) {
+      if (m.deletedAt) return;
+      var cat = srcCategoryOf(m.source);
+      if (cat !== 'manual' || map[m.deckId] == null) map[m.deckId] = cat; /* أول مصدر معلوم يفوز */
+    });
+    return map;
+  }
+  function cardSourceOf(c, dmap) {
+    if (App.library) return App.library.source(c);
+    if (c.generatedFrom) return 'ai';
+    return (dmap && dmap[c.deckId] != null) ? dmap[c.deckId] : 'manual';
   }
 
   function dueCardsOf(deckId, now) {
@@ -25,26 +55,71 @@
   }
 
   function deckLearnedPct(deckId) {
-    var all = cardsOf(deckId);
+    var ids = new Set(App.deckSubtreeIds ? App.deckSubtreeIds(deckId) : [deckId]);
+    var all = App.state.cards.filter(function(c){return !c.deletedAt && ids.has(c.deckId);});
     if (!all.length) return 0;
-    var learned = all.filter(function (c) { return c.srs && c.srs.status === 'review' && c.srs.interval >= 21; }).length;
+    var learned = all.filter(function (c) { var state=App.engine?.effectiveSrs ? App.engine.effectiveSrs(c) : c.srs; return state && state.status==='review' && (state.interval ?? state.stability ?? 0)>=21; }).length;
     return Math.round(learned / all.length * 100);
   }
 
   function accuracyFromReviews(reviews) {
     if (!reviews.length) return null;
-    var good = reviews.filter(function (r) { return r.rating === 'good' || r.rating === 'easy'; }).length;
+    /* المهمة 03: Hard نجاح بصعوبة — يُحتسب في الدقة */
+    var good = reviews.filter(function (r) { return r.rating === 'good' || r.rating === 'easy' || r.rating === 'hard'; }).length;
     return Math.round(good / reviews.length * 100);
   }
 
+  /* المهمة 33: شريط تقدم اليوم من الصفوف إن حُمّلت، وإلا من تجميعات SQL (نفس الصيغة) */
+  function updateTodayProgressLine(tp) {
+    var reviewed, accT, streak;
+    if (App.state.reviewsLoaded === 'full') {
+      var today0 = new Date(); today0.setHours(0, 0, 0, 0);
+      var tRev = (App.state.reviews || []).filter(function (r) { return r.ts >= today0.getTime(); });
+      reviewed = tRev.length; accT = accuracyFromReviews(tRev); streak = streakDays();
+    } else {
+      var a = App.store.lastAggregates();
+      if (!a) {
+        tp.innerHTML = App.tf('todayProgressLine', { reviewed: U.fmtInt(0), acc: '—', streak: U.fmtInt(0) });
+        return; /* الاستدعاء الخارجي يعيد الرسم عند وصول التجميعات */
+      }
+      reviewed = a.todayCount;
+      var total = a.todayAgain + a.todayHard + a.todayGood + a.todayEasy;
+      accT = total ? Math.round((a.todayGood + a.todayHard + a.todayEasy) / total * 100) : null;
+      streak = streakFromDates(a.activeDates);
+    }
+    tp.innerHTML = App.tf('todayProgressLine', { reviewed: U.fmtInt(reviewed), acc: accT == null ? '—' : accT + '%', streak: U.fmtInt(streak) });
+  }
+
   function reviewsInDays(days) {
-    var from = Date.now() - days * DAY;
-    return App.state.reviews.filter(function (r) { return r.ts >= from; });
+    var from=new Date();from.setHours(0,0,0,0);from.setDate(from.getDate() - days + 1);
+    var now=Date.now();
+    return (App.state.reviews||[]).filter(function(r){return r.ts>=from.getTime() && r.ts<=now;});
+  }
+
+  /* المهمة 33: قبل تحميل المراجعات تُقرأ السلاسل من تجميعات SQL (تواريخ النشاط) */
+  function streakFromDates(dates) {
+    var set = {};
+    (dates || []).forEach(function (k) { set[k] = 1; });
+    var streak = 0;
+    var cursor = U.todayKey();
+    if (!set[cursor]) {
+      cursor = U.todayKey(Date.now() - DAY);
+      if (!set[cursor]) return 0;
+    }
+    while (set[cursor]) {
+      streak++;
+      cursor = U.todayKey(new Date(cursor + 'T12:00:00').getTime() - DAY);
+    }
+    return streak;
+  }
+  function aggregatesReady() {
+    return App.state.reviewsLoaded !== 'full' && App.store && App.store.lastAggregates();
   }
 
   function streakDays() {
+    if (aggregatesReady()) return streakFromDates(App.store.lastAggregates().activeDates);
     var set = {};
-    App.state.reviews.forEach(function (r) { set[U.todayKey(r.ts)] = 1; });
+    (App.state.reviews||[]).forEach(function (r) { set[U.todayKey(r.ts)] = 1; });
     var streak = 0;
     var cursor = U.todayKey();
     if (!set[cursor]) {
@@ -61,10 +136,14 @@
   function longestStreak() {
     var days = [];
     var set = {};
-    App.state.reviews.forEach(function (r) {
-      var k = U.todayKey(r.ts);
-      if (!set[k]) { set[k] = 1; days.push(k); }
-    });
+    if (aggregatesReady()) {
+      (App.store.lastAggregates().activeDates || []).forEach(function (k) { if (!set[k]) { set[k] = 1; days.push(k); } });
+    } else {
+      (App.state.reviews||[]).forEach(function (r) {
+        var k = U.todayKey(r.ts);
+        if (!set[k]) { set[k] = 1; days.push(k); }
+      });
+    }
     days.sort();
     var best = 0, run = 0, prev = null;
     days.forEach(function (d) {
@@ -75,18 +154,17 @@
     return best;
   }
 
-  function totalDueAvailable() {
-    var now = Date.now();
-    var due = dueCardsOf('all', now).length;
-    var ni = App.state.newIntro || { count: 0 };
-    var allowed = Math.max(0, (Number(App.state.settings.dailyNew) || 0) - (ni.count || 0));
-    return { due: due, fresh: Math.min(newCardsOf('all').length, allowed) };
+  function totalDueAvailable(selection) {
+    /* المهمة 03: من المصدر الموحد App.selectToday — نفس حساب الجلسة والشريط والأقسام */
+    var sel = selection || App.selectToday();
+    return { due: sel.due.length, fresh: sel.freshAllowed.length, deferred: sel.freshDeferred.length };
   }
 
   /* ---------- HOME ---------- */
-  function renderHome() {
+  function renderHome(selection) {
     var now = Date.now();
-    var avail = totalDueAvailable();
+    const selHome=selection?.due?selection:App.selectToday({});
+    var avail = totalDueAvailable(selHome);
     var dueTotal = avail.due + avail.fresh;
     var heroEl = U.getEl('dueHeroCount');
     if (heroEl) heroEl.textContent = U.fmtInt(dueTotal);
@@ -96,23 +174,59 @@
       var nm = ((App.state.profile || {}).name || '').trim();
       welcomeEl.textContent = nm ? App.tf('welcomeName', { name: nm }) : App.t('welcomeAnon');
     }
+    /* (+18) عدادات «اليوم» بتسميات المهمة 03 — من selectToday مصدر واحد */
+
     var statEls = U.qsa('.view[data-view="home"] .stat .stat-value');
-    var acc = accuracyFromReviews(reviewsInDays(30));
-    var vals = [U.fmtInt(dueTotal), U.fmtInt(streakDays()), U.fmtInt(App.state.cards.length), (acc == null ? '—' : acc + '%')];
+    var vals = [U.fmtInt(selHome.due.length), U.fmtInt(selHome.freshAllowed.length), U.fmtInt(selHome.freshDeferred.length), U.fmtInt(App.state.cards.length)];
     statEls.forEach(function (el, i) { el.textContent = vals[i] || '0'; });
     var trend = U.qsa('.view[data-view="home"] .stat .stat-trend');
     trend.forEach(function (el) { el.style.display = 'none'; });
+    /* شارة المستحق على زر «اليوم» في الشريطين */
+    ['navDueBadge', 'navDueBadgeM'].forEach(function (bid) {
+      var bd = U.getEl(bid);
+      if (bd) { bd.textContent = U.fmtInt(selHome.due.length); bd.style.display = selHome.due.length ? '' : 'none'; }
+    });
+    /* شريط التقدم المصغر (مدمج من الإحصائيات) + رابط التقدم الكامل */
+    var tp = U.getEl('todayProgressLine');
+    if (tp) updateTodayProgressLine(tp);
+    /* المهمة 33: التجميعات تصل غير متزامنة — تعيد رسم الشريط والسلسلة من SQL */
+    App.store.statsAggregates().then(function () {
+      var tp2 = U.getEl('todayProgressLine');
+      if (tp2) updateTodayProgressLine(tp2);
+    }).catch(function () {});
+    /* متابعة آخر قصة — نفس آلية قائمة القصص الأخيرة (data-action) فتعمل بلا كود جديد */
+    var tls = U.getEl('todayLastStory');
+    if (tls) {
+      var rsList = App.state.recentStories || [];
+      if (!rsList.length) { tls.style.display = 'none'; tls.innerHTML = ''; }
+      else {
+        var st = rsList.find(function(x){return x.id===App.state.lastStory?.id;}) || rsList[0];
+        var wc = (st.story || '').split(/\s+/).filter(Boolean).length;
+        tls.style.display = '';
+        tls.innerHTML = '<div class="tls-head"><span class="tls-label">' + U.esc(App.t('todayLastStory')) + '</span>' +
+          '<button type="button" class="btn-ghost btn-sm" data-view="stories" data-i18n-ignore>' + U.esc(App.t('navRead')) + '</button></div>' +
+          '<div class="recent-story-item" data-action="open-recent-story" data-id="' + U.esc(st.id) + '">' +
+          '<div class="recent-story-main"><div class="recent-story-title" dir="auto">' + U.esc(st.title || App.t('storiesEmptyTitle')) + '</div>' +
+          '<div class="recent-story-meta">' + U.fmtInt(wc) + ' ' + App.t('wordsUnit') +
+          (st.createdAt ? ' · ' + fmtRecentDate(st.createdAt) : '') + '</div>' + (App.polish?.bar(st)||'') + '</div></div>';
+      }
+    }
 
     var html = '';
-    App.state.decks.forEach(function (d) {
-      var total = cardsOf(d.id).length;
-      var due = dueCardsOf(d.id, now).length;
+    var roots=new Set(App.state.decks.map(function(d){return d.id;}));
+    var homeParents=new Set(App.state.decks.map(function(d){return d.parentId;}));
+    App.state.decks.filter(function(d){return !roots.has(d.parentId);}).slice(0,6).forEach(function (d) {
+      var selD = App.selectToday({ deckId: d.id });
+      var total = selD.deckTotal;
+      var due = selD.due.length + selD.freshAllowed.length;
+      var deferred = selD.freshDeferred.length;
       var pct = deckLearnedPct(d.id);
       var meta = '<span>' + U.fmtInt(total) + ' ' + App.t('cardUnit') + '</span><span>·</span>';
       meta += due > 0
-        ? '<span class="deck-due">' + U.fmtInt(due) + ' ' + App.t('dueCount') + '</span>'
-        : '<span style="color:#6ee7b7">' + App.t('complete') + '</span>';
-      html += '<article class="deck-card" style="--accent:' + (d.color || '#8b5cf6') + '" data-deck="' + d.id + '" data-open-session>' +
+        ? '<span class="deck-due">' + U.fmtInt(due) + ' ' + App.t('dueCountNow') + '</span>'
+        : '<span class="fk-complete">' + (deferred ? App.t('deferredNew') : total ? App.t('complete') : '—') + '</span>';
+      if (due>0 && deferred > 0) meta += '<span>·</span><span>' + U.fmtInt(deferred) + ' ' + App.t('deferredNew') + '</span>';
+      html += '<article class="deck-card" style="--accent:' + (d.color || '#8b5cf6') + '" data-deck="' + d.id + '" '+(homeParents.has(d.id)?'data-open-group':'data-open-session')+'>' +
         '<div class="deck-head"><div class="deck-ring">' + U.ringSvg(pct, d.color || '#8b5cf6') + '</div>' +
         '<button class="picker-edit-btn" data-action="edit-deck" data-id="' + d.id + '" title="' + App.t('editDeckTitle') + '"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></button></div>' +
         '<div class="deck-title">' + (d.icon ? d.icon + ' ' : '') + U.esc(d.name) + '</div>' +
@@ -131,51 +245,145 @@
   }
 
   /* ---------- DECKS ---------- */
+  function reviewsOfSubtree(deckId) {
+    var sub = App.deckSubtreeIds(deckId);
+    return (App.state.reviews||[]).filter(function (r) { return sub.indexOf(r.deckId) >= 0; });
+  }
+  /* (+32) حالة طيّ أقسام الملف الأم: معرّف القسم → موسّع؟ يبقى عبر إعادة الرسم */
+  var kidsExpanded = {};
+  function toggleDeckKids(deckId) {
+    kidsExpanded[deckId] = !kidsExpanded[deckId];
+    renderDecks();
+  }
+  function deckStatsHtml(d, selD) {
+    var ready = selD.due.length + selD.freshAllowed.length;
+    var dueColor = ready > 0 ? 'color:' + (d.color || '#a78bfa') : 'color:#6ee7b7';
+    return '<div class="picker-stats">' +
+      '<div class="picker-stat"><div class="picker-stat-val">' + U.fmtInt(selD.deckTotal) + '</div><div class="picker-stat-lbl">' + App.t('cardUnit') + '</div></div>' +
+      '<div class="picker-stat"><div class="picker-stat-val" style="' + dueColor + '">' + U.fmtInt(selD.due.length) + '</div><div class="picker-stat-lbl">' + App.t('dueCountNow') + '</div></div>' +
+      '<div class="picker-stat"><div class="picker-stat-val" style="' + dueColor + '">' + U.fmtInt(selD.freshAllowed.length) + '</div><div class="picker-stat-lbl">' + App.t('freshAllowed') + '</div></div>' +
+      '<div class="picker-stat"><div class="picker-stat-val" style="color:var(--text-3)">' + U.fmtInt(selD.freshDeferred.length) + '</div><div class="picker-stat-lbl">' + App.t('deferredNew') + '</div></div>' +
+      '<div class="picker-stat"><div class="picker-stat-val">' + (selD.acc == null ? '—' : selD.acc + '%') + '</div><div class="picker-stat-lbl">' + App.t('accuracy') + '</div></div>' +
+      '</div>';
+  }
   function renderDecks() {
-    var now = Date.now();
+    if(App.library) return App.library.render();
+    /* المهمة 33: دقة الأقسام من سجل المراجعات — يُحمل بالخلفية ثم يُعاد الرسم */
+    if (App.state.reviewsLoaded !== 'full') {
+      App.store.ensureReviews().then(function () {
+        if (App.state.lastView === 'decks') renderDecks();
+      }).catch(function () {});
+    }
     var avail = totalDueAvailable();
-    var ready = avail.due + avail.fresh;
+    var ready = avail.due + avail.fresh; /* المستحق الآن + الجديد المسموح = المتاح */
     var decksWitDue = {};
-    dueCardsOf('all', now).forEach(function (c) { decksWitDue[c.deckId] = 1; });
-    var ni = App.state.newIntro || { count: 0 };
-    var allowed = Math.max(0, (Number(App.state.settings.dailyNew) || 0) - (ni.count || 0));
-    if (allowed > 0) newCardsOf('all').slice(0, allowed).forEach(function (c) { decksWitDue[c.deckId] = 1; });
+    App.state.decks.forEach(function (d) {
+      var selD = App.selectToday({ deckId: d.id });
+      if (selD.due.length + selD.freshAllowed.length > 0) decksWitDue[d.id] = 1;
+    });
+    /* (+24) حالة زر جلسة الميزانية الزمنية */
+    var chip = U.getEl('budgetChip');
+    if (chip) chip.classList.toggle('on', !!App.state.budgetSessionOn);
 
     var readyEl = U.getEl('todayReady'), decksEl = U.getEl('todayDecks');
     if (readyEl) readyEl.textContent = U.fmtInt(ready);
     if (decksEl) decksEl.textContent = U.fmtInt(Object.keys(decksWitDue).length);
 
+    /* (+31) بناء الشجرة: الملف الأم (بلا parentId) تحته أقسامه — ورقائق تصنيف المصدر */
+    var dmap = deckSrcMap();
+    var srcSel = App.state.deckSrcFilter || 'all';
+    var srcEl = U.getEl('deckSrcFilters');
+    if (srcEl) {
+      var sChips = chipHtml(App.t('allDecksShort'), 'all', srcSel === 'all', 'dsrc');
+      SRC_ORDER.forEach(function (s) { sChips += chipHtml(App.t('src_' + s), s, srcSel === s, 'dsrc'); });
+      srcEl.innerHTML = sChips;
+    }
+    var matchDecks = null;
+    if (srcSel !== 'all') {
+      matchDecks = {};
+      App.state.cards.forEach(function (c) {
+        if (!c.deletedAt && cardSourceOf(c, dmap) === srcSel) matchDecks[c.deckId] = 1;
+      });
+    }
+    function deckPasses(d) {
+      if (!matchDecks) return true;
+      var sub = App.deckSubtreeIds(d.id);
+      for (var i = 0; i < sub.length; i++) if (matchDecks[sub[i]]) return true;
+      return false;
+    }
+    var kids = {}, roots = [];
+    App.state.decks.forEach(function (d) {
+      if (d.deletedAt) return;
+      var pd = d.parentId ? deckById(d.parentId) : null;
+      if (pd && !pd.deletedAt) (kids[d.parentId] || (kids[d.parentId] = [])).push(d);
+      else roots.push(d);
+    });
+
+    /* صف قسم فرعي داخل بطاقة الملف الأم: النقر يبدأ جلسة القسم وحده، والقلم للتعديل */
+    function childRowHtml(cd) {
+      var s = App.selectToday({ deckId: cd.id });
+      var readyC = s.due.length + s.freshAllowed.length;
+      return '<div class="deck-kid" data-deck="' + cd.id + '" data-open-session style="--accent:' + (cd.color || '#8b5cf6') + '">' +
+        '<div class="deck-kid-info"><div class="deck-kid-name">' + (cd.icon ? cd.icon + ' ' : '') + U.esc(cd.name) + '</div>' +
+        '<div class="deck-kid-sub">' + U.fmtInt(s.deckTotal) + ' ' + App.t('cardUnit') +
+        (readyC > 0 ? ' · <b style="color:' + (cd.color || '#a78bfa') + '">' + U.fmtInt(readyC) + ' ' + App.t('readyNowShort') + '</b>' : '') + '</div></div>' +
+        '<button class="deck-kid-manage" data-action="manage-deck-cards" data-id="' + cd.id + '" title="' + App.t('editDeckWords') + '">' +
+        '<svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></button>' +
+        '</div>';
+    }
+
+    /* (+32) أقسام الملف الأم: قائمة قابلة للطي — 41 جزيرة لا تبني برجاً يدفع بقية
+       الأقسام خارج الشاشة. المطوي يعرض أول 5 مع زر «+N المزيد»، والموسّع شبكة بعمودين
+       داخل حد أقصى يتمرر داخلياً. الحالة تُحفظ عبر إعادة الرسم */
+    var KIDS_PREVIEW = 5;
+    function kidsBlockHtml(d, children) {
+      var expanded = !!kidsExpanded[d.id];
+      var shown = expanded ? children : children.slice(0, KIDS_PREVIEW);
+      var html = '<div class="deck-kids-head">' +
+        '<span class="deck-kids-count">🗂 ' + App.tf('deckKidsCount', { n: children.length }) + '</span>' +
+        (expanded && children.length > KIDS_PREVIEW
+          ? '<button class="deck-kids-toggle" data-action="toggle-kids" data-id="' + d.id + '">' + App.t('deckKidsCollapse') + '</button>'
+          : '') +
+        '</div>';
+      html += '<div class="deck-kids' + (expanded ? ' expanded' : '') + '">' + shown.map(childRowHtml).join('') + '</div>';
+      if (!expanded && children.length > KIDS_PREVIEW) {
+        html += '<button type="button" class="deck-kids-more" data-action="toggle-kids" data-id="' + d.id + '">' +
+          '<span>＋ ' + App.tf('deckKidsMore', { n: children.length - KIDS_PREVIEW }) + '</span></button>';
+      }
+      return html;
+    }
+
     var html = '';
     /* حالة فارغة: لا توجد أقسام بعد */
-    if (!App.state.decks.length) {
+    if (!roots.length) {
       html += '<div class="empty-state"><div class="empty-icon">📭</div>' +
         '<div class="empty-title">' + App.t('noDecksYet') + '</div>' +
         '<div class="empty-sub">' + App.t('newDeckBtnSub') + '</div></div>';
     }
-    App.state.decks.forEach(function (d) {
-      var total = cardsOf(d.id).length;
-      var due = dueCardsOf(d.id, now).length;
-      var fresh = newCardsOf(d.id).length;
-      var ready = due + fresh;
+    roots.forEach(function (d) {
+      if (!deckPasses(d)) return;
+      var selD = App.selectToday({ deckId: d.id });
+      selD.acc = accuracyFromReviews(reviewsOfSubtree(d.id));
       var pct = deckLearnedPct(d.id);
-      var acc = accuracyFromReviews(App.state.reviews.filter(function (r) { return r.deckId === d.id; }));
-      var dueColor = ready > 0 ? 'color:' + (d.color || '#a78bfa') : 'color:#6ee7b7';
-      html += '<article class="picker-card" style="--accent:' + (d.color || '#8b5cf6') + '" data-deck="' + d.id + '" data-open-session>' +
+      var children = (kids[d.id] || []).filter(deckPasses);
+      /* (+32) بطاقة الملف الأم (فيها أقسام): النقر يفتح نافذة اختيار طريقة التعلم
+         (كل الأقسام عشوائياً أم قسماً قسماً) بدل بدء الجلسة مباشرة */
+      html += '<article class="picker-card' + (children.length ? ' deck-group' : '') + '" style="--accent:' + (d.color || '#8b5cf6') + '" data-deck="' + d.id + '"' + (children.length ? ' data-open-group' : ' data-open-session') + '>' +
         '<div class="picker-head"><div><div class="picker-title">' + (d.icon ? d.icon + ' ' : '') + U.esc(d.name) + '</div><div class="picker-sub">' + U.esc(d.desc || '') + '</div></div>' +
         '<div class="picker-head-actions"><button class="picker-edit-btn" data-action="edit-deck" data-id="' + d.id + '" title="' + App.t('editDeckTitle') + '"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></button>' +
         '<div class="deck-ring" style="--accent:' + (d.color || '#8b5cf6') + '">' + U.ringSvg(pct, d.color || '#8b5cf6') + '</div></div></div>' +
-        '<div class="picker-stats">' +
-        '<div class="picker-stat"><div class="picker-stat-val">' + U.fmtInt(total) + '</div><div class="picker-stat-lbl">' + App.t('cardUnit') + '</div></div>' +
-        '<div class="picker-stat"><div class="picker-stat-val" style="' + dueColor + '">' + U.fmtInt(ready) + '</div><div class="picker-stat-lbl">' + App.t('dueCount') + '</div></div>' +
-        '<div class="picker-stat"><div class="picker-stat-val">' + (acc == null ? '—' : acc + '%') + '</div><div class="picker-stat-lbl">' + App.t('accuracy') + '</div></div>' +
-        '</div>' +
-        '<div class="picker-footer">' +
-        '<button type="button" class="picker-manage-btn" data-action="manage-deck-cards" data-id="' + d.id + '" title="' + App.t('deckWordsTitle') + '">' +
-        '<svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>' +
-        '<span>' + App.t('editDeckWords') + ' (' + U.fmtInt(total) + ')</span>' +
-        '</button>' +
-        '</div>' +
-        '</article>';
+        deckStatsHtml(d, selD);
+      if (children.length) {
+        html += '<div class="deck-group-hint">' + App.t('deckGroupHint') + '</div>' + kidsBlockHtml(d, children);
+      } else {
+        html += '<div class="picker-footer">' +
+          '<button type="button" class="picker-manage-btn" data-action="manage-deck-cards" data-id="' + d.id + '" title="' + App.t('deckWordsTitle') + '">' +
+          '<svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>' +
+          '<span>' + App.t('editDeckWords') + ' (' + U.fmtInt(selD.deckTotal) + ')</span>' +
+          '</button>' +
+          '</div>';
+      }
+      html += '</article>';
     });
     html += '<button class="picker-card picker-new" data-action="new-deck"><div class="picker-new-icon"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div><div>' + App.t('newDeck') + '</div><div style="font-size:11.5px;color:var(--text-3);font-weight:400">' + App.t('newDeckBtnSub') + '</div></button>';
     U.getEl('deckPicker').innerHTML = html;
@@ -184,7 +392,7 @@
   /* ---------- BROWSE ---------- */
   function cefrBadge(level) {
     if (!level) return '';
-    return '<span class="cefr-badge cefr-' + level + '">' + level + '</span>';
+    return '<span class="cefr-badge cefr-' + U.esc(level) + '">' + U.esc(level) + '</span>';
   }
 
   function browseItemHtml(c) {
@@ -193,16 +401,46 @@
     return '<div class="browse-item">' +
       (c.imagePath ? '<img class="browse-thumb" data-img-path="' + U.esc(c.imagePath) + '" alt="" />' : '') +
       '<button class="browse-tts" data-tts="' + U.esc(c.front) + '" data-tts-side="front"><svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></button>' +
-      '<div class="browse-q" data-action="edit-card" data-id="' + c.id + '"><div class="browse-q-front">' + U.esc(c.front) + '</div><div class="browse-q-back">' + U.esc(c.back) + '</div></div>' +
+      '<div class="browse-q" data-action="edit-card" data-id="' + U.esc(c.id) + '"><div class="browse-q-front">' + U.esc(c.front) + '</div><div class="browse-q-back">' + U.esc(c.back) + '</div></div>' +
       (hasAudio ? '<span class="browse-audio-badge"><svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/></svg> ' + App.t('yourRec') + '</span>' : '') +
       cefrBadge(c.cefr) +
       (d ? '<span class="browse-tag" style="border-color:' + (d.color || 'var(--border)') + '55">' + U.esc(d.name) + '</span>' : '') +
-      '<div class="browse-actions"><button title="' + App.t('edit') + '" data-action="edit-card" data-id="' + c.id + '"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></button>' +
-      '<button class="del" title="' + App.t('delete') + '" data-action="del-card" data-id="' + c.id + '"><svg viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></div></div>';
+      '<div class="browse-actions"><button title="' + App.t('edit') + '" data-action="edit-card" data-id="' + U.esc(c.id) + '"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></button>' +
+      '<button class="del" title="' + App.t('delete') + '" data-action="del-card" data-id="' + U.esc(c.id) + '"><svg viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></div></div>';
   }
 
   function chipHtml(label, value, active, scope) {
-    return '<button class="filter-chip' + (active ? ' active' : '') + '" data-action="filter-' + scope + '" data-val="' + value + '">' + U.esc(label) + '</button>';
+    return '<button class="filter-chip' + (active ? ' active' : '') + '" data-action="filter-' + U.esc(scope) + '" data-val="' + U.esc(value) + '">' + U.esc(label) + '</button>';
+  }
+
+  function deckDropdownHtml(selectedVal, scope, allLabel) {
+    var decks = (App.state && App.state.decks) || [];
+    var cards = (App.state && App.state.cards) || [];
+    var counts = {};
+    cards.forEach(function (c) { counts[c.deckId] = (counts[c.deckId] || 0) + 1; });
+    var byId = {}, kids = {};
+    decks.forEach(function (d) { byId[d.id] = d; });
+    decks.forEach(function (d) {
+      if (d.parentId && byId[d.parentId]) {
+        (kids[d.parentId] || (kids[d.parentId] = [])).push(d);
+      }
+    });
+    function treeCount(id) {
+      var sum = counts[id] || 0;
+      (kids[id] || []).forEach(function (k) { sum += treeCount(k.id); });
+      return sum;
+    }
+    var opts = '<option value="all"' + (selectedVal === 'all' ? ' selected' : '') + '>' + U.esc(allLabel) + ' (' + U.fmtInt(cards.length) + ')</option>';
+    function addBranch(d, depth) {
+      var prefix = depth > 0 ? '　'.repeat(Math.min(depth-1,8))+'↳ ' : '';
+      opts += '<option value="' + U.esc(d.id) + '"' + (selectedVal === d.id ? ' selected' : '') + '>' +
+        prefix + U.esc(d.name) + ' (' + U.fmtInt(treeCount(d.id)) + ')</option>';
+      (kids[d.id] || []).forEach(function (k) { addBranch(k, depth + 1); });
+    }
+    decks.forEach(function (d) {
+      if (!d.parentId || !byId[d.parentId]) addBranch(d, 0);
+    });
+    return '<select class="deck-filter-select" data-action="filter-' + scope + '-select" aria-label="' + U.esc(allLabel) + '">' + opts + '</select>';
   }
 
   function renderBrowse() {
@@ -216,12 +454,29 @@
     var f = App.state.browseFilter;
     var renameBtn = U.getEl('renameDeckBtn');
     if (renameBtn) renameBtn.style.display = (f && f !== 'all' && !App.state.showTrash) ? '' : 'none';
-    var chips = chipHtml(App.t('allDecksShort'), 'all', f === 'all', 'browse');
-    App.state.decks.forEach(function (d) { chips += chipHtml(d.name, d.id, f === d.id, 'browse'); });
+    /* (+31) رقائق تصنيف المصدر فقط (الكل/ملفات خارجية/ذكاء اصطناعي/قصص/يدوي) + قائمة منسدلة للأقسام */
+    var dmap = deckSrcMap();
+    var srcSel = App.state.browseSrcFilter || 'all';
+    var chips = chipHtml(App.t('allDecksShort'), 'all', srcSel === 'all', 'src');
+    SRC_ORDER.forEach(function (s) { chips += chipHtml(App.t('src_' + s), s, srcSel === s, 'src'); });
+    chips += '<span class="filter-sep" aria-hidden="true"></span>';
+    chips += deckDropdownHtml(f || 'all', 'browse', App.t('allDecksShort'));
     U.getEl('browseFilters').innerHTML = chips;
 
-    var list = (f === 'all') ? App.state.cards : App.state.cards.filter(function (c) { return c.deckId === f; });
-    var html = list.map(browseItemHtml).join('');
+    var browseSub = (f && f !== 'all' && App.deckSubtreeIds) ? App.deckSubtreeIds(f) : null;
+    var list = (f === 'all' || !f) ? App.state.cards : App.state.cards.filter(function (c) {
+      return browseSub ? browseSub.indexOf(c.deckId) >= 0 : c.deckId === f;
+    });
+    if (srcSel !== 'all') list = list.filter(function (c) { return cardSourceOf(c, dmap) === srcSel; });
+    /* (+31) ترقيم العرض: الافتراضي 150 بطاقة ثم «عرض المزيد» — رسم آلاف البطاقات
+       دفعة واحدة كان يجمّد الواجهة (شكوى بطء التصفح مع استيراد 1210 بطاقة) */
+    var limit = App.state.browseLimit || 150;
+    var shown = list.slice(0, limit);
+    var html = shown.map(browseItemHtml).join('');
+    if (list.length > shown.length) {
+      html += '<button class="btn-ghost browse-more" data-action="browse-more">' +
+        App.t('showMore').replace('{n}', U.fmtInt(list.length - shown.length)) + '</button>';
+    }
     if (!list.length) html = '<div class="empty-state"><div class="empty-icon">🗂️</div><div class="empty-title">' + App.t('noCardsYet') + '</div><div class="empty-sub">' + App.t('homeEmptySub') + '</div><button class="btn-primary" data-action="new-deck"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>' + App.t('ctaFirstDeck') + '</span></button></div>';
     U.getEl('browseList').innerHTML = html;
     loadBrowseThumbs();
@@ -270,30 +525,90 @@
     } catch (e) { return safe; }
   }
 
-  function renderSearch() {
+  const pageSize=72;
+  function pageRange(n,page){
+    const count=Math.ceil(n/pageSize);
+    const index=Math.max(0,Math.min(count-1,Number(page)||0));
+    return {start:index*pageSize,end:(index+1)*pageSize,count,index};
+  }
+  function pageControls(host,page,change){
+    if(page.count<2)return;
+    const controls=document.createElement('nav'),ar=App.state.lang==='ar';
+    controls.className='page-controls';
+    function button(text,step,key){
+      const b=document.createElement('button');b.type='button';b.className='btn-ghost';
+      b.textContent=text;b.setAttribute(key,'');b.disabled=page.index+step<0||page.index+step>=page.count;
+      b.onclick=()=>{change(page.index+step);host.scrollTop=0;host.firstElementChild?.scrollIntoView({block:'nearest'});};
+      return b;
+    }
+    const info=document.createElement('bdi');info.textContent=(page.index+1)+' / '+page.count;
+    controls.append(button(ar?'السابق':'Previous',-1,'data-page-prev'),info,button(ar?'التالي':'Next',1,'data-page-next'));
+    host.append(controls);
+  }
+  let searchGeneration=0;
+  function renderSearch(page) {
+    const generation=++searchGeneration;
     var q = (App.state.searchQuery || '').trim();
     var f = App.state.searchFilter;
-    var chips = chipHtml(App.t('allDecksShort'), 'all', f === 'all', 'search');
-    App.state.decks.forEach(function (d) { chips += chipHtml(d.name, d.id, f === d.id, 'search'); });
-    U.getEl('searchFilters').innerHTML = chips;
+    U.getEl('searchFilters').innerHTML = deckDropdownHtml(f || 'all', 'search', App.t('allDecksShort'));
 
-    var pool = (f === 'all') ? App.state.cards : App.state.cards.filter(function (c) { return c.deckId === f; });
+    var searchSub = (f && f !== 'all' && App.deckSubtreeIds) ? App.deckSubtreeIds(f) : null;
+    /* المهمة 34: الترشيح والترقيم في SQLite (LIMIT/OFFSET/WHERE) — المحرك يرشّح
+       آلاف البطاقات والواجهة ترسم صفحة واحدة فقط. فشل الاستعلام يعيد المسار القديم. */
+    if (App.db && App.db.browsePage) {
+      var deckIds = (f === 'all' || !f) ? null : (searchSub || [f]);
+      var page0 = Math.max(0, Number(page) || 0);
+      App.db.browsePage({ deckIds: deckIds, query: q, page: page0, pageSize: pageSize })
+        .then(function (res) {
+          if(generation!==searchGeneration)return;
+          var countEl = U.getEl('searchCount');
+          if (countEl) countEl.textContent = U.fmtInt(res.total);
+          var range = { index: page0, count: Math.max(1, Math.ceil(res.total / pageSize)) };
+          var html = res.rows.map(function (c) {
+            var d = deckById(c.deckId);
+            return '<div class="browse-item">' +
+              '<button class="browse-tts" data-tts="' + U.esc(c.front) + '" data-tts-side="front"><svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></button>' +
+              '<div class="browse-q" data-action="edit-card" data-id="' + U.esc(c.id) + '"><div class="browse-q-front">' + highlight(c.front, q) + '</div><div class="browse-q-back">' + highlight(c.back, q) + '</div></div>' +
+              cefrBadge(c.cefr) +
+              (d ? '<span class="browse-tag">' + U.esc(d.name) + '</span>' : '') + '</div>';
+          }).join('');
+          if (!res.total) {
+            html = '<div class="empty-state"><div class="empty-icon">🔍</div><div class="empty-title">' +
+              (q ? App.t('noResults') : App.t('noCardsYet')) + '</div>' +
+              (q ? '' : '<div class="empty-sub">' + App.t('homeEmptySub') + '</div>') + '</div>';
+          }
+          U.getEl('searchList').innerHTML = html;
+          pageControls(U.getEl('searchList'), range, renderSearch);
+        })
+        .catch(function (e) { if(generation!==searchGeneration)return; console.warn('search SQL failed — JS fallback', e); renderSearchJs(page); });
+      return;
+    }
+    renderSearchJs(page);
+  }
+
+  /* المسار الاحتياطي (الكود السابق حرفياً) — فلترة JS فوق App.state.cards */
+  function renderSearchJs(page) {
+    var q = (App.state.searchQuery || '').trim();
+    var f = App.state.searchFilter;
+    var searchSub = (f && f !== 'all' && App.deckSubtreeIds) ? App.deckSubtreeIds(f) : null;
+    var pool = (f === 'all' || !f) ? App.state.cards : App.state.cards.filter(function (c) {
+      return searchSub ? searchSub.indexOf(c.deckId) >= 0 : c.deckId === f;
+    });
+    pool=pool.filter(c=>!c.deletedAt);
+    const fold=x=>String(x||'').normalize('NFC').toLowerCase().replace(/ß/g,'ss');
     var results = pool;
-    if (q) {
-      var ql = q.toLowerCase();
-      results = pool.filter(function (c) {
-        return (c.front || '').toLowerCase().indexOf(ql) >= 0 ||
-          (c.back || '').toLowerCase().indexOf(ql) >= 0 ||
-          (c.tags || []).join(' ').toLowerCase().indexOf(ql) >= 0;
-      });
+    if(q){
+      const needle=fold(q);
+      results=pool.filter(c=>[c.front,c.back,(c.tags||[]).join(' ')].some(v=>fold(v).includes(needle)));
     }
     var countEl = U.getEl('searchCount');
     if (countEl) countEl.textContent = U.fmtInt(results.length);
-    var html = results.map(function (c) {
+    const range=pageRange(results.length,page);
+    var html = results.slice(range.start,range.end).map(function (c) {
       var d = deckById(c.deckId);
       return '<div class="browse-item">' +
         '<button class="browse-tts" data-tts="' + U.esc(c.front) + '" data-tts-side="front"><svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></button>' +
-        '<div class="browse-q" data-action="edit-card" data-id="' + c.id + '"><div class="browse-q-front">' + highlight(c.front, q) + '</div><div class="browse-q-back">' + highlight(c.back, q) + '</div></div>' +
+        '<div class="browse-q" data-action="edit-card" data-id="' + U.esc(c.id) + '"><div class="browse-q-front">' + highlight(c.front, q) + '</div><div class="browse-q-back">' + highlight(c.back, q) + '</div></div>' +
         cefrBadge(c.cefr) +
         (d ? '<span class="browse-tag">' + U.esc(d.name) + '</span>' : '') + '</div>';
     }).join('');
@@ -303,47 +618,111 @@
         (q ? '' : '<div class="empty-sub">' + App.t('homeEmptySub') + '</div>') + '</div>';
     }
     U.getEl('searchList').innerHTML = html;
+    pageControls(U.getEl('searchList'),range,renderSearch);
   }
 
   /* ---------- STATS ---------- */
   function renderStats() {
+    /* (+23) التشخيص يُرسم مع الإحصائيات في المسارين (فارغ أو ببيانات) — محلي صافٍ */
+    if (App.handlers && App.handlers.renderDiagnostics) { try { App.handlers.renderDiagnostics(); } catch (e) { console.warn('diagnostics failed', e); } }
+    /* المهمة 33: قبل تحميل المراجعات تُبنى الإحصاءات من تجميعات SQL، ويُحمَّل
+       السجل الكامل بالخلفية ثم يُعاد الرسم منه (نفس الأرقام، مصدر أغنى للتفاصيل) */
+    if (App.state.reviewsLoaded !== 'full') {
+      App.store.statsAggregates().then(function (a) {
+        if (App.state.reviewsLoaded === 'full') { renderStats(); return; }
+        if (!a.totalReviews) {
+          U.getEl('statsOverview').innerHTML = '<div class="empty-state"><div class="empty-icon">📊</div>' +
+            '<div class="empty-title">' + App.t('statsEmpty') + '</div>' +
+            '<div class="empty-sub">' + App.t('newDeckBtnSub') + '</div></div>';
+          App.polish?.stats([]);
+          U.getEl('barChart').innerHTML = '';
+          renderDeckStats();
+          U.getEl('heatmap').innerHTML = '';
+          return;
+        }
+        var agg = { counts: a.dailyCounts, ratings: a.dailyRatings };
+        var period=App.state.chartRange||30;
+        var rangeLabel=period===365?App.t('chartYear'):App.t('chart'+period);
+        var win = aggregateWindow(a, period);
+        var acc = win.n ? Math.round(win.good / win.n * 100) : null;
+        var totalMinutes=Math.round(win.ms/60000), h=Math.floor(totalMinutes/60), m=totalMinutes%60;
+        var timeStr = h > 0 ? h + ' ' + App.t('hoursShort') + ' ' + m + App.t('minutesShort') : m + ' ' + App.t('minutesShort');
+        var cards2 = [
+          [App.t('statReviewed'), U.fmtInt(win.n), '', rangeLabel],
+          [App.t('statAccuracy'), acc == null ? '—' : acc + '%', '', rangeLabel],
+          [App.t('statLongest'), U.fmtInt(streakFromDates(a.activeDates)) + (App.state.lang==='ar'?'':' '+App.t('days')), '', App.t('currentPrefix') + streakDays() + (App.state.lang==='ar'?'':' '+App.t('days'))],
+          [App.t('statTime'), timeStr, '', rangeLabel]
+        ];
+        U.getEl('statsOverview').innerHTML = cards2.map(function (c) {
+          return '<div class="stats-overview-card"><div class="lbl">' + c[0] + '</div><div class="val" style="' + c[2] + '">' + c[1] + '</div><div class="sub">' + c[3] + '</div></div>';
+        }).join('');
+        App.polish?.stats([]);
+        renderBarChart(agg);
+        renderDeckStats();
+        renderHeatmap(agg);
+      }).catch(function (e) { console.warn('stats aggregates failed', e); });
+      App.store.ensureReviews().then(function () {
+        if (App.state.lastView === 'stats') renderStats();
+      }).catch(function () {});
+      return;
+    }
     /* لا مراجعات بعد → حالة فارغة نظيفة بدل أصفار متناثرة */
     if (!App.state.reviews.length) {
       U.getEl('statsOverview').innerHTML = '<div class="empty-state"><div class="empty-icon">📊</div>' +
         '<div class="empty-title">' + App.t('statsEmpty') + '</div>' +
         '<div class="empty-sub">' + App.t('newDeckBtnSub') + '</div></div>';
+      App.polish?.stats([]);
       U.getEl('barChart').innerHTML = '';
-      U.getEl('deckStatsList').innerHTML = '<div class="empty-note">' + App.t('noCardsYet') + '</div>';
+      renderDeckStats();
       U.getEl('heatmap').innerHTML = '';
       return;
     }
-    var r30 = reviewsInDays(30);
+    var period=App.state.chartRange||30;
+    var rangeLabel=period===365?App.t('chartYear'):App.t('chart'+period);
+    var r30 = reviewsInDays(period);
     var acc = accuracyFromReviews(r30);
     var ms30 = r30.reduce(function (s, r) { return s + (r.durationMs || 0); }, 0);
-    var h = Math.floor(ms30 / 3600000), m = Math.round((ms30 % 3600000) / 60000);
+    var totalMinutes=Math.round(ms30/60000), h=Math.floor(totalMinutes/60), m=totalMinutes%60;
     var timeStr = h > 0 ? h + ' ' + App.t('hoursShort') + ' ' + m + App.t('minutesShort') : m + ' ' + App.t('minutesShort');
     var cards = [
-      [App.t('statReviewed'), U.fmtInt(r30.length), '', ''],
-      [App.t('statAccuracy'), acc == null ? '—' : acc + '%', 'color:#6ee7b7', ''],
-      [App.t('statLongest'), U.fmtInt(longestStreak()) + ' ' + App.t('days'), 'color:#fbbf24', App.t('currentPrefix') + streakDays() + ' ' + App.t('days')],
-      [App.t('statTime'), timeStr, '', App.t('last30')]
+      [App.t('statReviewed'), U.fmtInt(r30.length), '', rangeLabel],
+      [App.t('statAccuracy'), acc == null ? '—' : acc + '%', '', rangeLabel],
+      [App.t('statLongest'), U.fmtInt(longestStreak()) + (App.state.lang==='ar'?'':' '+App.t('days')), '', App.t('currentPrefix') + streakDays() + (App.state.lang==='ar'?'':' '+App.t('days'))],
+      [App.t('statTime'), timeStr, '', rangeLabel]
     ];
     U.getEl('statsOverview').innerHTML = cards.map(function (c) {
       return '<div class="stats-overview-card"><div class="lbl">' + c[0] + '</div><div class="val" style="' + c[2] + '">' + c[1] + '</div><div class="sub">' + c[3] + '</div></div>';
     }).join('');
 
+    App.polish?.stats(r30);
     renderBarChart();
     renderDeckStats();
     renderHeatmap();
   }
 
-  function renderBarChart() {
+  /* نافذة الإحصاءات من التجميعات — يعيد (عدد، ناجح، زمن) لآخر N يوم كما تحسبها الصفوف */
+  function aggregateWindow(a, periodDays) {
+    var fromKey = U.todayKey(Date.now() - (periodDays - 1) * DAY);
+    var n = 0, good = 0, ms = 0;
+    Object.keys(a.dailyRatings || {}).forEach(function (d) {
+      if (d < fromKey) return;
+      var day = a.dailyRatings[d];
+      n += day.n; good += day.c2 + day.c3 + day.c4; ms += day.ms;
+    });
+    return { n: n, good: good, ms: ms };
+  }
+
+  function renderBarChart(agg) {
     var range = App.state.chartRange || 30;
     var from = Date.now() - range * DAY;
     var counts = {};
-    App.state.reviews.forEach(function (r) { if (r.ts >= from) { var k = U.todayKey(r.ts); counts[k] = (counts[k] || 0) + 1; } });
+    if (agg && agg.counts) {
+      Object.keys(agg.counts).forEach(function (k) { counts[k] = agg.counts[k]; });
+    } else {
+      (App.state.reviews||[]).forEach(function (r) { if (r.ts >= from) { var k = U.todayKey(r.ts); counts[k] = (counts[k] || 0) + 1; } });
+    }
     var days = [];
-    for (var i = range - 1; i >= 0; i--) days.push(U.todayKey(Date.now() - i * DAY));
+    for (var i=range-1; i>=0; i--){var date=new Date(); date.setDate(date.getDate()-i);days.push(U.todayKey(date.getTime()));}
     var max = 1;
     days.forEach(function (d) { if (counts[d] > max) max = counts[d]; });
     var html = '';
@@ -351,7 +730,7 @@
       var v = counts[d] || 0;
       var h = Math.max(4, Math.round(v / max * 100));
       var cls = 'bar' + (idx === days.length - 1 ? ' today' : '') + (v === 0 ? ' dim' : '');
-      html += '<div class="' + cls + '" style="height:' + h + '%"><span class="bar-tooltip">' + U.fmtInt(v) + '</span></div>';
+      html += '<div title="'+d+' · '+v+'" class="' + cls + '" style="height:' + h + '%"><span class="bar-tooltip">' + U.fmtInt(v) + '</span></div>';
     });
     var chart = U.getEl('barChart');
     chart.innerHTML = html;
@@ -360,19 +739,24 @@
 
   function renderDeckStats() {
     var html = '';
-    App.state.decks.forEach(function (d) {
+    var paths=App.fullDeckPaths?App.fullDeckPaths(App.state.decks):App.state.decks;
+    paths.forEach(function (d) {
       var pct = deckLearnedPct(d.id);
       html += '<div class="deck-stat-row"><div class="deck-stat-color" style="background:' + (d.color || '#8b5cf6') + '"></div>' +
-        '<div class="deck-stat-info"><div class="deck-stat-name">' + U.esc(d.name) + '</div>' +
+        '<div class="deck-stat-info"><div class="deck-stat-name" dir="auto">' + U.esc(d.name) + '</div>' +
         '<div class="deck-stat-bar"><div class="deck-stat-bar-fill" style="width:' + pct + '%;background:' + (d.color || '#8b5cf6') + '"></div></div></div>' +
         '<div class="deck-stat-nums"><b>' + pct + '%</b></div></div>';
     });
     if (!App.state.decks.length) html = '<div class="empty-note">' + App.t('noCardsYet') + '</div>';
     U.getEl('deckStatsList').innerHTML = html;
   }
-  function renderHeatmap() {
+  function renderHeatmap(agg) {
     var counts = {};
-    App.state.reviews.forEach(function (r) { var k = U.todayKey(r.ts); counts[k] = (counts[k] || 0) + 1; });
+    if (agg && agg.counts) {
+      Object.keys(agg.counts).forEach(function (k) { counts[k] = agg.counts[k]; });
+    } else {
+      (App.state.reviews||[]).forEach(function (r) { var k = U.todayKey(r.ts); counts[k] = (counts[k] || 0) + 1; });
+    }
     var days = [];
     for (var i = 90; i >= 0; i--) days.push(U.todayKey(Date.now() - i * DAY));
     var html = '';
@@ -392,36 +776,132 @@
   }
 
   /* ---------- STUDY CARD (تصميم v21 الزجاجي ثلاثي الأبعاد) ---------- */
-  /* ألوان أدوات التعريف الألمانية — من التصميم الجديد؛ للغات الأخرى لون محايد */
+  /* ألوان أدوات التعريف الألمانية — من التصميم الجديد؛ للغات الأخرى لون محايد.
+     (+T25) كل لفظ يحمل مفتاح key: القيم الحرفية تبقى أساس النموذج (pvModel)،
+     والنص المرسوم يستخدم متغيرات السمة (--fx-der/die/das) كي تتباين الألوان
+     مع خلفية البطاقة في السمات الثلاث (داكن/أبيض/رملي) — modelOk للقيم الحرفية سليم. */
   var FX_COLORS = {
-    der: { text: '#2563eb', soft: '#bfdbfe', glow: 'rgba(37,99,235,.20)' },
-    die: { text: '#db2777', soft: '#fbcfe8', glow: 'rgba(219,39,119,.18)' },
-    das: { text: '#059669', soft: '#a7f3d0', glow: 'rgba(5,150,105,.18)' }
+    der: { key: 'der', text: '#2563eb', soft: '#bfdbfe', glow: 'rgba(37,99,235,.20)' },
+    die: { key: 'die', text: '#db2777', soft: '#fbcfe8', glow: 'rgba(219,39,119,.18)' },
+    das: { key: 'das', text: '#059669', soft: '#a7f3d0', glow: 'rgba(5,150,105,.18)' }
   };
-  var FX_NEUTRAL = { text: '#a78bfa', soft: 'rgba(139,92,246,.45)', glow: 'rgba(139,92,246,.22)' };
+  var FX_NEUTRAL = { key: 'art-neutral', text: '#a78bfa', soft: 'rgba(139,92,246,.45)', glow: 'rgba(139,92,246,.22)' };
   var AR_RE = /[\u0600-\u06FF]/;
 
+  /* (+T25) لون متوافق مع السمة الحالية: var() يُحسم في الواجهة حسب السمة على body —
+     السمات الداكنة أفتح درجة والأبيض/الرملي أعمق — والقيم في styles.css */
+  function fxCol(col) { return 'var(--fx-' + ((col && col.key) || 'art-neutral') + ')'; }
+  function fxSoft(col) { return 'var(--fx-' + ((col && col.key) || 'art-neutral') + '-soft)'; }
+  function fxGlow(col) { return 'var(--fx-' + ((col && col.key) || 'art-neutral') + '-glow)'; }
+
+  /* المهمة 13: نموذج وجه المعاينة — نفس منطق renderStudyCard (أداة التعريف الملونة + الاتجاه)
+     معزول هنا كي تستخدمه معاينة الإضافة دون نسخ المنطق أو إنشاء مسار موازٍ */
+  function pvModel(front) {
+    var m = /^(der|die|das)\s+(.+)$/i.exec((front || '').trim());
+    var col = m ? (FX_COLORS[m[1].toLowerCase()] || FX_NEUTRAL) : FX_NEUTRAL;
+    return {
+      article: m ? m[1] : null,
+      word: m ? m[2] : (front || '').trim(),
+      col: col,
+      dir: AR_RE.test((front || '').charAt(0)) ? 'rtl' : 'ltr'
+    };
+  }
+
   function intervalLabel(days, minutes) {
-    if (minutes) return minutes + ' ' + App.t('minutesShort');
+    if (minutes) {
+      if (minutes >= 60 && !days) {
+        var h = Math.round(minutes / 60);
+        return h + ' ' + (App.state && App.state.lang === 'ar' ? (h === 1 ? 'ساعة' : (h === 2 ? 'ساعتين' : (h <= 10 ? 'ساعات' : 'ساعة'))) : 'h');
+      }
+      return minutes + ' ' + App.t('minutesShort');
+    }
     if (days === 1) return '1 ' + App.t('day');
     if (days < 30) return days + ' ' + App.t('days');
     if (days < 365) return Math.round(days / 30) + ' ' + App.t('month');
     return Math.round(days / 365) + ' ' + App.t('year');
   }
 
-  /* تمييز الكلمة داخل الجملة بلونها (من التصميم الجديد) — على نص مُهرَّب */
-  function highlightExample(sentence, word, color) {
-    var safe = U.esc(sentence);
-    if (!word) return safe;
-    var w = U.esc(word);
-    var idx = safe.toLowerCase().indexOf(w.toLowerCase());
-    if (idx === -1) return safe;
-    return safe.slice(0, idx) +
-      '<span style="color:' + color + '; font-weight:900;">' + safe.slice(idx, idx + w.length) + '</span>' +
-      safe.slice(idx + w.length);
+  /* (+15) الموعد الفعلي المتوقع على زر التقييم: وقت اليوم للمنسية (بعد 10 دقائق)،
+     وتاريخ قصير للفواصل الأطول — بجانب طول الفاصل على الزر نفسه */
+  function dueDateLabel(days, minutes) {
+    var target = Date.now() + (minutes ? minutes * 60000 : days * 86400000);
+    var d = new Date(target);
+    var lang = (App.state.profile && App.state.profile.uiLang) ||
+               (App.state.settings && App.state.settings.uiLang) ||
+               (document.documentElement && document.documentElement.lang) || 'ar';
+    try {
+      return new Intl.DateTimeFormat(lang, minutes ? { hour: '2-digit', minute: '2-digit' } : { day: 'numeric', month: 'short' }).format(d);
+    } catch (e) {
+      return minutes ? (d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0')) : (d.getDate() + '/' + (d.getMonth() + 1));
+    }
   }
 
-  /* ملاءمة حجم الكلمة الأمامية تلقائياً مع مساحة البطاقة (من التصميم الجديد) */
+  /* (+15) ترتيب أزرار التقييم: كلاسيكي (سهل أولاً — الاختصارات القديمة 1=سهل … 4=صعب
+     جداً) أو Anki (النسيان أولاً 1=نسيت … 4=سهل). يعيد خريطة المفاتيح للترتيب المعروض
+     نفسه كي تطابق لوحة المفاتيح الأزرار في الحالتين، ويحفظها على App.study.keyMap */
+  var keyIndexByRate = {};
+  function applyRatingOrder() {
+    var anki = App.state.settings && App.state.settings.ratingOrder === 'anki';
+    var order = anki ? ['again', 'hard', 'good', 'easy'] : ['easy', 'good', 'hard', 'again'];
+    var bar = U.qs('.fx-srs-bar');
+    if (bar) {
+      var btns = bar.querySelectorAll('.srs-btn');
+      Array.prototype.forEach.call(btns, function (b) {
+        var rate = b.getAttribute('data-rate');
+        /* موضع التقييم في الترتيب المعروض لا موضعه في DOM — الأزرار نفسها تُرتب CSS */
+        var pos = order.indexOf(rate) + 1;
+        b.style.order = String(pos || 1);
+        var k = b.querySelector('.srs-key');
+        if (k) k.textContent = String(pos || 1);
+        if (rate) keyIndexByRate[rate] = pos - 1;
+      });
+    }
+    if (App.study) App.study.keyMap = order;
+    return order;
+  }
+
+  /* تمييز الكلمة داخل الجملة بلونها — على نص مُهرَّب.
+     (+15) الصيغة المصرفة تظهر كاملة: نبرز لفظ الجملة كاملاً (überzeugendes) حين
+     يبدأ بصيغة اللفظ (überzeugend) لا المقطع المطابق فقط، ومطابقة حدود الكلمة
+     على النص الخام ثم تهريب كل قطعة على حدة */
+  function highlightExample(sentence, word, color) {
+    if (!word) return U.esc(sentence);
+    var m = null;
+    try {
+      var re = new RegExp(word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[^\\s.,;:!؟?"\'()\\[\\]]*', 'i');
+      m = re.exec(String(sentence));
+    } catch (e) { m = null; }
+    if (!m || m[0] === undefined) return U.esc(sentence);
+    var i = m.index, token = m[0];
+    return U.esc(String(sentence).slice(0, i)) +
+      '<span style="color:' + color + '; font-weight:900;">' + U.esc(token) + '</span>' +
+      U.esc(String(sentence).slice(i + token.length));
+  }
+
+  /* (+26) سقف حجم الخط حسب طول كل جملة — حدود معلنة: كلمة قصيرة تكبر، جملة طويلة تصغر،
+     والقيم كلها أقل من الحد الأقصى القديم (الخط الضخم 72px أُزيل بطلب صاحب المشروع) */
+  function sentenceFontCap(text) {
+    var len = (text || '').trim().length;
+    if (len <= 12) return 40;
+    if (len <= 20) return 34;
+    if (len <= 34) return 28;
+    if (len <= 55) return 23;
+    if (len <= 80) return 20;
+    return 17;
+  }
+
+  /* (+26) النص المعروض فعلياً للوجه الأمامي: أداة التعريف + مسافة + اللفظ —
+     لأن span الأداة لا يحمل مسافة نصية بينما العرض البصري يحملها */
+  function frontDisplayText() {
+    var articleEl = U.getEl('articleEl'), wordEl = U.getEl('wordEl');
+    if (!wordEl) return '';
+    var a = (articleEl && articleEl.style.display !== 'none') ? articleEl.textContent + ' ' : '';
+    return (a + wordEl.textContent).replace(/\s+/g, ' ').trim();
+  }
+
+  /* ملاءمة حجم الكلمة الأمامية تلقائياً مع مساحة البطاقة (من التصميم الجديد)
+     (+26) التكييف الآن بمرحلتين: سقف حسب طول الجملة قبل أي فيض، ثم حلقة التصغير
+     للحماية من الفيض (MIN_SIZE=14 كما هو) */
   function fitFrontWord() {
     var wordArea = U.getEl('wordArea'), wordH2 = U.getEl('wordH2');
     if (!wordArea || !wordH2) return;
@@ -430,6 +910,10 @@
     var maxW = wordArea.clientWidth;
     if (!maxH || !maxW) return;
     var fontSize = parseFloat(getComputedStyle(wordH2).fontSize) || 48;
+    /* (+26) المرحلة 1: سقف الطول — كل جملة تحصل على حجمها المناسب ضمن الحدود */
+    var cap = sentenceFontCap(frontDisplayText());
+    if (fontSize > cap) { fontSize = cap; wordH2.style.fontSize = fontSize + 'px'; }
+    if (App.layout) { App.layout.fitFront(wordArea,wordH2,cap);return; }
     var guard = 0;
     var MIN_SIZE = 14;
     while ((wordH2.scrollHeight > maxH + 1 || wordH2.scrollWidth > maxW + 1) && fontSize > MIN_SIZE && guard < 180) {
@@ -439,13 +923,159 @@
     }
   }
 
+  /* (+26) تكييف خط الوجه الخلفي حسب طول كل جملة: اللفظ الألماني والمعنى العربي —
+     نفس السقوف المعلنة، مع حارس قياس آمن لبيئات الاختبار المعزولة */
+  function fitBackSides() {
+    var els = [U.getEl('backWordEl'), U.getEl('translationEl')];
+    if(App.layout){App.layout.fitBack(els,sentenceFontCap);return;}
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (!el) continue;
+      el.style.fontSize = '';
+      var cap = sentenceFontCap((el.textContent || '').replace(/\s+/g, ' ').trim());
+      var cur = NaN;
+      try { cur = parseFloat(getComputedStyle(el).fontSize); } catch (e) { cur = NaN; }
+      if (!cur) continue; /* بلا قياس (شيم اختبار) — يبقى سقف CSS وحده */
+      if (cur > cap) el.style.fontSize = cap + 'px';
+      var guard = 0;
+      while ((el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1) && cur > 14 && guard < 180) {
+        cur -= 1;
+        el.style.fontSize = cur + 'px';
+        guard++;
+      }
+    }
+  }
+
+  /* ═════════ المهمة 16: لوحة «اكتب أحياناً» — تمرين كتابة قصير بعد تثبيت التقييم ═════════
+     تحل محل البطاقة وشريط التقييم كلياً حتى إنهاء التمرين (نجاحاً أو كشفاً أو تخطياً).
+     لا تعرض الحل مسبقاً: المعنى + نص طلب الأداة + سياق مقنّع، أو إملاء صوتي اختياري. */
+  function hideDictation() {
+    var panel = U.getEl('dictationPanel');
+    if (panel) panel.style.display = 'none';
+    var fc = U.getEl('flashCard');
+    if (fc) fc.style.visibility = '';
+    var fwHide = U.getEl('flipWrap');
+    if (fwHide) fwHide.style.display = '';
+  }
+
+  function renderDictation() {
+    var s = App.state.session;
+    var panel = U.getEl('dictationPanel');
+    var d = s && s.dictation;
+    if (!panel) return;
+    if (!d || !d.active) { hideDictation(); return; }
+    var card = d.card;
+    /* إخفاء البطاقة وشريط التقييم وشاشة الانتظار — التمرين يحل محلها */
+    var fc = U.getEl('flashCard');
+    if (fc) fc.style.visibility = 'hidden';
+    var rr = U.getEl('rateRow');
+    if (rr) rr.classList.remove('show');
+    var fwDict = U.getEl('flipWrap');
+    if (fwDict) fwDict.style.display = 'none';
+    var waitEl = U.getEl('relearnWait');
+    if (waitEl) waitEl.style.display = 'none';
+    App.tts.cancel();
+    updateUndoBtn();
+
+    /* التقدم يثبت على موضع البطاقة الحالية حتى إنهاء التمرين */
+    U.getEl('progressText').textContent = U.fmtInt(s.idx + 1) + ' / ' + U.fmtInt(s.queue.length);
+    U.getEl('progressBar').style.width = ((s.idx + 1) / s.queue.length * 100) + '%';
+
+    /* المطلوب: المعنى + نص صريح لطلب الأداة (تُطالَب فقط إذا نصّ السؤال عليها — الملحق) */
+    var artNote = d.requireArticle ? App.t('dictWithArticle') : App.t('dictNoArticle');
+    U.getEl('dictPrompt').innerHTML =
+      '<span class="dict-req">' + U.esc(artNote) + '</span>' +
+      '<span class="dict-meaning" dir="auto">' + U.esc(card.back || '') + '</span>';
+
+    /* السياق: الجملة بموضع اللفظ مقنّعاً (يحدد الصيغة المطلوبة دون كشف الحل) أو الترجمة */
+    var ctxEl = U.getEl('dictContext');
+    if (d.promptMode === 'audio') {
+      ctxEl.style.display = 'none';
+      U.getEl('dictPrompt').style.display = 'none'; /* الإملاء الصوتي: بلا نص كاشف */
+    } else {
+      U.getEl('dictPrompt').style.display = '';
+      var ctx = App.dictation.maskedContext(card);
+      if (ctx.mask) {
+        ctxEl.textContent = ctx.mask;
+        ctxEl.setAttribute('dir', AR_RE.test(String(ctx.mask).charAt(0)) ? 'rtl' : 'ltr');
+        ctxEl.style.display = '';
+      } else ctxEl.style.display = 'none';
+    }
+
+    /* زر الإملاء الصوتي الاختياري — يظهر فقط عند توفر صوت فعلي */
+    var ab = U.getEl('dictAudioBtn');
+    if (ab) ab.style.display = App.dictation.audioAvailable(d) ? '' : 'none';
+
+    /* أول عرض: تفريغ الحقل والتغذية (إعادة العرض لاحقاً تحفظ حالة الحقل) */
+    if (!d._rendered) {
+      d._rendered = true;
+      var inp = U.getEl('dictInput');
+      inp.value = '';
+      inp.disabled = false;
+      inp.readOnly = false;
+      U.getEl('dictFeedback').style.display = 'none';
+      U.getEl('dictFeedback').innerHTML = '';
+      var selfEl = U.getEl('dictSelf');
+      if (selfEl) selfEl.style.display = 'none';
+      U.getEl('dictNext').style.display = 'none';
+      U.getEl('dictReveal').style.display = '';
+      U.getEl('dictHint').style.display = '';
+      U.getEl('dictSubmit').style.display = '';
+      var sk = U.getEl('dictSkip');
+      sk.textContent = App.t('dictSkip');
+      sk.style.display = '';
+      setTimeout(function () { try { inp.focus(); } catch (e0) {} }, 60);
+    }
+
+    panel.style.display = '';
+  }
+
+  /* بعد النجاح أو الكشف: تعطيل الحقل وإظهار زر «التالي» — ما بعد الكشف تدريب إضافي
+     بلا احتساب نجاح مستقل (السجل يعلّمه ok=false حصراً) */
+  function renderDictationDone(d) {
+    var inp = U.getEl('dictInput');
+    if (inp) { inp.disabled = true; }
+    U.getEl('dictSubmit').style.display = 'none';
+    U.getEl('dictHint').style.display = 'none';
+    U.getEl('dictReveal').style.display = 'none';
+    U.getEl('dictSkip').style.display = 'none';
+    U.getEl('dictNext').style.display = '';
+    if (d.revealed) {
+      var note = U.getEl('dictNote');
+      if (note) { note.textContent = App.t('dictRevealedNote'); note.style.display = ''; }
+    }
+  }
+
+  async function maskedImage(src,masks){
+    const im=new Image();im.src=src;await im.decode();
+    const scale=Math.min(1,1800/Math.max(im.naturalWidth,im.naturalHeight));
+    const canvas=document.createElement('canvas');
+    const w=canvas.width=Math.max(1,Math.round(im.naturalWidth*scale));
+    const h=canvas.height=Math.max(1,Math.round(im.naturalHeight*scale));
+    const c=canvas.getContext('2d');c.drawImage(im,0,0,w,h);
+    for(const v of masks){
+      c.fillStyle=v.target?'#d85649':'#e5c972';c.beginPath();
+      if(v.shape==='ellipse')c.ellipse((v.x+v.w/2)*w,(v.y+v.h/2)*h,v.w*w/2,v.h*h/2,0,0,Math.PI*2);
+      else c.rect(v.x*w,v.y*h,v.w*w,v.h*h);
+      c.fill();
+    }
+    return canvas.toDataURL();
+  }
   function renderStudyCard() {
     var s = App.state.session;
-    if (!s || !s.queue.length) return;
+    /* (+25) حرس: لا بطاقة عند الموضع الحالي (الجلسة انتهت/الطابور مرّ) — خروج صامت
+       بدل انفجار مؤقت الميزانية أو tick على جلسة مكتملة (موروث 1.9.0) */
+    if (!s || !s.queue.length || s.idx >= s.queue.length || !s.queue[s.idx]) return;
+
+    /* المهمة 16: تمرين كتابة نشط — اللوحة تحل محل البطاقة وشريط التقييم كلياً */
+    if (s.dictation && s.dictation.active) { App.render.renderDictation(); return; }
+
+    hideDictation(); /* عودة طبيعية للبطاقة: اللوحة تخفى والبطاقة تعود ظاهرة */
 
     /* إرجاع البطاقة فوراً للوجه الأمامي بدون أنيميشن لمنع رؤية إجابة البطاقة التالية */
     var f = U.getEl('flashCard');
     if (f) {
+      f.style.visibility = ''; /* خرجنا من شاشة الانتظار إن كانت ظاهرة */
       f.style.transition = 'none';
       f.classList.remove('flipped');
       void f.offsetHeight; /* فرض تطبيق التغيير فوراً */
@@ -453,7 +1083,13 @@
     }
     var rateRow = U.getEl('rateRow');
     if (rateRow) rateRow.classList.remove('show');
+    var fwReset = U.getEl('flipWrap');
+    if (fwReset) fwReset.style.display = '';
     App.tts.cancel();
+    /* المهمة 03: إخفاء شاشة الانتظار + زر التراجع يظهر فقط لآخر حدث قابل للرجوع */
+    var waitEl = U.getEl('relearnWait');
+    if (waitEl) waitEl.style.display = 'none';
+    updateUndoBtn();
 
     var card = s.queue[s.idx];
     var front = s.dir === 'reverse' ? card.back : card.front;
@@ -463,6 +1099,20 @@
     U.getEl('progressText').textContent = U.fmtInt(s.idx + 1) + ' / ' + U.fmtInt(s.queue.length);
     U.getEl('progressBar').style.width = ((s.idx + 1) / s.queue.length * 100) + '%';
 
+    /* (+24) سطر الميزانية الزمنية — يظهر فقط في الجلسة الميزَّنة */
+    var bl = U.getEl('studyBudgetLine');
+    if (bl) {
+      if (s.budgeted) {
+        var remainMin = Math.max(0, Math.ceil((s.budgetMs - (Date.now() - s.startedAt)) / 60000));
+        bl.textContent = s.budgetUp
+          ? (App.t('budgetUpLine') || 'انتهت الميزانية — الجلسة تنتهي بعد البطاقة الحالية')
+          : (App.t('budgetLine').replace('{n}', U.fmtInt(remainMin)).replace('{p}', String(Math.round(s.plannedMs / 60000))));
+        bl.style.display = 'inline-flex';
+      } else {
+        bl.style.display = 'none';
+      }
+    }
+
     /* الكلمة الأمامية (بلغة التعلم) + أداة التعريف الملونة إن وُجدت */
     var articleEl = U.getEl('articleEl'), wordEl = U.getEl('wordEl'), wordH2 = U.getEl('wordH2');
     var col = FX_NEUTRAL;
@@ -471,17 +1121,17 @@
       col = FX_COLORS[m[1].toLowerCase()] || FX_NEUTRAL;
       articleEl.textContent = m[1];
       articleEl.style.display = '';
-      articleEl.style.color = col.text;
+      articleEl.style.color = fxCol(col);
       wordEl.textContent = m[2];
     } else {
       articleEl.style.display = 'none';
       wordEl.textContent = front;
     }
     wordH2.setAttribute('dir', AR_RE.test((front || '').charAt(0)) ? 'rtl' : 'ltr');
-    U.getEl('frontGlow').style.setProperty('--glow', col.glow);
+    U.getEl('frontGlow').style.setProperty('--glow', fxGlow(col));
     var ttsBtnEl = U.getEl('ttsBtn');
-    ttsBtnEl.style.color = col.text;
-    ttsBtnEl.style.borderColor = col.soft;
+    ttsBtnEl.style.color = fxCol(col);
+    ttsBtnEl.style.borderColor = fxSoft(col);
 
     /* الشارات: مستوى CEFR + أول وسم */
     var lv = U.getEl('levelBadge');
@@ -504,21 +1154,50 @@
       else cefrEl.style.display = 'none';
     }
 
-    /* الوجه الخلفي (بلغة المستخدم): الترجمة + المثال + تذييل البطاقة */
-    U.getEl('translationEl').textContent = back;
+    /* الوجه الخلفي (+15): اللفظ أعلى المعنى — اللفظ جهة لغة الهدف والمعنى جهة المستخدم */
+    var term = (s.dir === 'reverse') ? back : front;
+    var meaning = (s.dir === 'reverse') ? front : back;
+    U.getEl('translationEl').textContent = meaning;
+    /* (+15) اتجاه المعنى يتبع نصه (العربية rtl حتى في واجهة بأخرى) */
+    U.getEl('translationEl').setAttribute('dir', AR_RE.test((meaning || '').charAt(0)) ? 'rtl' : 'ltr');
+    var bw = U.getEl('backWordEl');
+    var mTerm = /^(der|die|das)\s+(.+)$/i.exec((term || '').trim());
+    var colTerm = mTerm ? (FX_COLORS[mTerm[1].toLowerCase()] || FX_NEUTRAL) : col;
+    if (mTerm) {
+      bw.innerHTML = '<span style="color:' + fxCol(colTerm) + '">' + U.esc(mTerm[1]) + '</span> <span>' + U.esc(mTerm[2]) + '</span>';
+    } else {
+      bw.textContent = term || '';
+    }
+    bw.setAttribute('dir', AR_RE.test((term || '').charAt(0)) ? 'rtl' : 'ltr');
     var exBlock = U.getEl('exampleBlock');
+    var exTrToggle = U.getEl('exTrToggle');
+    var exTr = U.getEl('exampleTranslation');
+    const extra=U.getEl('moreExamples');
+    if(extra?.firstElementChild&&extra.lastElementChild){
+      extra.open=false;
+      const m=App.state.meanings?.find(v=>v.id===card.meaningId);
+      const rows=(m?.examples||[]).slice(1).filter(x=>x.text&&x.text!==card.example);
+      extra.hidden=!rows.length;
+      extra.firstElementChild.textContent=m?.examples?.[0]?.source==='story-ai'?'الجملة الأصلية من القصة':'أمثلة إضافية · '+rows.length;
+      extra.lastElementChild.innerHTML=rows.map(x=>'<p dir="auto">'+U.esc(x.text)+'</p>'+(x.translation?'<small dir="auto">'+U.esc(x.translation)+'</small>':'')).join('');
+    }
     if (card.example) {
-      var exWord = m ? m[2] : (front.length <= 40 ? front : '');
-      U.getEl('exampleEl').innerHTML = highlightExample(card.example, exWord, col.text);
-      var exTr = U.getEl('exampleTranslation');
-      if (card.exampleTranslation) { exTr.textContent = card.exampleTranslation; exTr.style.display = ''; }
-      else exTr.style.display = 'none';
+      /* (+15) جملة ألمانية بارزة تُظلَّل فيها الصيغة المصرفة الفعلية كاملة */
+      var exWord = mTerm ? mTerm[2] : (term.length <= 40 ? term : '');
+      U.getEl('exampleEl').innerHTML = highlightExample(card.example, exWord, fxCol(colTerm));
+      if (card.exampleTranslation) {
+        exTr.textContent = card.exampleTranslation;
+        exTr.style.display = 'none'; /* ترجمة المثال قابلة للإخفاء — تُكشف بضغطة */
+        if (exTrToggle) { exTrToggle.style.display = ''; exTrToggle.textContent = App.t('showTranslation'); }
+      } else {
+        exTr.style.display = 'none';
+        if (exTrToggle) exTrToggle.style.display = 'none';
+      }
       exBlock.style.display = '';
-    } else exBlock.style.display = 'none';
-
-    var fw = U.getEl('fullWordEl');
-    if (m) fw.innerHTML = '<span style="color:' + col.text + '">' + U.esc(m[1]) + '</span> <span>' + U.esc(m[2]) + '</span>';
-    else fw.textContent = front;
+    } else {
+      exBlock.style.display = 'none';
+      if (exTrToggle) exTrToggle.style.display = 'none';
+    }
 
     var st = card.srs;
     var statusKey = st && st.status === 'new' ? 'newTag' : (st && st.status === 'learning' ? 'learningTag' : 'reviewTag');
@@ -530,46 +1209,167 @@
     var audio = U.getEl('audioBadge');
     if (audio) audio.style.display = 'none';
 
-    /* صورة البطاقة: تظهر كخلفية للبطاقة مع تعتيم أنيق */
+    /* (+32) صورة البطاقة على الوجه الأمامي: عنصر img مصغّر أسفل الكلمة —
+       لم تعد خلفية مموّهة لكامل البطاقة فوقها الكتابة. تُخفى في الاتجاه الإنتاجي
+       (reverse) كي لا تُظهر صورة المعنى قبل قلب البطاقة */
     var bgEl = U.getEl('flashCardBg');
     var fxFront = U.qs('.fx-front');
     var imgEl = U.getEl('flashImage');
-    if (imgEl) { imgEl.style.display = 'none'; imgEl.src = ''; }
-
-    if (card.imagePath && s.dir !== 'reverse') {
-      var wantPath = card.imagePath;
-      if (bgEl) bgEl.setAttribute('data-cur-path', wantPath);
-      App.handlers.imagePathToSrc(wantPath).then(function (src) {
-        if (src && bgEl && bgEl.getAttribute('data-cur-path') === wantPath) {
-          bgEl.style.backgroundImage = 'url("' + src.replace(/"/g, '\\"') + '")';
-          bgEl.style.display = 'block';
-          if (fxFront) fxFront.classList.add('has-bg-image');
-        }
-      });
-    } else {
-      if (bgEl) {
-        bgEl.style.display = 'none';
-        bgEl.style.backgroundImage = '';
-        bgEl.setAttribute('data-cur-path', '');
+    if (bgEl) {
+      bgEl.style.display = 'none';
+      bgEl.style.backgroundImage = '';
+      bgEl.setAttribute('data-cur-path', '');
+    }
+    if (fxFront) fxFront.classList.remove('has-bg-image');
+    if (imgEl) {
+      imgEl.style.display = 'none';
+      imgEl.removeAttribute('src');
+      imgEl.setAttribute('data-cur-path', '');
+      if (card.imagePath && s.dir !== 'reverse') {
+        var wantPath = card.imagePath;
+        imgEl.setAttribute('data-cur-path', wantPath);
+        const masks=App.importedFace?.(App.state.meanings?.find(v=>v.id===card.meaningId),card.id)?.masks;
+        imgEl.dataset.question=card.id;
+        App.handlers.imagePathToSrc(wantPath).then(async function (src) {
+          if(src&&masks?.length)src=await maskedImage(src,masks);
+          if (src && imgEl.dataset.question===card.id && imgEl.getAttribute('data-cur-path') === wantPath) {
+            imgEl.src = src;
+            imgEl.style.display = '';
+          }
+        }).catch(()=>{if(imgEl.dataset.question===card.id)U.toast('تعذّر عرض الصورة','error');});
       }
-      if (fxFront) fxFront.classList.remove('has-bg-image');
     }
 
-    /* فترات التكرار المتوقعة على أزرار التقييم (منطق SM-2 كما هو) */
-    var prev = App.srs.preview(card.srs || App.srs.newState(Date.now()));
-    U.getEl('intAgain').textContent = intervalLabel(0, 10);
-    U.getEl('intHard').textContent = intervalLabel(prev.hard.days, 0);
-    U.getEl('intGood').textContent = intervalLabel(prev.good.days, 0);
-    U.getEl('intEasy').textContent = intervalLabel(prev.easy.days, 0);
+    /* (+27) صورة المعنى تبقى ظاهرة عند القلب على الوجه الخلفي:
+       صورة ← اللفظ بلغة التعلم ← المعنى ← الجملة — في الاتجاهين */
+    const noun=U.getEl('packNoun');
+    if(noun){
+      noun.textContent='';noun.hidden=true;
+      const m=App.state.meanings?.find(v=>v.id===card.meaningId);
+      if(m?.language==='de'&&Array.isArray(m.ankiFields)){
+        const field=name=>m.ankiFields.find(f=>f.name===name)?.value?.trim();
+        const article=field('ArticleDisplay'),plural=field('Plural');
+        if(article&&/^(der|die|das)$/.test(article)){
+          noun.hidden=false;noun.append(article+' '+m.lemma);
+          if(plural){
+            noun.append('  ·  ');
+            const el=document.createElement(m.media?.audioPlural?'button':'span');el.textContent=plural;
+            if(m.media?.audioPlural){el.type='button';el.textContent+='  ▷';el.title='نطق الجمع';el.onclick=e=>{e.stopPropagation();App.audio.playSource(m.media.audioPlural);};}
+            noun.append(el);
+          }
+        }
+      }
+    }
+    var backImg = U.getEl('backImageEl');
+    if (backImg) {
+      if (card.imagePath) {
+        backImg.style.display='none';
+        backImg.removeAttribute('src');
+        backImg.setAttribute('data-cur-path', card.imagePath);
+        App.handlers.imagePathToSrc(card.imagePath).then(function (src) {
+          var currentImage = backImg.getAttribute('data-cur-path') === card.imagePath;
+          if (!currentImage) return;
+          if (src) {
+            backImg.src = src;
+            backImg.style.display = '';
+          } else {
+            backImg.style.display = 'none';
+            backImg.removeAttribute('src');
+          }
+        });
+      } else {
+        backImg.style.display = 'none';
+        backImg.removeAttribute('src');
+        backImg.setAttribute('data-cur-path', '');
+      }
+    }
+
+    /* فترات التكرار المتوقعة + الموعد الفعلي المتوقع على أزرار التقييم (+15، +17 عبر المحرك المختار) */
+    var area=U.getEl('wordArea');if(area)area.scrollTop=0;
+    var backScroll=document.querySelector('#flashCard .fx-back-scroll');if(backScroll)backScroll.scrollTop=0;
+    var prev = App.engine.preview(card);
+    ['again','hard','good','easy'].forEach(function(rating){
+      var timing=prev[rating]||{};
+      var days=timing.days||0, minutes=timing.minutes||0;
+      if(!days && !minutes && rating==='again') minutes=10;
+      U.getEl('int'+rating.charAt(0).toUpperCase()+rating.slice(1)).textContent =
+        intervalLabel(days, minutes);
+    });
+    applyRatingOrder();
 
     s.cardShownAt = Date.now();
     requestAnimationFrame(fitFrontWord);
+    requestAnimationFrame(fitBackSides); /* (+26) تكييف خط الوجه الخلفي حسب كل جملة */
+    /* (+15) صوت الكلمة تلقائياً في الفهم فقط: الوجه الأمامي بلغة الهدف، وبصوت جديد
+       لهذه البطاقة في هذه الجلسة (لا إعادة عند التراجع أو إعادة العرض نفسها).
+       الاتجاه الإنتاجي (reverse) بلا صوت تلقائي — لا يُكشف الحل بالصوت */
+    var shownKey = card.id + ':' + s.idx + ':' + (s.startedAt || 0);
+    if (App.state.settings.autoTts && s.dir !== 'reverse' && App.study && App.study._shownAudioKey !== shownKey) {
+      App.study._shownAudioKey = shownKey;
+      App.study.playWordAudio(card);
+    }
+  }
+
+  /* المهمة 03: زر التراجع — يظهر فقط حين يتوفر حدث واحد قابل للرجوع (آخر تقييم) */
+  function undoAvailable() {
+    var s = App.state.session;
+    if (!s || !s.lastUndo) return false;
+    return s.lastUndo.idx >= 0 && s.idx === s.lastUndo.idx + 1 && !s.rateBusy;
+  }
+  function updateUndoBtn() {
+    var b = U.getEl('undoRateBtn');
+    if (b) b.style.display = undoAvailable() ? '' : 'none';
+  }
+  /* شاشة الانتظار: الطابور فارغ وبطاقة منسية تنتظر عودتها — اعرض موعدها */
+  function renderStudyWait() {
+    var s = App.state.session;
+    if (!s || !s.relearn || !s.relearn.length) return;
+    hideDictation(); /* المهمة 16: اللوحة تخفى على شاشة الانتظار */
+    var now = Date.now();
+    var next = null;
+    for (var i = 0; i < s.relearn.length; i++) {
+      if (!next || s.relearn[i].dueAt < next.dueAt) next = s.relearn[i];
+    }
+    var waitEl = U.getEl('relearnWait'), subEl = U.getEl('relearnWaitSub');
+    var cardWrap = U.getEl('flashCard');
+    if (waitEl) waitEl.style.display = '';
+    if (cardWrap) cardWrap.style.visibility = 'hidden';
+    var rateRow = U.getEl('rateRow');
+    if (rateRow) rateRow.classList.remove('show');
+    if (subEl) {
+      if (next) {
+        var mins = Math.max(0, Math.ceil((next.dueAt - now) / 60000));
+        subEl.textContent = mins > 0
+          ? (App.tf('relearnWaitSub', { n: U.fmtInt(mins) }) || 'تعود البطاقة المنسية بعد ~' + mins + ' دقيقة — يمكنك إنهاء الجلسة والعودة لاحقاً')
+          : 'حلّ موعد البطاقة الآن — ابدأ للمتابعة';
+      } else {
+        /* اكتمال الطابور مع إمكانية تراجع عن آخر تقييم */
+        subEl.textContent = App.t('queueDoneSub') || 'أنهيت كل بطاقات الطابور — يمكنك التراجع عن آخر تقييم أو إنهاء الجلسة';
+      }
+    }
   }
 
   function renderSessionEnd(stats) {
+    hideDictation(); /* المهمة 16: اللوحة تخفى على شاشة النهاية */
     U.getEl('endCards').textContent = U.fmtInt(stats.count);
     U.getEl('endAccuracy').textContent = stats.accuracy + '%';
     U.getEl('endTime').textContent = U.fmtTime(stats.ms);
+    /* (+24) متبقي الميزانية الزمنية — يظهر فقط لجلسة ميزانية، والمؤجّل لم يُسجّل نجاحاً */
+    var rem = U.getEl('sessionRemainder');
+    if (rem) {
+      if (stats.budgeted) {
+        var mins = Math.max(1, Math.round((stats.budgetMs || 0) / 60000));
+        var usedMins = Math.max(0, Math.round((stats.usedMs || 0) / 60000));
+        rem.innerHTML = '<div class="session-remainder-title">' + U.esc(App.t('sessionRemainderTitle').replace('{n}', String(mins))) + '</div>' +
+          '<div class="session-remainder-row"><span>' + U.esc(App.t('sessionRemainderDue').replace('{n}', U.fmtInt(stats.remainDue || 0))) + '</span>' +
+          '<span>' + U.esc(App.t('sessionRemainderNew').replace('{n}', U.fmtInt(stats.remainNew || 0))) + '</span></div>' +
+          '<div class="session-remainder-note">' + U.esc(App.t('sessionRemainderNote')) + '</div>';
+        rem.style.display = 'block';
+      } else {
+        rem.style.display = 'none';
+        rem.innerHTML = '';
+      }
+    }
   }
 
   /* ---------- FORMS / SELECTS ---------- */
@@ -581,7 +1381,7 @@
     if (includeAll) {
       html += '<option value="all">' + App.t('allDecks') + '</option>';
     }
-    App.state.decks.forEach(function (d) {
+    (App.fullDeckPaths ? App.fullDeckPaths(App.state.decks) : App.state.decks).forEach(function (d) {
       html += '<option value="' + d.id + '"' + (selectedId === d.id ? ' selected' : '') + '>' + U.esc(d.name) + '</option>';
     });
     return html;
@@ -592,8 +1392,12 @@
     var ds = U.getEl('deckSelect');
     if (ds) {
       var curVal = ds.value;
-      ds.innerHTML = deckOptions(curVal || first, false, true);
+      /* المهمة 13: تذكّر آخر قسم — عند غياب اختيار سابق نستعيد آخر قسم استعمله المستخدم */
+      var lastDeck = (App.state.settings && App.state.settings.addLastDeckId) || '';
+      var lastOk = lastDeck && App.state.decks.some(function (d) { return d.id === lastDeck; });
+      ds.innerHTML = deckOptions(curVal || (lastOk ? lastDeck : first), false, true);
       if (curVal && curVal !== '__new__') ds.value = curVal;
+      else if (lastOk) ds.value = lastDeck;
       else if (first) ds.value = first;
     }
     /* في نافذة حفظ بطاقات AI: الخيار الأول دائماً "قسم جديد بالعنوان المقترح" */
@@ -631,6 +1435,129 @@
     renderStoriesCefrSelect();
   }
 
+  /* ═══ المهمة 10: لوحة حالة نماذج Gemini — حالة مفهومة بدل شارة اتصال واحدة ═══
+     «المفتاح صالح، لم يُختبر توليد البطاقات» — صحة الاعتماد ≠ توفر النموذج ≠
+     صلاحيته للمهمة. الأسباب المحلية + رقاقات الأدلة + قائمة النماذج المكتشفة. */
+  function fmtWhen(ts) {
+    if (!ts) return '';
+    try {
+      var d = new Date(ts);
+      if (U.todayKey(Date.now()) === U.todayKey(ts))
+        return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+    } catch (e) { return ''; }
+  }
+
+  function reasonText(r) {
+    if (!r) return '';
+    var p = r.params || {};
+    if (r.key === 'selReasonJsonOk') return App.tf('selReasonJsonOk', { t: fmtWhen(p.t) });
+    if (r.key === 'selReasonOutputOk') return App.tf('selReasonOutputOk', { n: U.fmtInt(p.n) });
+    if (r.key === 'selReasonOutputShort') return App.tf('selReasonOutputShort', { n: U.fmtInt(p.n), need: U.fmtInt(p.need) });
+    if (r.key === 'selReasonLastOk') return App.tf('selReasonLastOk', { t: fmtWhen(p.t), ms: p.ms || 0 });
+    if (r.key === 'selReasonSuccessRate') return App.tf('selReasonSuccessRate', { pct: p.pct, ok: p.ok, fail: p.fail });
+    if (r.key === 'selReasonFastest') return App.tf('selReasonFastest', { ms: p.ms });
+    return App.t(r.key);
+  }
+
+  function evidenceChip(jsonOk) {
+    if (jsonOk === true) return '<span class="aim-chip">' + U.esc(App.t('aiChipJsonTested')) + '</span>';
+    if (jsonOk === false) return '<span class="aim-chip err">' + U.esc(App.t('aiChipTextOnly')) + '</span>';
+    return '<span class="aim-chip mut">' + U.esc(App.t('aiChipUntested')) + '</span>';
+  }
+
+  function syncModelModeUi(s) {
+    var box = U.getEl('aimMode');
+    if (!box) return;
+    box.querySelectorAll('.aim-opt').forEach(function (o) {
+      o.classList.toggle('on', o.getAttribute('data-aim-mode') === (s.modelMode === 'manual' ? 'manual' : 'auto'));
+    });
+  }
+
+  function renderAiModels() {
+    var reg = App.aiModels;
+    var headEl = U.getEl('aiModelsHeadline');
+    var box = U.getEl('aiModelsStatus');
+    var listEl = U.getEl('aiModelsList');
+    var listSub = U.getEl('aiModelsListSub');
+    if (!headEl || !box) return;
+    var st = reg ? reg.statusSummary() : null;
+
+    /* العنوان المفهوم — مثال الوثيقة: «المفتاح صالح، لم يُختبر توليد البطاقات» */
+    var headline;
+    if (!st.hasKey) headline = App.t('aiHeadlineNoKey');
+    else if (st.keyStatus === 'checking') headline = App.t('aiHeadlineChecking');
+    else if (st.keyStatus === 'invalid' || st.keyInvalidAt) headline = App.t('aiHeadlineKeyInvalid');
+    else {
+      var cards = st.tasks.cards || {};
+      if (cards.jsonOk === true) headline = App.t('aiHeadlineOkTested');
+      else if (cards.jsonOk === false) headline = App.t('aiHeadlineOkTextOnly');
+      else headline = App.t('aiHeadlineOkUntested');
+    }
+    headEl.textContent = headline;
+
+    /* صندوق الحالة: سطر الاعتماد + سطر القائمة + سطر لكل مهمة */
+    var html = '';
+    if (st.hasKey) {
+      var keyDot = (st.keyStatus === 'invalid' || st.keyInvalidAt) ? 'err' : ((st.keyStatus === 'ok') ? '' : 'warn');
+      var keyText;
+      if (st.keyStatus === 'invalid' || st.keyInvalidAt) keyText = App.t('aiKeyLineInvalid');
+      else if (st.keyStatus === 'checking') keyText = App.t('aiKeyLineChecking');
+      else if (st.fetchedAt) keyText = App.tf('aiKeyLineOk', { n: U.fmtInt(st.modelCount), t: fmtWhen(st.fetchedAt) });
+      else keyText = App.t('aiKeyLineNoList');
+      html += '<div class="aim-line"><span class="aim-dot ' + keyDot + '"></span><span>' + U.esc(keyText) + '</span></div>';
+      if (st.fetchedAt && st.stale) html += '<div class="aim-line"><span class="aim-dot mut"></span><span>' + U.esc(App.t('aiListStale')) + '</span></div>';
+
+      var taskOrder = ['cards', 'translate', 'story'];
+      var taskKeys = { cards: 'aiTaskCards', translate: 'aiTaskTranslate', story: 'aiTaskStory' };
+      taskOrder.forEach(function (task) {
+        var ti = st.tasks[task] || {};
+        var modelTxt = ti.model ? '<span class="mono" style="direction:ltr;unicode-bidi:embed">' + U.esc(ti.model) + '</span>' : U.esc(App.t('aiNoModelYet'));
+        var reasons = (ti.reasons || []).slice(0, 2).map(reasonText).filter(Boolean).join(' · ');
+        html += '<div class="aim-taskline"><span class="aim-task-name">' + U.esc(App.t(taskKeys[task])) + ':</span>' + modelTxt +
+          evidenceChip(ti.jsonOk) +
+          (ti.mode === 'manual' ? '<span class="aim-chip mut">' + U.esc(App.t('aiChipManual')) + '</span>' : '') +
+          (ti.removed ? '<span class="aim-chip err">' + U.esc(App.t('aiChipGone')) + '</span>' : '') +
+          (reasons ? '<span class="aim-reason">' + U.esc(reasons) + '</span>' : '') +
+          '</div>';
+      });
+    }
+    box.innerHTML = html;
+    box.style.display = html ? '' : 'none';
+
+    /* قائمة النماذج المكتشفة (أول 8) — مع زر الاختبار الصغير المصرَّح به وصفحة الوثائق */
+    if (!listEl) return;
+    var list = (reg && reg.modelOptions) ? reg.modelOptions(App.state.settings) : [];
+    if (listSub) {
+      listSub.textContent = st.fetchedAt
+        ? App.tf('aiModelsListSub', { n: U.fmtInt(st.modelCount), t: fmtWhen(st.fetchedAt) })
+        : App.t('aiModelsListSubNone');
+    }
+    if (!st.fromList || !list.length) {
+      listEl.style.display = 'none';
+      return;
+    }
+    listEl.style.display = '';
+    var max = 8;
+    var mhtml = '';
+    var raw = (reg && reg.rawModels) ? reg.rawModels() : [];
+    list.slice(0, max).forEach(function (name) {
+      var meta = raw.filter(function (m) { return m.name === name; })[0] || { name: name, displayName: name, methods: ['generateContent'] };
+      var ev = reg.evidenceOf ? reg.evidenceOf(name) : null;
+      var jsonOk = ev ? ev.jsonOk : null;
+      mhtml += '<div class="aim-model"><b>' + U.esc(meta.displayName || name) + '</b>' +
+        '<span class="mono">' + U.esc(name) + '</span>' +
+        (meta.outputTokenLimit ? '<span class="aim-chip mut">' + U.esc(App.tf('aiChipOutLimit', { n: U.fmtInt(meta.outputTokenLimit) })) + '</span>' : '') +
+        (meta.thinking ? '<span class="aim-chip mut">' + U.esc(App.t('aiChipThinking')) + '</span>' : '') +
+        evidenceChip(jsonOk) +
+        '<a href="' + (meta.docsUrl || App.aiModels.DOCS_URL) + '" target="_blank" rel="noopener noreferrer">' + U.esc(App.t('aiDocsLink')) + '</a>' +
+        '<button type="button" class="aim-probe-btn" data-ai-probe="' + U.esc(name) + '" title="' + U.esc(App.t('aiProbeWarn')) + '">' + U.esc(App.t('aiProbeBtn')) + '</button>' +
+        '</div>';
+    });
+    if (list.length > max) mhtml += '<div class="aim-more">' + U.esc(App.tf('aiModelsMore', { n: U.fmtInt(list.length - max) })) + '</div>';
+    listEl.innerHTML = mhtml;
+  }
+
   function renderSettings() {
     var s = App.state.settings;
     var p = App.state.profile || {};
@@ -644,6 +1571,7 @@
     offBadge.style.display = connected ? 'none' : '';
     U.getEl('aiStatusText').textContent = App.t('aiConnected');
     var badge = U.getEl('aiBadge');
+    if(badge.classList)badge.classList.toggle('fk-off',!connected);
     badge.style.background = connected ? '' : 'rgba(239,68,68,0.14)';
     badge.style.borderColor = connected ? '' : 'rgba(239,68,68,0.3)';
     U.getEl('aiBadgeText').textContent = connected ? App.t('aiConnected') : App.t('aiBadgeOff');
@@ -661,25 +1589,41 @@
         hint.textContent = App.t(hk);
       }
     }
-    /* قائمة نماذج Gemini — الافتراضي أولاً + البدائل (تجاهل النماذج المتوقفة) */
+    /* قائمة النماذج — النموذج الثابت للوضع اليدوي (المهمة 10: القائمة الحية من سجل النماذج) */
     var ms = U.getEl('modelSelect');
     if (ms) {
       var models = App.ai.modelList();
       var curModel = (s.model && !(App.ai.isDeadModel && App.ai.isDeadModel(s.model))) ? s.model : (models[0] || 'gemini-3.6-flash');
       var mopts = '';
-      models.forEach(function (m) { mopts += '<option value="' + m + '"' + (m === curModel ? ' selected' : '') + '>' + m + '</option>'; });
-      if (s.model && models.indexOf(s.model) < 0 && !(App.ai.isDeadModel && App.ai.isDeadModel(s.model))) mopts += '<option value="' + s.model + '" selected>' + s.model + '</option>';
+      models.forEach(function (m) { mopts += '<option value="' + m + '"' + (m === curModel ? ' selected' : '') + '>' + U.esc(m) + '</option>'; });
+      if (s.model && models.indexOf(s.model) < 0 && !(App.ai.isDeadModel && App.ai.isDeadModel(s.model))) mopts += '<option value="' + s.model + '" selected>' + U.esc(s.model) + '</option>';
       ms.innerHTML = mopts;
     }
+    /* المهمة 10: لوحة الحالة + مفاتيح الوضع + قائمة النماذج المكتشفة */
+    syncModelModeUi(s);
+    renderAiModels();
     updateKeyButtons();
-    U.getEl('themeToggle').classList.toggle('on', s.theme === 'light');
+    /* (+19) السمات الثلاث: حالة أزرار الشريط والإعدادات (themeToggle أُزيل لصالحها) */
+    Array.prototype.forEach.call(document.querySelectorAll('.theme-dot, .theme-chip'), function (el) {
+      el.classList.toggle('active', el.getAttribute('data-set-theme') === s.theme);
+    });
+    /* (+19ب) الخطوط المختارة */
+    var fas = U.getEl('fontArSelect'); if (fas) fas.value = s.fontAr || 'readex';
+    var fls = U.getEl('fontLatinSelect'); if (fls) fls.value = s.fontLatin || 'inter';
     U.getEl('autoTtsToggle').classList.toggle('on', !!s.autoTts);
     U.getEl('animationsToggle').classList.toggle('on', !!s.animations);
     U.getEl('autoTwoSidedToggle').classList.toggle('on', !!s.autoTwoSided);
     var pcT = U.getEl('ttsPrecacheToggle');
     if (pcT) pcT.classList.toggle('on', s.ttsPrecache !== false); /* مفعّل افتراضياً */
     var ntT = U.getEl('notificationsToggle');
-    if (ntT) ntT.classList.toggle('on', s.notifications !== false); /* مفعّل افتراضياً */
+    /* المهمة 36: زر الإشعارات ميت على سطح المكتب (لا plugin-notification مثبت) —
+       يُخفى مع بقاءه عاملاً على أندرويد حيث تنفذه WebView فعلاً */
+    if (ntT) {
+      var notifRow = ntT.closest && ntT.closest('.settings-row');
+      var notifDead = !window.FlashkiAndroid;
+      if (notifRow) notifRow.style.display = notifDead ? 'none' : '';
+      ntT.classList.toggle('on', s.notifications !== false);
+    } /* مفعّل افتراضياً */
     /* محرك النطق: على أندرويد قائمة فعلية + تشخيص؛ على سطح المكتب صف المحرك فقط يُخفى.
        ⚠️ إصلاح: كان الكود القديم يخفي «البلوك كاملاً» عبر parentElement.parentElement —
        فتختفي سرعتا النطق وقوائم الأصوات من الإعدادات كلياً (إعدادات «محذوفة بالخطأ») */
@@ -691,6 +1635,46 @@
       if (engSel) engSel.value = (s.ttsEngine === 'phone' || s.ttsEngine === 'edge') ? s.ttsEngine : 'auto';
     }
     U.getEl('dailyNewInput').value = s.dailyNew;
+    /* (+24) الوضع التكيفي وميزانية الجلسة */
+    var adpT = U.getEl('adaptiveModeToggle');
+    if (adpT) adpT.classList.toggle('on', !!s.adaptiveMode);
+    /* (+25) التجارب المحلية الاختيارية — مطفأة افتراضياً */
+    var expT = U.getEl('expModeToggle');
+    if (expT) expT.classList.toggle('on', !!s.expMode);
+    var expBlk = U.getEl('expSettingsBlock');
+    if (expBlk) expBlk.style.display = s.expMode ? '' : 'none';
+    var expPan = U.getEl('expPanel');
+    if (expPan) expPan.style.display = s.expMode ? '' : 'none';
+    var bIn = U.getEl('sessionBudgetInput');
+    if (bIn) bIn.value = (parseInt(s.sessionBudgetMin, 10) || 20);
+    var miEl = U.getEl('maxIntervalDaysInput');
+    if (miEl) miEl.value = (Number(s.maxIntervalDays) > 0 ? Number(s.maxIntervalDays) : App.srs.DEFAULT_MAX_INTERVAL_DAYS);
+    /* (+15) ترتيب أزرار التقييم */
+    var roSel = U.getEl('ratingOrderSelect');
+    if (roSel) roSel.value = (s.ratingOrder === 'anki') ? 'anki' : 'classic';
+    /* المهمة 16: نسبة «اكتب أحياناً» — القيم المعلومة فقط (20 افتراضياً) */
+    var dpSel = U.getEl('dictationPctSelect');
+    if (dpSel) {
+      var dpV = Number(s.dictationPct);
+      if ([0, 10, 20, 30].indexOf(dpV) < 0) dpV = 20;
+      dpSel.value = String(dpV);
+    }
+    /* (+17، مُحدّث في 27) محرك الجدولة وصفوف FSRS — تظهر فقط عند اختيار FSRS */
+    var algoSel = U.getEl('algoSelect');
+    if (algoSel) algoSel.value = (s.algo === 'fsrs' && App.fsrs.available()) ? 'fsrs' : 'sm2';
+    var showFsrs = algoSel && algoSel.value === 'fsrs';
+    ['fsrsRetentionRow', 'fsrsStepsRow', 'fsrsImpactRow'].forEach(function (id) {
+      var el = U.getEl(id);
+      if (el) el.style.display = showFsrs ? '' : 'none';
+    });
+    var retEl = U.getEl('fsrsRetention');
+    if (retEl) retEl.value = (Number(s.fsrsRetention) > 0 ? Number(s.fsrsRetention) : 0.9);
+    var lsEl = U.getEl('fsrsLearningSteps');
+    if (lsEl) lsEl.value = s.fsrsLearningSteps || '1m,10m';
+    var rsEl = U.getEl('fsrsRelearningSteps');
+    if (rsEl) rsEl.value = s.fsrsRelearningSteps || '10m';
+    var impOut = U.getEl('fsrsImpactOut');
+    if (impOut) { impOut.style.display = 'none'; impOut.innerHTML = ''; }
     /* حجم الخط: stepper — القيمة الحالية px */
     var fsz = parseInt(s.fontSize, 10);
     if (!fsz || fsz < 14 || fsz > 24) fsz = 16;
@@ -740,6 +1724,12 @@
     /* الملف الشخصي في الشريط الجانبي — الاسم الحقيقي، لا "أحمد" الثابتة */
     var pn = U.qs('.profile-name');
     if (pn) pn.textContent = (p.name || '').trim() || App.t('profileGuest');
+    const sideName=U.qs('#sideName');
+    if(sideName){
+      sideName.textContent=(p.name||'').trim()||App.t('profileGuest');
+      U.qs('#sideLetter').textContent=Array.from(sideName.textContent)[0]?.toUpperCase()||'•';
+      U.qs('#sideProfile').title=sideName.textContent+' · '+App.t('profileEdit');
+    }
     var av = U.qs('.profile .avatar');
     if (av) {
       var letter = ((p.name || '').trim() || '?').charAt(0).toUpperCase();
@@ -750,6 +1740,8 @@
     if (tt) tt.classList.toggle('on', s.translationAutoEnabled !== false);
     updateTranslateBtnVisibility();
     updateLangLabels();
+    /* ترحيل البيانات القديمة — بطاقة الإعدادات (migrate-legacy.js يملؤها عند توفره) */
+    if (App.migrateLegacy && App.migrateLegacy.syncSettingsCard) App.migrateLegacy.syncSettingsCard();
   }
 
   /* زر حذف المفتاح: معطّل عندما لا يوجد مفتاح محفوظ والحقل فارغ */
@@ -802,7 +1794,8 @@
   /* ═════════ عرض واجهة القصص المستقلة (Stories View) ═════════ */
   function splitIntoSentences(text) {
     if (!text) return [];
-    var raw = String(text).replace(/\r\n/g, '\n').split(/(?<=[.!?؟])\s+|\n+/);
+    var raw = String(text).replace(/\r\n/g,'\n').split(/\n+|(?<!\bDr\.)(?<!\bz\.B\.)(?<!\bbzw\.)(?<!\busw\.)(?<!\bd\.h\.)(?<!\bu\.a\.)(?<=[.!?؟])[^\S\n]+/i)
+      .flatMap(line=>line.length<=1800?[line]:line.match(/.{1,1800}(?:\s|$)|.{1,1800}/gu));
     return raw.map(function (s) { return s.trim(); }).filter(function (s) { return s.length > 0; });
   }
 
@@ -869,7 +1862,10 @@
 
     if (creatorEl) creatorEl.style.display = 'none';
     if (emptyEl) emptyEl.style.display = 'none';
-    if (readerEl) readerEl.style.display = 'block';
+    if (readerEl) {
+      readerEl.style.display = 'block';
+      if (App.handlers && App.handlers.applyReaderUi) App.handlers.applyReaderUi(); /* (+19) السمة والطباعة */
+    }
     if (newBtn) newBtn.style.display = 'inline-flex';
 
     /* بطاقة نص القصة (لغة التعلم) تعود دائماً مع القارئ — وضع التعديل كان يخفيها
@@ -884,7 +1880,7 @@
     var subEl = U.getEl('storiesViewSub');
     if (subEl) subEl.textContent = targetName + ' · ' + U.fmtInt(wc) + ' ' + App.t('wordsUnit') + ' · ' + (p.cefrLevel || 'B1');
 
-    var isInterlinear = !!App.state.interlinearStoryMode;
+    var isInterlinear = (App.handlers && App.handlers.transMode) ? (App.handlers.transMode() === 'below') : !!App.state.interlinearStoryMode;
     var toggleBtn = U.getEl('storiesToggleInterlinearBtn');
     var toggleLabel = U.getEl('interlinearBtnLabel');
     if (toggleBtn) {
@@ -894,9 +1890,12 @@
 
     var nativeWrap = U.getEl('storiesNativeWrapper');
     if (nativeWrap) {
-      nativeWrap.style.display = isInterlinear ? 'none' : 'block';
+      nativeWrap.style.display = 'none';
     }
 
+    if (App.handlers.syncZen) App.handlers.syncZen();
+    /* (+20) سجل فتح القصة — خارج أحداث الاسترجاع */
+    if (App.handlers.logRead && story && story.id && App.reading?.current?.()!==story) App.handlers.logRead('open');
     var textEl = U.getEl('storiesViewText');
     if (textEl) {
       var isTargetRtl = (p.targetLang === 'ar' || p.targetLang === 'ur' || p.targetLang === 'fa');
@@ -904,33 +1903,12 @@
       textEl.style.direction = isTargetRtl ? 'rtl' : 'ltr';
       textEl.style.textAlign = isTargetRtl ? 'right' : 'left';
 
-      if (isInterlinear) {
-        var pairs = pairStorySentences(story);
-        var fmt = App.handlers && App.handlers.formatStoryWithWords;
-        var isNativeRtl = (p.nativeLang === 'ar' || p.nativeLang === 'ur' || p.nativeLang === 'fa');
-        textEl.innerHTML = pairs.map(function (pair) {
-          var targetHtml = fmt ? fmt(pair.target) : U.esc(pair.target);
-          return '<div class="story-interlinear-item">' +
-            '<div class="story-sentence-target" dir="' + (isTargetRtl ? 'rtl' : 'ltr') + '">' + targetHtml + '</div>' +
-            (pair.native ? '<div class="story-sentence-native" dir="' + (isNativeRtl ? 'rtl' : 'ltr') + '">💬 ' + U.esc(pair.native) + '</div>' : '') +
-          '</div>';
-        }).join('');
-      } else {
-        if (App.handlers && App.handlers.formatStoryWithWords) {
-          textEl.innerHTML = App.handlers.formatStoryWithWords(story.story || '');
-        } else {
-          textEl.textContent = story.story || '';
-        }
-      }
-    }
-
-    var trEl = U.getEl('storiesViewTranslation');
-    if (trEl && !isInterlinear) {
-      var isNativeRtl = (p.nativeLang === 'ar' || p.nativeLang === 'ur' || p.nativeLang === 'fa');
-      trEl.setAttribute('dir', isNativeRtl ? 'rtl' : 'ltr');
-      trEl.style.direction = isNativeRtl ? 'rtl' : 'ltr';
-      trEl.style.textAlign = isNativeRtl ? 'right' : 'left';
-      trEl.textContent = story.translation || '';
+      textEl.classList.add('reader-md-active');
+      textEl.innerHTML = App.md.render(story.story || '');
+      textEl.removeAttribute('data-t20');
+      if (App.reading) App.reading.mount(textEl, story);
+      else if (App.handlers.annotateReaderDom) App.handlers.annotateReaderDom(textEl, story);
+      if (App.handlers.initReaderSurface) App.handlers.initReaderSurface(textEl, story.id || null);
     }
 
     var vocabSection = U.getEl('storiesVocabSection');
@@ -953,6 +1931,17 @@
 
     if (App.handlers && App.handlers.applyStoriesViewFontSize) {
       App.handlers.applyStoriesViewFontSize();
+    }
+
+    /* (+21) قسم أسئلة الفهم وإعادة السرد — بعد آخر فقرة، مطوّى افتراضياً
+       ولا يقاطع القراءة أو النطق (خارج نص القصة وقائمة الجمل الصوتية) */
+    if (App.handlers && App.handlers.renderStoryQuestions) {
+      try { App.handlers.renderStoryQuestions(story); } catch (eQ) { console.warn('story questions render failed', eQ); }
+    }
+
+    /* (+24) اللوحة التكيفية — وضع اختياري يظهر فقط عند تفعيله من الإعدادات */
+    if (App.handlers && App.handlers.renderAdaptive) {
+      try { App.handlers.renderAdaptive(); } catch (eA) { console.warn('adaptive render failed', eA); }
     }
 
     renderRecentStories();
@@ -987,7 +1976,7 @@
           '<div class="recent-story-main">' +
             '<div class="recent-story-title" dir="auto">' + U.esc(s.title || App.t('storiesEmptyTitle')) + '</div>' +
             '<div class="recent-story-meta">' + U.fmtInt(wc) + ' ' + App.t('wordsUnit') +
-              (s.createdAt ? ' · ' + fmtRecentDate(s.createdAt) : '') + '</div>' +
+              (s.createdAt ? ' · ' + fmtRecentDate(s.createdAt) : '') + '</div>' + (App.polish?.bar(s)||'') +
           '</div>' +
           '<button type="button" class="recent-story-del" data-action="remove-recent-story" data-id="' + U.esc(s.id) +
             '" title="' + App.t('removeFromRecent') + '">×</button>' +
@@ -999,7 +1988,7 @@
   }
 
   /* ═════════ عرض وتعديل كلمات القسم المختار (Deck Cards Modal) ═════════ */
-  function renderDeckCardsList(deckId, search) {
+  function renderDeckCardsList(deckId, search,page) {
     var listEl = U.getEl('deckCardsList');
     if (!listEl) return;
     var d = deckById(deckId);
@@ -1032,7 +2021,8 @@
     }
 
     var html = '';
-    filtered.forEach(function (c) {
+    const range=pageRange(filtered.length,page);
+    filtered.slice(range.start,range.end).forEach(function (c) {
       var thumbHtml = c.imagePath
         ? '<div class="deck-card-thumb-wrap"><img class="deck-card-thumb" data-img-path="' + U.esc(c.imagePath) + '" alt="" /></div>'
         : '';
@@ -1058,6 +2048,7 @@
     });
 
     listEl.innerHTML = html;
+    pageControls(listEl,range,i=>renderDeckCardsList(deckId,search,i));
     loadDeckCardsThumbs();
   }
 
@@ -1073,17 +2064,23 @@
     });
   }
 
-  function renderAll() {
-    renderHome();
-    renderDecks();
-    renderBrowse();
-    renderSearch();
-    if (U.qs('.view[data-view="stats"]').classList.contains('active')) renderStats();
-    if (U.qs('.view[data-view="stories"]').classList.contains('active')) renderStoriesView();
+  function renderAll(boot) {
+    // Views refresh on entry. Never materialize hidden card lists.
+    const view=App.state.lastView;
+    const selection=App.selectToday();
+    if(boot===true){
+      U.getEl('deckPicker')?.classList.add('fk-library');
+    }else{
+      if(view==='home')renderHome(selection);
+      if(view==='decks')renderDecks();
+      if(view==='browse')renderBrowse();
+      if(view==='search')renderSearch();
+      if(view==='stats')renderStats();
+      if(view==='stories')renderStoriesView();
+    }
     renderDeckSelects();
-    renderSettings();
-    /* sidebar + bottom-nav badges */
-    var avail = totalDueAvailable();
+    if(boot===true||view==='settings')renderSettings();
+    var avail = totalDueAvailable(selection);
     var due = avail.due + avail.fresh;
     U.qsa('.nav-badge').forEach(function (b) { b.textContent = U.fmtInt(due); b.style.display = due > 0 ? '' : 'none'; });
     var st = U.qs('.streak-num');
@@ -1095,13 +2092,22 @@
     renderAll: renderAll, renderHome: renderHome, renderDecks: renderDecks, renderBrowse: renderBrowse,
     renderSearch: renderSearch, renderStats: renderStats, renderBarChart: renderBarChart,
     renderStudyCard: renderStudyCard, renderSessionEnd: renderSessionEnd, renderDeckSelects: renderDeckSelects,
+    renderDictation: renderDictation, hideDictation: hideDictation, renderDictationDone: renderDictationDone, /* المهمة 16 */
     renderStoriesView: renderStoriesView, renderDeckCardsList: renderDeckCardsList, renderRecentStories: renderRecentStories,
     fitFrontWord: fitFrontWord,
+    fitBackSides: fitBackSides, /* (+26) تكييف خط الوجه الخلفي حسب كل جملة */
+    toggleDeckKids: toggleDeckKids, /* (+32) طيّ/توسيع قائمة أقسام الملف الأم */
     renderColorRow: renderColorRow, renderEmojiRow: renderEmojiRow, renderSettings: renderSettings,
+    renderAiModels: renderAiModels, syncModelModeUi: syncModelModeUi,
     updateLangLabels: updateLangLabels, updateTranslateBtnVisibility: updateTranslateBtnVisibility, fillVoiceSelect: fillVoiceSelect,
     updateKeyButtons: updateKeyButtons, fillUiLangSelect: fillUiLangSelect,
     deckById: deckById, cardsOf: cardsOf, dueCardsOf: dueCardsOf, newCardsOf: newCardsOf,
+    renderStudyWait: renderStudyWait, updateUndoBtn: updateUndoBtn, applyRatingOrder: applyRatingOrder,
     streakDays: streakDays, totalDueAvailable: totalDueAvailable, intervalLabel: intervalLabel,
-    pairStorySentences: pairStorySentences
+    pairStorySentences: pairStorySentences,
+    splitIntoSentences: splitIntoSentences,
+    pvModel: pvModel, pvHighlight: highlightExample, /* المهمة 13: المعاينة الحقيقية */
+    /* (+T25) ألوان متوافقة مع السمة — تستعملها معاينة الإضافة في handlers */
+    fxCol: fxCol, fxSoft: fxSoft, fxGlow: fxGlow
   };
 })();
