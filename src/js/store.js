@@ -251,7 +251,9 @@
     return App.db.runAtomic([stmtOf('stories', storyRow(story))]).then(function () { return story; });
   }
   function deleteStory(id) {
-    return App.db.runAtomic([{ sql: 'DELETE FROM stories WHERE id = ?', params: [String(id)] }]);
+    App.storyWork?.stop?.(id);
+    const pending=metaWrites.get(id)||Promise.resolve();
+    return pending.catch(()=>{}).then(()=>App.db.runAtomic([{ sql: 'DELETE FROM stories WHERE id = ?', params: [String(id)] }]));
   }
   // A scroll, a translation and a comprehension result can finish together.
   // Read the latest row only after earlier patches for that story have settled.
@@ -260,8 +262,8 @@
     var pending=metaWrites.get(id)||Promise.resolve();
     var next=pending.catch(function(){}).then(function(){return getStory(id);}).then(function (s) {
       if (!s) throw new Error('story not found: ' + id);
-      if (revision) {
-        if(s.content!==revision.expected)throw Error('Story changed during processing');
+      if(revision && s.content!==revision.expected)throw Error('Story changed during processing');
+      if(revision && !revision.workOnly){
         s.title=revision.title;s.content=revision.content;s.source=revision.source||s.source;
         patch=Object.assign({},patch,{wordDetails:Object.assign({},s.meta.wordDetails,patch.wordDetails)});
       }

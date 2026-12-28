@@ -107,7 +107,7 @@ async function bootApp(opts) {
     renderStudyWait() { App.renderCalls.studyWait++; },
     deckById(id) { return (App.state.decks || []).find(d => d.id === id) || null; }
   };
-  App.switchView = () => {};
+  App.switchView = view => {App.state.lastView=view;if(view==='study' && App.state.session)App.render.renderStudyCard();};
   App.state = Object.assign(App.state || {}, {
     session: null, reviews: [], cards: [], decks: [],
     settings: App.store.DEFAULT_SETTINGS, profile: App.store.DEFAULT_PROFILE
@@ -1065,22 +1065,21 @@ async function buildLegacyDbBytes(T0ms) {
       await settle();
       const s = A.state.session;
       const learnOk = s.queue[0].srs.status === 'learning' && s.queue[0].srs.due === T0MS + 600000;
-      const waitShown = A.renderCalls.studyWait === 1; /* الفراغ → شاشة الانتظار بدل الإنهاء */
+      const waitShown = A.renderCalls.sessionEnd.length===1 && s.atSummary && s.relearn.length===1; /* الفراغ → شاشة الانتظار بدل الإنهاء */
       const earlyTick = A.study.tick(); /* قبل حلول الموعد — لا إعادة */
       clock.value = T0MS + 600000; /* عشر دقائق */
       const lateTick = A.study.tick(); /* عادت! */
       const backOk = lateTick === true && s.queue[s.idx].id === 'dkE-due0' && s.queue[s.idx].srs.status === 'learning';
-      const rendered = A.renderCalls.studyCard > 0;
+      const rendered = A.renderCalls.studyCard > 1;
       /* أعد تقييمها بنجاح — يظهر اكتمال الطابور (الجلسة تبقى قابلة للتراجع/الإنهاء اليدوي) */
       A.study.rate('good');
       await settle();
-      const completionShown = A.renderCalls.studyWait === 2 && !!A.state.session;
-      A.study.finish(); /* زر «إنهاء الجلسة» من شاشة الاكتمال */
-      const fin = A.renderCalls.sessionEnd;
+      const completionShown = A.renderCalls.sessionEnd.length===2 && A.state.session?.atSummary && !!A.state.session.lastUndo;
+      const fin = A.renderCalls.sessionEnd.slice(1);
       const finished = fin.length === 1 && fin[0].count === 2 && fin[0].accuracy === 50; /* again+good → 50% */
       report('T26', 'again → تعلم (بعد 10 دقائق بالساعة) → tick قبلها لا شيء وبعدها تعود فوراً → إعادة التقييم ينهي الجلسة',
         learnOk && waitShown && earlyTick === false && backOk && rendered && completionShown && finished,
-        'learning+10د=' + learnOk + ' | شاشة انتظار=' + waitShown + ' | tick مبكر=' + earlyTick + ' | عودة=' + backOk + ' | اكتمال=' + completionShown + ' | إنهاء يدوي=' + finished + ' (' + JSON.stringify(fin[0] || {}) + ')' +
+        'learning+10د=' + learnOk + ' | شاشة انتظار=' + waitShown + ' | tick مبكر=' + earlyTick + ' | عودة=' + backOk + ' | اكتمال=' + completionShown + ' | الملخص التلقائي=' + finished + ' (' + JSON.stringify(fin[0] || {}) + ')' +
         ' | تشخيص: session=' + (function () { try { const ss = A.state.session; return ss ? ('idx=' + ss.idx + ',q=' + ss.queue.length + ',rl=' + (ss.relearn || []).length + ',lastView=' + App.state.lastView) : 'null'; } catch (e) { return 'ERR ' + e.message; } })());
     } catch (e) { report('T26', 'عودة Again بعد 10 دقائق', false, e.message); }
   }
@@ -1098,9 +1097,9 @@ async function buildLegacyDbBytes(T0ms) {
       A.study.rate('again');
       await settle();
       /* طابور فارغ ومنسية تنتظر — الجلسة ليست منتهية */
-      const pending = A.state.session && A.state.session.relearn.length === 1 && !A.renderCalls.sessionEnd.length;
+      const pending = A.state.session && A.state.session.relearn.length === 1 && A.state.session.atSummary && A.renderCalls.sessionEnd.length===1;
       /* إنهاء يدوي من شاشة الانتظار */
-      A.study.finish();
+      A.study.exit();
       const done = !A.state.session && A.renderCalls.sessionEnd.length === 1;
       /* بعد 10 دقائق البطاقة مستحقة في selectToday (عودة في جلسة لاحقة) */
       clock.value = T0MS + 600000;

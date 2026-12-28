@@ -539,7 +539,7 @@ async function startSession(t, deckId) {
     t.App.study.rate('good');
     await waitFor(() => t.App.state.session.rateBusy !== true && t.App.state.reviews.length === 1);
     const reviewsAfterRate = t.App.state.reviews.length;
-    const undoBtnShown = t.doc.getElementById('undoRateBtn').style.display !== 'none';
+    const undoBtnShown = t.App.state.session.atSummary === true && t.doc.getElementById('endUndo').hidden === false;
     t.App.study.undo();
     await waitFor(() => t.App.state.session.rateBusy !== true && t.App.state.reviews.length === 0);
     const reviewsAfterUndo = t.App.state.reviews.length;

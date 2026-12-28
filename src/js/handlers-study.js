@@ -959,7 +959,7 @@ function updateStoriesToggleUi() {
       }
       /* فحص التحديثات + تثبيتها */
       if (t.closest('#checkUpdateBtn')) { e.preventDefault(); S.checkAppUpdate(); return; }
-      if (t.closest('#installUpdateBtn')) { e.preventDefault(); if (App.vault) App.vault.before('update').then(S.installPendingUpdate).catch(e=>U.toast(e.message,'error')); else S.installPendingUpdate(); return; }
+      if (t.closest('#installUpdateBtn')) { e.preventDefault(); S.startUpdate(); return; }
 
       /* حجم الخط +/- */
       if (t.closest('#fontSizeMinus')) { e.preventDefault(); S.nudgeFontSize(-2); return; }

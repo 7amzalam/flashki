@@ -63,6 +63,7 @@ window.App._hScope = window.App._hScope || {};
 
 
 App.updateUI = {
+    manual: function () { return !!S.pendingUpdate?.manual; },
     pending: function () { return !!S.pendingUpdate; },
     version: function () { return S.pendingUpdate && S.pendingUpdate.version ? S.pendingUpdate.version : ''; }
   };

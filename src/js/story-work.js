@@ -6,29 +6,77 @@
   const key=x=>String(x||'').trim().normalize('NFC').toLowerCase();
   const tokens=text=>(text.match(/[\p{L}\p{M}\p{N}]+(?:[-’'][\p{L}\p{M}\p{N}]+)*/gu)||[]).map(key);
   const jobs=new Map(),notes=new Map(),drafts={};
-  let serial=Promise.resolve();
+  let serial=Promise.resolve(), cooldown=0;
   function fingerprint(text){
     let h=2166136261;
     for(let i=0;i<text.length;i++)h=Math.imul(h^text.charCodeAt(i),16777619);
     return (h>>>0).toString(36);
   }
+  const backgroundSource=st=>['manual','import','edited'].includes(st.meta?.workSource);
+  const canSend=()=>!!A.state.settings?.apiKey && navigator.onLine!==false;
   function checkpoint(st,state,extra={}){
-    const work={...st.meta.work,...extra,state,version:st.meta.work?.version||fingerprint(st.story)};
+    const work={...st.meta.work,...extra,state,version:fingerprint(st.story),
+      autoResume:backgroundSource(st)&&['processing','waiting'].includes(state)};
     st.meta.work=work;
-    const recent=A.state.recentStories?.find(x=>x.id===st.id);
-    if(recent?.meta)recent.meta.work=work;
-    return A.store.saveStoryMeta(st.id,{work});
+    for(const obj of [A.state.lastStory,A.state.recentStories?.find(x=>x.id===st.id)]){
+      if(obj?.id===st.id&&obj.story===st.story&&obj.meta)obj.meta.work=work;
+    }
+    return A.store.saveStoryMeta(st.id,{work}, {expected:st.story,workOnly:true});
+  }
+  function stop(id){
+    const job=jobs.get(id);
+    jobs.delete(id);notes.delete(id);
+    if(job?.request){
+      job.request.aborted=true;
+      for(const ctrl of Object.values(job.request.controllers))ctrl.abort();
+    }
   }
   function prioritize(st,id){
     const job=jobs.get(st.id);
     if(job)job.priority=id+1;
-    else if(['manual','import','edited'].includes(st.meta?.workSource)&&!['paused','cancelled','failed'].includes(st.meta.work?.state))process(st);
+    else resume(st);
+  }
+  function follow(st,index){
+    const job=jobs.get(st?.id);
+    if(job&&Number.isInteger(index)&&index>=0)job.visible=index+1;
   }
   function resume(st){
-    if(!st||!A.state.settings.apiKey||navigator.onLine===false||jobs.has(st.id))return;
-    if(['manual','import','edited'].includes(st.meta?.workSource)&&!['paused','cancelled','failed'].includes(st.meta.work?.state))process(st);
+    if(!st||!canSend()||jobs.has(st.id))return;
+    if(backgroundSource(st)&&!['paused','cancelled','failed'].includes(st.meta.work?.state))return process(st,false,true);
   }
-  window.addEventListener('online',()=>resume(A.state.lastStory));
+  // Recover only interrupted, user-initiated translations. Never sweep the full
+  // library into memory or start translating arbitrary untranslated stories.
+  let recovering=false,again=false;
+  async function recover(){
+    if(!canSend()||!A.db?._raw?.all||Date.now()<cooldown)return;
+    if(recovering){again=true;return;}
+    recovering=true;
+    try{
+      const ids=await A.db._raw.all(`SELECT id FROM stories WHERE source IN ('manual','edited','import')
+        AND (meta LIKE '%"autoResume":true%' OR meta LIKE '%"state":"processing"%' OR meta LIKE '%"state":"failed"%') ORDER BY updated_at DESC`);
+      for(const {id} of ids){
+        if(!canSend())break;
+        if(jobs.has(id))continue;
+        const row=await A.store.getStory(id),m=row?.meta,w=m?.work;
+        if(!row||jobs.has(id)||!w||w.retryAt>Date.now())continue;
+        // A pre-upgrade failure gets one bounded recovery pass, persisted before
+        // sending. Do not retry permanent failures, pauses or explicit cancels.
+        const legacy=w.state==='failed' && w.recoveryTried!==true &&
+          !w.errorKind && !/quota|API|مفتاح|حصة|حصّة|مساحة|storage/i.test(w.reason||'');
+        if(!legacy&&!(w.autoResume&&w.state==='waiting')&&w.state!=='processing')continue;
+        if(w.version && w.version!==fingerprint(row.content))continue;
+        const st={id,title:row.title,createdAt:row.createdAt,source:row.source,story:row.content,meta:m,
+          sentences:m.sentences||[],wordTranslations:m.wordTranslations||{},wordDetails:m.wordDetails||{},
+          vocabulary:m.vocabulary||[],phrases:m.phrases||{},bundled:true};
+        if(!backgroundSource(st))continue;
+        if(legacy)st.meta.work={...w,recoveryTried:true};
+        await process(st,false,true);
+        if(['quota','invalid','forbidden','network','busy','timeout'].includes(st.meta.work?.errorKind))break;
+      }
+    }catch(_){console.warn('Story queue recovery deferred');}
+    finally{recovering=false;if(again){again=false;queueMicrotask(recover);}}
+  }
+  window.addEventListener('online',recover);
   let activeMode='idea';
   function mode(name){
     const text=$('storiesPromptInput'),manual=name==='manual';
@@ -48,7 +96,7 @@
       old.get(k).push(q);
     }
     const checks=[];
-    const lines=st.meta?.workSource==='import'?A.md.toPlainText(text):text;
+    const lines=A.md?.toPlainText?A.md.toPlainText(text):text;
     const pairs=A.render.splitIntoSentences(lines).map((raw,i)=>{
       const target=A.handlers.stripMdTokens(raw),prev=old.get(target)?.shift();
       if(proof&&!prev)checks.push(i+1);
@@ -97,21 +145,35 @@
     note.hidden=!!job||!A.reading.bundled(st)||(!pending&&!st.meta?.needTitle);
     note.disabled=!!job;
     note.textContent=App.tf('swcompleteMissing', { p1: gap.words.length, p2: gap.ids.length, p3: st.meta?.needTitle?(A.state.lang==='ar'?' وعنوان':', title'):'' });
-    if(!job&&pending&&!A.state.settings.apiKey){
+    if(!job&&(pending||st.meta?.needTitle)&&!A.state.settings.apiKey){
       note.textContent=App.t('swsavedLocallyConfigureGemini');
       note.onclick=()=>A.switchView('settings');
     }else note.onclick=()=>process(st);
     box.replaceChildren();
     if(job){
       const info=document.createElement('details'),head=document.createElement('summary');
+      info.open=!!job.expanded;info.ontoggle=()=>{if(info.isConnected)job.expanded=info.open;};
       head.textContent=message;
-      info.append(head,(navigator.onLine?'Online':'Offline')+' · '+tokens(st.story).length+' '+App.t('swwords')+' · '+gap.ids.length+'/'+st.sentences.length+' '+App.t('swsentences'));
+      const done=st.sentences.length-gap.ids.length;
+      const meter=document.createElement('progress');
+      meter.max=Math.max(1,st.sentences.length);meter.value=done;
+      meter.setAttribute('aria-label',t('الجمل المترجمة','Translated sentences'));
+      const label=document.createElement('span');
+      label.textContent=t('الجمل المترجمة ','Translated sentences ')+done+' / '+st.sentences.length+
+        t(' · كلمات متبقية ',' · Words left ')+gap.words.length;
+      info.append(head,(job.request.model||'Gemini')+' · '+t('يمكنك متابعة القراءة أو الانتقال إلى قسم آخر. يُحفظ كل جزء تلقائيًا.','You can leave this view. Each part is saved automatically.'));
+      box.append(info,meter,label);
       for(const [state,title] of [['paused',t('إيقاف مؤقت','Pause')],['cancelled',t('إلغاء','Cancel')]]){
         const button=document.createElement('button');button.textContent=title;
-        button.onclick=()=>{jobs.delete(st.id);notes.set(st.id,title);checkpoint(st,state).catch(()=>notes.set(st.id,'Storage error'));status(st);};
-        info.append(button);
+        button.onclick=async()=>{
+          if(jobs.get(st.id)!==job)return;
+          stop(st.id);
+          notes.set(st.id,state==='paused'?t('الترجمة متوقفة مؤقتًا','Translation paused'):t('أُلغيت الترجمة. بقيت الأجزاء المحفوظة.','Stopped. Saved parts are kept.'));
+          try{await checkpoint(st,state,{reason:'',errorKind:''});}catch(_){notes.set(st.id,App.t('swcouldNotSaveResults'));}
+          if(current(st)){A.reading.patch?.(st);status(st);}
+        };
+        box.append(button);
       }
-      box.append(info);
     }else if(message){const span=document.createElement('span');span.textContent=message;box.append(span);}
     if(st.meta?.original&&st.meta.original!==st.story){
       const details=document.createElement('details'),summary=document.createElement('summary'),p=document.createElement('p');
@@ -146,6 +208,7 @@
       nativeLang:profile.nativeLang||'ar',targetLang:profile.targetLang||'de',cefr:profile.cefrLevel||'B1'},
       wordTranslations:{},vocabulary:[]};
     prepare(st,text,false);st.meta=sourceMeta(st);
+    if(A.state.settings.apiKey)st.meta.work={state:'waiting',autoResume:true,version:fingerprint(text)};
     await A.store.saveStory({id:st.id,title,fmt,content:text,createdAt:st.createdAt,source:'import',meta:st.meta});
     A.state.lastStory=st;sync(st);
     if(A.state.lastView!=='stories')A.switchView('stories');else A.render.renderStoriesView();
@@ -158,6 +221,7 @@
       nativeLang:A.state.profile.nativeLang,targetLang:A.state.profile.targetLang,cefr:$('storiesCefrSelect').value,
       workSource:'manual',needTitle:!title,original:proof?text:''},wordTranslations:{},vocabulary:[]};
     prepare(st,text,proof);st.meta=sourceMeta(st);
+    if(A.state.settings.apiKey)st.meta.work={state:"waiting",autoResume:true,version:fingerprint(text)};
     btn.disabled=true;
     try{
       await A.store.saveStory({id:st.id,title:st.title,content:text,createdAt:st.createdAt,source:'manual',meta:st.meta});
@@ -174,9 +238,9 @@
     if(!changed&&title===st.title){exit();A.render.renderStoriesView();return;}
     btn.disabled=true;
     try{
-      jobs.delete(st.id);notes.delete(st.id);
+      stop(st.id);
       await A.reading.flush();
-      const next={...st,title:title||text.slice(0,52).split('\n')[0],meta:{...st.meta,work:{state:'waiting'},needTitle:!title,workSource:'edited'}};
+      const next={...st,title:title||text.slice(0,52).split('\n')[0],meta:{...st.meta,work:{state:'waiting',autoResume:!!A.state.settings.apiKey,version:fingerprint(text)},needTitle:!title,workSource:'edited'}};
       if(changed){
         const proof=$('editStoryProof').checked;
         prepare(next,text,proof);
@@ -200,13 +264,16 @@
     const missing=new Set(words);
     for(const id of ids){
       const q=st.sentences[id-1],wanted=tokens(q.target).filter(k=>missing.delete(k));
+      const size=tokens(q.target).length;
+      if(part && (part.words.length+wanted.length>200 || (part.count+size>220&&part.count)))part=null;
       const dst=alloc(q.target.length+wanted.length*14);
-      dst.count+=tokens(q.target).length;
+      dst.count+=size;
       dst.sentences.push({id,target:q.target,proof:proof.has(id)});dst.words.push(...wanted);
     }
     if(missing.size)for(const q of st.sentences){
       const wanted=tokens(q.target).filter(k=>missing.delete(k));
       if(!wanted.length)continue;
+      if(part && part.words.length+wanted.length>200)part=null;
       const dst=alloc(wanted.length*15+Math.min(500,q.target.length));dst.words.push(...wanted);dst.context.push(q.target.slice(0,500));
     }
     if(st.meta?.needTitle){
@@ -218,7 +285,7 @@
     }
     const version=fingerprint(st.story);
     parts.forEach((p,i)=>{
-      p.requestId=st.id+':'+version+':'+i;
+      p.requestId=st.id+':'+version+':'+fingerprint(JSON.stringify(p));
       if(i&&p.sentences.length)p.context.push(st.sentences[p.sentences[0].id-2]?.target.slice(-250)||'');
     });
     return parts;
@@ -258,20 +325,32 @@
     if(changed)st.meta.enriched=true;
     return changed;
   }
-  async function process(st,speak=false){
+  async function process(st,speak=false,recovered=false){
     hydrate(st);
     if(jobs.has(st.id))return jobs.get(st.id).promise;
-    if(!plan(st).length){if(speak)audio(st);if(current(st))status(st);return;}
-    if(Date.now()<(st.meta.work?.retryAt||0)){notes.set(st.id,'Retry-After · '+new Date(st.meta.work.retryAt).toLocaleTimeString());if(current(st))status(st);return;}
+    if(!plan(st).length){
+      if(['waiting','processing'].includes(st.meta.work?.state)){
+        notes.delete(st.id);
+        try{await checkpoint(st,'complete',{reason:'',errorKind:''});}catch(_){notes.set(st.id,App.t('swcouldNotSaveResults'));}
+      }
+      if(speak)audio(st);if(current(st))status(st);return;
+    }
+    const until=Math.max(cooldown,st.meta.work?.retryAt||0);
+    if(Date.now()<until){notes.set(st.id,t('الحصة محدودة. أعد المحاولة بعد ','Try again after ')+new Date(until).toLocaleTimeString());if(current(st))status(st);return;}
     if(!A.state.settings.apiKey||navigator.onLine===false){
-      notes.set(st.id,navigator.onLine===false?t('دون اتصال','Offline'):App.t('swsavedLocallyConfigureGemini2'));
+      if(A.state.settings.apiKey){
+        const reason=t('حُفظ النص. ستُستأنف الترجمة عند عودة الإنترنت.','Saved. Translation resumes when online.');
+        notes.set(st.id,reason);
+        try{await checkpoint(st,'waiting',{reason});}catch(_){notes.set(st.id,App.t('swcouldNotSaveResults'));}
+      }else notes.set(st.id,App.t('swsavedLocallyConfigureGemini2'));
       if(current(st))status(st);if(speak)audio(st);return;
     }
-    const initialText=st.story,job={};let limit=4600;jobs.set(st.id,job);notes.delete(st.id);
+    const initialText=st.story,job={request:{controllers:{},nativeIds:[],aborted:false,rejected:new Set()}};let limit=4600;jobs.set(st.id,job);notes.delete(st.id);
     const active=()=>jobs.get(st.id)===job;
     function progress(s){job.message=s;if(current(st))status(st);}
+    job.request.onModel=()=>{if(active()&&current(st))status(st);};
     job.promise=(async()=>{
-      let reason='',updated=false;
+      let reason='',errorKind='',updated=false;
       try{
         for(let round=0;round<3&&active();round++){
           const parts=plan(st,limit);
@@ -282,28 +361,55 @@
           }
           const total=parts.length;
           for(let i=0;parts.length;i++){
-            const index=parts.findIndex(p=>p.sentences.some(q=>q.id===job.priority));
+            let index=parts.findIndex(p=>p.sentences.some(q=>q.id===job.priority));
+            if(index<0 && job.visible && current(st)){
+              // The visible batch and one following batch, then return to earlier gaps.
+              index=parts.findIndex(p=>p.sentences.some(q=>q.id===job.visible));
+              if(index<0&&job.lookedAhead!==job.visible){
+                index=parts.findIndex(p=>p.sentences.some(q=>q.id>job.visible));
+                job.lookedAhead=job.visible;
+              }
+            }
             const part=parts.splice(Math.max(0,index),1)[0];job.priority=null;
             if(!active())return;
-            progress(App.t('swsavedProcessing')+part.sentences.length+App.t('swsentences')+part.words.length+App.t('swwords')+(' · '+i+'/'+total+' · '+Math.floor(100*i/total)+'%'));
+            progress(t('ترجمة في الخلفية · الجزء ','Translating in background · Part ')+(i+1)+' / '+total);
+            const offline=()=>{reason=t('حُفظ التقدم. ستُستأنف الترجمة عند عودة الإنترنت.','Progress saved. Waiting for connection.');errorKind='offline';};
+            if(!canSend()){if(navigator.onLine===false)offline();else reason=App.t('swcheckApiKeyModel');return;}
+            const streak=st.meta.work?.part===part.requestId?(st.meta.work?.streak||0):0;
+            if(recovered&&streak>=3){reason=App.t('swprogressSavedRetryRemaining');errorKind='retryLimit';return;}
+            await checkpoint(st,'processing',{reason:'',errorKind:'',retryAt:0,part:part.requestId,streak:streak+1,attempts:(st.meta.work?.attempts||0)+1,ids:part.sentences.map(q=>q.id)});
             let result;
             try{
-              if(navigator.onLine===false){reason='Offline';return;}
-              await checkpoint(st,'processing',{part:part.requestId,attempts:(st.meta.work?.attempts||0)+1,ids:part.sentences.map(q=>q.id)});
-              const request=serial.then(()=>active()?A.ai.storyDelta(st,part):null);
+              const request=serial.then(async()=>{
+                if(!active()||!canSend())return null;
+                if(Date.now()<cooldown)throw Object.assign(Error('quota'),{aiKind:'quota',retryMs:cooldown-Date.now()});
+                try{return await A.ai.storyDelta(st,part,job.request);}
+                catch(err){
+                  if(err?.aiKind==='quota')cooldown=Date.now()+(err.retryMs||60000);
+                  throw err;
+                }
+              });
               serial=request.catch(()=>{});
               result=await request;
-            }
-            catch(e){
+              if(!result){if(navigator.onLine===false)offline();else reason=App.t('swcheckApiKeyModel');return;}
+            }catch(e){
+              if(!active())return;
+              if(navigator.onLine===false){offline();return;}
               const kind=e?.aiKind;
+              errorKind=kind||'response';
               if(kind==='quota'&&e.retryMs)st.meta.work.retryAt=Date.now()+e.retryMs;
-              if(e instanceof SyntaxError||kind==='truncated')limit=Math.max(900,limit/2);
-              if(['invalid','forbidden','quota','badrequest','cancelled','model'].includes(kind)){
+              if(['model','badrequest','busy'].includes(kind)&&job.request.model){
+                job.request.rejected.add(job.request.model);
+                if(kind!=='busy'&&A.state.settings.storyTranslationModel!=='general')break;
+              }
+              if(['invalid','forbidden','quota','badrequest','cancelled','model','geo'].includes(kind)){
                 reason=kind==='quota'?App.t('swquotaExhaustedTryLater'):App.t('swcheckApiKeyModel');
                 return;
               }
-              if(kind==='busy')break;
-              continue;
+              if(e instanceof SyntaxError||kind==='truncated'||kind==='timeout')limit=Math.max(900,limit/2);
+              // Stop at the missing part, then retry with a bounded delay instead
+              // of sending every remaining part through a broken connection.
+              break;
             }
             if(!active())return;
             if(!part.sentences.every(q=>st.sentences[q.id-1]?.target===q.target)){reason=App.t('swprogressSavedRetryRemaining');return;}
@@ -321,15 +427,17 @@
         }
         if(!A.state.settings.apiKey)notes.delete(st.id);
         if(plan(st).length)reason=App.t('swprogressSavedRetryRemaining');
-      }catch(e){reason=App.t('swcouldNotSaveResults');}
+        else errorKind='';
+      }catch(e){errorKind='storage';reason=App.t('swcouldNotSaveResults');}
       finally{
         if(active()){
-          await checkpoint(st,reason?(navigator.onLine===false?'waiting':'failed'):'complete',{reason}).catch(()=>{reason='Storage error';});
+          await checkpoint(st,reason?(errorKind==='offline'?'waiting':'failed'):'complete',{reason,errorKind,recoveryTried:true}).catch(()=>{reason='Storage error';});
           if(!active())return;
           jobs.delete(st.id);if(updated)sync(st);if(reason)notes.set(st.id,reason);
           if(updated&&initialText!==st.story)refresh(st);
-          if(current(st))status(st);
+          if(current(st)){A.reading.patch?.(st);status(st);}
           if(speak||initialText!==st.story)audio(st);
+          if(errorKind==='offline'&&canSend())queueMicrotask(recover);
         }
       }
     })();
@@ -343,5 +451,5 @@
       return A.ai.generateStory(text);
     }
   }
-  A.storyWork={plan,resume,prioritize,hydrate,importText,mode,manual,edit,status,process,generate,generated:st=>{if(A.reading.bundled(st))process(st);}};
+  A.storyWork={recover,stop,follow,running:id=>jobs.has(id),plan,resume,prioritize,hydrate,importText,mode,manual,edit,status,process,generate,generated:st=>{if(A.reading.bundled(st))process(st);}};
 })(window.App);

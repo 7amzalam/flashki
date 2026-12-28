@@ -44,7 +44,7 @@ jobs:
           python3 -m pip install playwright==1.62.0
           python3 -m playwright install --with-deps chromium
           node tests/task27_tests.cjs --src .
-          for suite in transfer_ui reader_progress reader_bundle update15 import18 learning perf18 landing18 deck_tree192; do
+          for suite in transfer_ui reader_progress reader_bundle update15 import18 learning perf18 landing18 deck_tree192 background193 end193; do
             python3 "tests/$suite.py" || exit 1
           done
       - uses: dtolnay/rust-toolchain@stable
@@ -137,72 +137,50 @@ jobs:
 
   macos:
     needs: [tests]
-    runs-on: macos-15
-    permissions:
-      contents: read
-    outputs:
-      mode: ${{ steps.flavor.outputs.mode }}
-    steps:
-      - name: Choose notarized build or explicitly labeled preview
-        id: flavor
-        shell: bash
-        env:
-          REQUIRE_SIGNED: ${{ vars.FLASHKI_MACOS }}
-          HAS_APPLE: ${{ secrets.APPLE_CERTIFICATE != '' && secrets.APPLE_CERTIFICATE_PASSWORD != '' && secrets.APPLE_SIGNING_IDENTITY != '' && secrets.APPLE_ID != '' && secrets.APPLE_PASSWORD != '' && secrets.APPLE_TEAM_ID != '' }}
-        run: |
-          if [[ "$HAS_APPLE" == true ]]; then
-            echo "mode=release" >> "$GITHUB_OUTPUT"
-          elif [[ "$REQUIRE_SIGNED" == true ]]; then
-            echo "::error::Signed Mac release required. Complete the Apple signing secrets."
-            exit 1
-          else
-            echo "mode=preview" >> "$GITHUB_OUTPUT"
-            echo "::warning::Mac preview only, ad hoc signed, not notarized, excluded from updater."
-          fi
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-apple-darwin,x86_64-apple-darwin
-      - uses: swatinem/rust-cache@v2
-        with:
-          workspaces: 'src-tauri -> target'
-      - run: npm ci
-      - run: node scripts/release.mjs
-      - name: Build a test DMG with local ad hoc signing
-        if: steps.flavor.outputs.mode == 'preview'
-        env:
-          APPLE_SIGNING_IDENTITY: '-'
-        run: bash scripts/macos.sh preview
-      - name: Build, notarize and validate release for both Mac architectures
-        if: steps.flavor.outputs.mode == 'release'
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: bash scripts/macos.sh release
-      - uses: actions/upload-artifact@v4
-        with:
-          name: macos-installers
-          path: mac-output/
-          if-no-files-found: error
-          compression-level: 0
+    uses: ./.github/workflows/macos.yml
+    with:
+      runner_image: macos-15
+    secrets:
+      APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+      APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+      APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+      APPLE_ID: ${{ secrets.APPLE_ID }}
+      APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+
+  # Retry once on another image, never after the entire run was stopped.
+  macos_retry:
+    needs: [tests, macos]
+    if: >-
+      ${{ !cancelled() && needs.tests.result == 'success' &&
+          (needs.macos.result == 'failure' || needs.macos.result == 'cancelled') }}
+    uses: ./.github/workflows/macos.yml
+    with:
+      runner_image: macos-26
+    secrets:
+      APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+      APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+      APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+      APPLE_ID: ${{ secrets.APPLE_ID }}
+      APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
 
   verify:
-    needs: [build, macos, android]
+    needs: [build, macos, macos_retry, android]
+    if: >-
+      ${{ !cancelled() && needs.build.result == 'success' && needs.android.result == 'success' &&
+          (needs.macos.result == 'success' || needs.macos_retry.result == 'success') }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -212,11 +190,12 @@ jobs:
           path: packages
       - name: Verify the actual installers and prepare a single feed
         env:
-          MAC_MODE: ${{ needs.macos.outputs.mode }}
+          MAC_MODE: ${{ needs.macos.result == 'success' && needs.macos.outputs.mode || needs.macos_retry.outputs.mode }}
         run: bash scripts/assemble-release.sh packages publish
       - uses: actions/upload-artifact@v4
         with:
           name: verified-feed
+          overwrite: true
           path: |
             publish/latest.json
             publish/SHA256SUMS
@@ -224,12 +203,14 @@ jobs:
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          MAC_MODE: ${{ needs.macos.outputs.mode }}
+          MAC_MODE: ${{ needs.macos.result == 'success' && needs.macos.outputs.mode || needs.macos_retry.outputs.mode }}
         run: |
           set -euo pipefail
-          # Never make an older build the latest after a newer push.
-          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          # Only landing-page changes may follow the tag during a long build.
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git fetch --no-tags --no-recurse-submodules origin refs/heads/main
+          git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD
+          git diff --exit-code --stat "$GITHUB_SHA" FETCH_HEAD -- . ':(top,exclude)index.html' ':(top,exclude)favicon.ico' ':(top,exclude)og-image.jpg' ':(top,exclude)app-icon.png'
           message="Windows · Linux · Android · macOS Universal"
           if [[ "$MAC_MODE" == preview ]]; then
             message="$message — macOS preview is ad hoc signed, not notarized by Apple, and may be blocked by Gatekeeper. No Mac auto-update."

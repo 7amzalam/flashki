@@ -65,6 +65,10 @@
        والإحصائيات تُضاء عبر مجموعة «اليوم» كي يبقى شريط التنقل مختصراً وسليماً */
     var CARDS_GROUP = { decks: 1, browse: 1, search: 1 };
     if (view === 'cards') view = 'decks';
+    if (App.state.session?.atSummary && view!=='session-end'){
+      App.study._stopTimer();
+      App.state.session=null;
+    }
     if (CARDS_GROUP[view]) App.state.cardsTab = view;
     if(view!=='add')App.state.lessonDestination=null;
     App.state.lastView = view;
@@ -392,7 +396,11 @@
       var item = s.relearn.splice(readyAt, 1)[0];
       s.lastUndo = null; /* تغيّر شكل الطابور — التراجع يقتصر على آخر حدث في الشكل الحالي */
       s.queue.splice(s.idx, 0, item.card); /* التالية فوراً */
-      if (App.state.lastView === 'study' && App.render.renderStudyCard) App.render.renderStudyCard();
+      if(s.atSummary){
+        s.atSummary=false;
+        App.study.markShown();
+        App.switchView('study');
+      }else if (App.state.lastView === 'study' && App.render.renderStudyCard) App.render.renderStudyCard();
       return true;
     },
 
@@ -407,6 +415,11 @@
           s.budgetUp = true;
           U.toast(App.t('budgetUpToast') || 'انتهت الميزانية الزمنية — تنهي الجلسة بعد البطاقة الحالية', 'info');
           if (App.render.renderStudyCard) App.render.renderStudyCard();
+          return;
+        }
+        if(s.atSummary){
+          if(s.budgetUp){App.study._stopTimer();return;}
+          if(!App.study.tick())App.render.updateRelearnSummary?.(s);
           return;
         }
         var had = s.queue.length > s.idx;
@@ -445,7 +458,7 @@
     flip: function () {
       var f = U.getEl('flashCard');
       var s = App.state.session;
-      if (!f || !s) return;
+      if (!f || !s || s.atSummary || !s.queue[s.idx]) return;
       /* قلب غير محدود في الاتجاهين: الوجه الخلفي ← الأمامي ← الخلفي... */
       if (f.classList.contains('flipped')) {
         f.classList.remove('flipped');
@@ -472,7 +485,7 @@
       if (!s) return;
       /* المهمة 01 — إيقاف التقييم المزدوج: تقييم واحد قيد المعالجة فقط؛ النقر المتزامن
          الثاني يُتجاهل، ومع rating_uid يمنع قاعدة البيانات تكرار الحدث نفسه إطلاقاً */
-      if (s.rateBusy) return;
+      if (s.rateBusy || s.atSummary) return;
       App.study.cancelAllAudio(); /* (+15) أوقف الصوت القديم عند الانتقال للبطاقة التالية */
       var card = s.queue[s.idx];
       if (!card) return;
@@ -517,6 +530,10 @@
             });
           });
           if (App.state.session !== s) return; /* خُرج من الجلسة أثناء الكتابة: التقييم محفوظ، ولا تُحدَّث جلسة مغلقة */
+          if(prevSrs?.status==='new'&&!wasNewIntro){
+            App.study.markShown();
+            if(s.lastUndo)s.lastUndo.wasNewIntro=!!s.countedNew[card.id];
+          }
           card.srs = nextSrs;
           card.updatedAt = now;
           App.fsrs.invalidate(card.id); /* (+17) الحالة تُشتق من السجل بعد نجاح الكتابة */
@@ -546,6 +563,11 @@
              أو الجلسة: لا رجوع مطلوب لأن الحالة المرئية لم تُمسّ أصلاً */
           if (s.lastUndo && s.lastUndo.reviewUid === ratingUid) s.lastUndo = null; /* حدث فاشل — بلا تراجع */
           /* (+15) رسالة ودية بلا نص خطأ خام — التفاصيل في سجل المطوّر */
+          if(s.ratings.length>s.idx||s.atSummary){
+            console.error('Review saved, display failed',e);
+            U.toast(App.state.lang==='ar'?'حُفظ التقييم. تعذر تحديث العرض.':'Rating saved. Display refresh failed.','warn');
+            return;
+          }
           console.error('rate failed', e);
           U.toast(App.t('reviewLogFailed'), 'error');
         }).then(function () {
@@ -574,19 +596,8 @@
         return;
       }
       if (s.idx >= s.queue.length) {
-        /* الطابور فارغ — شاشة الانتظار/الاكتمال بدل الإنهاء الفوري كي يبقى التراجع
-           متاحاً عن آخر تقييم وتعود المنسية عند حلول موعدها؛ الإنهاء بزر المستخدم */
-        if ((s.relearn || []).length || s.lastUndo) {
-          if (App.render.renderStudyWait) {
-            App.render.renderStudyWait();
-            /* (+15) بقي التراجع متاحاً على شاشة الانتظار — تحديث حالة الزر */
-            if (App.render.updateUndoBtn) App.render.updateUndoBtn();
-          } else {
-            App.study.finish();
-          }
-        } else {
-          App.study.finish();
-        }
+        // The last undo record is not a pending card. Close the study face now.
+        App.study.finish(true);
       } else {
         App.study.tick(); /* المنسية حلّ موعدها؟ تدخل قبل التالية */
         App.study.markShown(); /* احتسب البطاقة المعروضة الآن إن كانت جديدة */
@@ -610,6 +621,7 @@
         if (u.wasNewIntro) {
           var ni = App.state.newIntro || { date: U.todayKey(), count: 0 };
           ni.count = Math.max(0, (ni.count || 0) - 1);
+          if(ni.ids)ni.ids=ni.ids.filter(id=>id!==u.cardId);
           App.state.newIntro = ni;
           App.store.saveNewIntro(ni);
           delete s.countedNew[u.cardId];
@@ -633,7 +645,13 @@
         App.state.reviews = (App.state.reviews || []).filter(function (r) { return r.ratingUid !== u.reviewUid; });
         App.fsrs.invalidate(u.cardId); /* (+17) الحالة تُشتق من السجل بعد حذف الحدث — تراجع طبيعي */
         s.lastUndo = null;
-        if (App.render.renderStudyCard) App.render.renderStudyCard();
+        if(App.state.session!==s)return;
+        if(s.atSummary){
+          s.atSummary=false;
+          App.study._startTimer();
+          s.cardShownAt=Date.now();
+          App.switchView('study');
+        }else if (App.render.renderStudyCard) App.render.renderStudyCard();
       }).catch(function (e) {
         /* (+15) رسالة ودية بلا نص خطأ خام — التفاصيل في سجل المطوّر */
         console.error('undo failed', e);
@@ -641,7 +659,7 @@
       }).then(function () { s.rateBusy = false; });
     },
 
-    finish: function () {
+    finish: function (automatic) {
       var s = App.state.session;
       App.study._stopTimer();
       if (!s) { App.switchView('decks'); return; }
@@ -667,10 +685,21 @@
         stats.deferredBudgetDue = s.deferredBudgetDue;
         stats.deferredBudgetFresh = s.deferredBudgetFresh;
       }
-      App.render.renderSessionEnd(stats);
-      App.state.session = null;
-      App.render.renderAll();
+      const scope=App.selectToday({deckId:s.deckId||'all',source:s.source,ids:s.ids});
+      stats.label=s.deckLabel||App.t('allDecks');
+      stats.scoped=!!(s.deckId&&s.deckId!=='all'||s.source&&s.source!=='all'||s.ids);
+      stats.unique=new Set(s.queue.slice(0,s.idx).map(c=>c.id)).size;
+      stats.ready=scope.due.length+scope.freshAllowed.length;
+      stats.deferred=scope.freshDeferred.length;
+      stats.forgotten=count-good;
+      stats.canUndo=!!(automatic&&s.lastUndo&&!s.lastUndo.pending);
+      s.atSummary=!!automatic;
+      if(!automatic)App.state.session=null;
+      App.study.cancelAllAudio();
       App.switchView('session-end');
+      App.render.renderSessionEnd(stats);
+      if(automatic && s.relearn?.length && !s.budgetUp)App.study._startTimer();
+      App.render.renderAll();
       /* الجلسة غيّرت أوقات الاستحقاق — حدّث منبه المراجعة القادم */
       if (App.syncReminders) setTimeout(function () { App.syncReminders(true); }, 400);
     },
@@ -813,6 +842,7 @@
           if (v && ['study', 'session-end'].indexOf(v) < 0) savedView = v;
         } catch (e) {}
         App.switchView(savedView);
+        setTimeout(()=>App.storyWork?.recover?.(),1200);
         /* ترحيل لقطة WASM القديمة إلى القاعدة الأصلية — بانر على سطح المكتب فقط (migrate-legacy.js) */
         if(App.migrateLegacy)App.migrateLegacy.startupCheck();
         App.timing.readyMs=Math.round((perf?.now?.()||0)-start);
@@ -824,14 +854,12 @@
             loadMs:App.timing.loadMs,readyMs:App.timing.readyMs,cards:App.timing.cards,
             nativeSql:App.timing.storage==='tauri'
           }).catch(()=>{});
-          setTimeout(()=>{
-            try{
-              const last=Number(localStorage.getItem('flashki.update.last')||0);
-              if(Date.now()-last<6*3600000&&last<=Date.now())return;
-              localStorage.setItem('flashki.update.last',String(Date.now()));
-            }catch(_){}
-            App.handlers._internal.checkAppUpdate(true);
-          },10000);
+        }
+        if((window.__TAURI__?.core?.invoke && !window.FlashkiAndroid) || (window.FlashkiAndroid?.getAppInfo && App.androidHttp?.get)){
+          // One non-blocking check per launch, or when connectivity first returns.
+          const check=()=>App.handlers._internal.checkAppUpdate(true);
+          if(navigator.onLine===false)window.addEventListener('online',check,{once:true});
+          else setTimeout(check,650);
         }
         /* مزامنة منبه المراجعة بعد اكتمال تحميل البطاقات */
         if (App.syncReminders) setTimeout(function () { App.syncReminders(true); }, 1500);

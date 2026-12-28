@@ -38,27 +38,106 @@ var pendingUpdate = null;
  S.updaterJsApi = updaterJsApi;
 
 
+  let startupShown=false,installing=false,checking=false;
+  const releases='https://github.com/7amzalam/flashki/releases/';
+  const androidUpdates=()=>!!(window.FlashkiAndroid?.getAppInfo && App.androidHttp?.get);
+  async function checkRelease(api){
+    if(androidUpdates()){
+      const current=JSON.parse(window.FlashkiAndroid.getAppInfo()).version;
+      const response=await App.androidHttp.get(releases+'latest/download/latest.json',15000);
+      if(!response||response.status!==200)throw Error('HTTP '+(response?.status||0));
+      const version=JSON.parse(response.body).version;
+      const valid=v=>typeof v==='string' && /^\d{1,8}\.\d{1,8}\.\d{1,8}$/.test(v);
+      if(!valid(version)||!valid(current))throw Error('Version');
+      const now=current.split('.').map(Number);
+      const delta=version.split('.').map((v,i)=>Number(v)-now[i]).find(n=>n!==0);
+      return delta>0?{version,manual:true}:null;
+    }
+    const T=window.__TAURI__;
+    const update=await (api?api.check({timeout:15000}):T.core.invoke('plugin:updater|check',{timeout:15000}));
+    if(!update)return null;
+    // The Linux updater asset is an AppImage. System packages are managed by the OS.
+    let type='';
+    try{type=String(await T.app?.getBundleType?.()).toLowerCase();}catch(_){}
+    if(['deb','rpm'].includes(type)){
+      if(typeof update.close==='function')await update.close().catch(()=>{});
+      return {version:update.version,manual:true};
+    }
+    return update;
+  }
+  async function openRelease(update){
+    if(!/^\d+\.\d+\.\d+$/.test(update.version))throw Error('Version');
+    const url=releases+'tag/v'+update.version;
+    if(androidUpdates())window.location.assign(url);
+    else if(window.__TAURI__.opener?.openUrl)await window.__TAURI__.opener.openUrl(url);
+    else await window.__TAURI__.core.invoke('plugin:opener|open_url',{url});
+  }
+  function showUpdateDialog(update){
+    const box=getEl('startupUpdate');
+    if(!box||box.open||startupShown||installing||!box.showModal)return;
+    const later=getEl('startupLater'), install=getEl('startupInstall');
+    getEl('startupUpdateVersion').textContent='Flashki   v'+update.version;
+    getEl('startupUpdateStatus').textContent='';
+    if(update.manual){
+      install.textContent=App.t('downloadAppSub');
+      getEl('startupUpdateText').textContent=App.t('downloadApp');
+    }
+    later.onclick=()=>box.close();
+    install.onclick=()=>startUpdate();
+    box.onkeydown=e=>e.stopPropagation();
+    box.showModal();
+    startupShown=true;
+    later.focus({preventScroll:true});
+  }
+  async function startUpdate(){
+    if(installing||!S.pendingUpdate)return;
+    if(S.pendingUpdate.manual){
+      try{await openRelease(S.pendingUpdate);}catch(_){U.toast(App.t('updateInstallFailed'),'error');}
+      return;
+    }
+    if(!S.isTauri())return;
+    const prompt=getEl('startupUpdateStatus'), st=getEl('updateStatus');
+    const buttons=['startupInstall','installUpdateBtn','checkUpdateBtn'].map(getEl).filter(Boolean);
+    installing=true;
+    buttons.forEach(b=>b.disabled=true);
+    try{
+      if(prompt)prompt.textContent=App.t('updateBackupNow');
+      if(st)st.textContent=App.t('updateBackupNow');
+      if(App.vault)await App.vault.before('update');
+      await S.installPendingUpdate();
+    }catch(error){
+      const message=String(error?.message||App.t('updateInstallFailed'));
+      if(prompt)prompt.textContent=message;
+      if(st)st.textContent=message;
+      U.toast(message,'error');
+    }finally{
+      installing=false;
+      buttons.forEach(b=>b.disabled=false);
+    }
+  }
+  S.startUpdate=startUpdate;
   function checkAppUpdate(silent) {
     var btn = getEl('checkUpdateBtn'), st = getEl('updateStatus');
-    if (!btn || btn.disabled) return;
-    if (!S.isTauri()) {
+    if (!btn || btn.disabled || checking || installing) return;
+    if (!S.isTauri() && !androidUpdates()) {
       U.toast(App.t('updateBrowserHint'), 'warn', 5000);
       return;
     }
+    checking=true;
     var old = btn.textContent;
     btn.disabled = true;
     btn.textContent = App.t('updateChecking');
     if (st) st.textContent = App.t('updateChecking');
     var jsApi = S.updaterJsApi();
-    var p = Promise.resolve().then(()=>jsApi ? jsApi.check({timeout:15000}) : window.__TAURI__.core.invoke('plugin:updater|check',{timeout:15000}));
+    var p = checkRelease(jsApi);
     p.then(function (update) {
       var ib = getEl('installUpdateBtn');
       if (update && update.version) {
         S.pendingUpdate = update;
         var msg = App.t('updateAvailable') + ' — v' + update.version;
         if (st) st.textContent = msg;
-        if (ib) ib.style.display = '';
-        U.toast(msg, 'success', 7000);
+        if (ib) { ib.style.display = ''; ib.textContent=App.t(update.manual?'downloadAppSub':'updateInstallNow'); }
+        if(silent)showUpdateDialog(update);else U.toast(msg, 'success', 7000);
         const notice=getEl('versionNotice');
         if(notice){notice.hidden=false;notice.textContent=msg;notice.onclick=()=>{
           App.switchView('settings');st?.scrollIntoView({block:'center'});ib?.focus();
@@ -76,6 +155,7 @@ var pendingUpdate = null;
       if (st) st.textContent = out;
       if(!silent)U.toast(out, 'error', 7000);
     }).then(function () {
+      checking=false;
       btn.disabled = false;
       btn.textContent = old;
     });
@@ -87,10 +167,10 @@ var pendingUpdate = null;
   function installPendingUpdate() {
     var st = getEl('updateStatus');
     var ib = getEl('installUpdateBtn'), cb = getEl('checkUpdateBtn');
-    if (!S.pendingUpdate || !ib || !S.isTauri()) return;
+    if (!S.pendingUpdate || S.pendingUpdate.manual || !ib || !S.isTauri()) return;
     ib.disabled = true;
     if (cb) cb.disabled = true;
-    var setSt = function (s) { if (st) st.textContent = s; };
+    var setSt = function (s) { if (st) st.textContent = s; const prompt=getEl('startupUpdateStatus');if(prompt)prompt.textContent=s; };
     setSt(App.t('updateDownloading'));
     var dlTotal = 0, dlDone = 0;
     var onEvent = function (ev) {
@@ -115,12 +195,17 @@ var pendingUpdate = null;
       ch.onmessage = onEvent;
       p = window.__TAURI__.core.invoke('plugin:updater|download_and_install', { rid:S.pendingUpdate.rid,onEvent: ch });
     }
-    p.then(function () {
+    return p.then(function () {
       S.pendingUpdate = null;
+      if(getEl('versionNotice'))getEl('versionNotice').hidden=true;
+      getEl('startupInstall').hidden=true;
       ib.style.display = 'none';
       setSt(App.t('updateInstalled'));
       U.toast(App.t('updateInstalled'), 'success', 6000);
-      return window.__TAURI__.core.invoke('restart_app');
+      return window.__TAURI__.core.invoke('restart_app').catch(()=>{
+        getEl('startupUpdate')?.close();
+        U.toast(App.state.lang==='ar'?'تم التثبيت. أعد فتح التطبيق يدويًا.':'Installed. Please restart Flashki manually.','success');
+      });
     }).catch(function (e) {
       var msg = (e && (e.message || e)) || '';
       setSt(App.t('updateInstallFailed') + (msg ? ' — ' + msg : ''));
@@ -790,6 +875,7 @@ function markDraftDuplicates() {
       if (s.apiKey !== key) return; /* تغيّر المفتاح أثناء التحقق — تجاهل النتيجة */
       if (res.ok) {
         s.keyStatus = 'ok';
+        App.storyWork?.recover?.();
         U.toast(App.tf('keyVerifiedOkModels', { n: res.count || 0 }), 'success', 4500);
       } else if (res.kind === 'busy' || res.kind === 'geo') {
         /* المصادقة نجحت — ازدحام/حجب شبكي وليس مفتاحاً فاسداً → المفتاح يبقى محفوظاً */

@@ -1349,9 +1349,33 @@
     }
   }
 
+  function updateRelearnSummary(session){
+    const note=U.getEl('endReturn'), pending=session?.relearn||[];
+    if(!note)return;
+    note.hidden=!pending.length;
+    if(pending.length){
+      const next=pending.reduce((earliest,r)=>Math.min(earliest,r.dueAt),Infinity);
+      const mins=Math.max(1,Math.ceil((next-Date.now())/60000));
+      note.textContent=App.state.lang==='ar'
+        ? 'بطاقات ستعود للتعلّم: '+pending.length+' · التالية خلال '+mins+' د. يمكنك الانتظار هنا أو العودة لاحقًا.'
+        : pending.length+' to relearn · next in '+mins+' min. Wait here or come back later.';
+    }
+  }
   function renderSessionEnd(stats) {
-    hideDictation(); /* المهمة 16: اللوحة تخفى على شاشة النهاية */
-    U.getEl('endCards').textContent = U.fmtInt(stats.count);
+    hideDictation();
+    const ar=App.state.lang==='ar';
+    U.getEl('endDeck').textContent=stats.label;
+    const complete=!stats.ready && !App.state.session?.relearn?.length;
+    U.getEl('endTitle').textContent=ar
+      ? (complete?(stats.scoped?'أنهيت مراجعة هذا القسم حاليًا':'أنهيت كل ما هو مستحق الآن'):'أحسنت، انتهت الجولة')
+      : (complete?(stats.scoped?'All caught up in this deck':'All caught up for now'):'Session complete');
+    const parts=[ar?'عدد التقييمات: '+stats.count:stats.count+' ratings',ar?'نسيت: '+stats.forgotten:stats.forgotten+' forgotten'];
+    if(stats.ready)parts.push(ar?'متبقية الآن: '+stats.ready:stats.ready+' still due');
+    if(stats.deferred)parts.push(ar?'جديدة مؤجّلة بسبب حد اليوم: '+stats.deferred:stats.deferred+' beyond today’s new card limit');
+    U.getEl('endDetails').textContent=parts.join(' · ');
+    U.getEl('endUndo').hidden=!stats.canUndo;
+    updateRelearnSummary(App.state.session);
+    U.getEl('endCards').textContent = U.fmtInt(stats.unique);
     U.getEl('endAccuracy').textContent = stats.accuracy + '%';
     U.getEl('endTime').textContent = U.fmtTime(stats.ms);
     /* (+24) متبقي الميزانية الزمنية — يظهر فقط لجلسة ميزانية، والمؤجّل لم يُسجّل نجاحاً */
@@ -1601,6 +1625,28 @@
     }
     /* المهمة 10: لوحة الحالة + مفاتيح الوضع + قائمة النماذج المكتشفة */
     syncModelModeUi(s);
+    const picker=U.getEl('storyTranslationModel');
+    if(picker){
+      const ar=App.state.lang==='ar', pref=s.storyTranslationModel||'fast';
+      const options=[[ar?'سريع تلقائي · Flash-Lite':'Fast auto · Flash-Lite','fast'],[ar?'اتّبع النموذج العام':'Use general model','general']];
+      const choice=App.aiModels?.candidatesFor?.('translateStory',{...s,modelMode:'auto'});
+      if(choice?.fromList)for(const name of choice.chain){
+        if(/^gemini-(?:[0-9.]+-)?flash(?:-lite)?(?:-latest|-\d{3})?$/.test(name)&&!App.ai.isDeadModel(name)){
+          const m=App.aiModels.rawModels().find(m=>m.name===name);
+          if(!m?.outputTokenLimit||m.outputTokenLimit>=12288)options.push([name,name]);
+        }
+      }
+      U.getEl('storyModelLabel').textContent=ar?'ترجمة القصص في الخلفية':'Background story translation';
+      U.getEl('storyModelHint').textContent=ar?'يفضّل Flash-Lite ثم Flash عند توفرهما. لا يتغيّر نموذج إنشاء القصص أو البطاقات.':'Prefers Flash-Lite, then Flash when available. Other tasks keep their model.';
+      picker.replaceChildren(...options.map(([label,value])=>new Option(label,value)));
+      picker.value=options.some(o=>o[1]===pref)?pref:'fast';
+      picker.onchange=async()=>{
+        const settings=App.state.settings,previous=settings.storyTranslationModel;
+        settings.storyTranslationModel=picker.value;
+        try{await App.store.saveSettings(settings);}
+        catch(_){settings.storyTranslationModel=previous;picker.value=previous||'fast';U.toast(ar?'تعذّر حفظ الاختيار':'Could not save preference','error');}
+      };
+    }
     renderAiModels();
     updateKeyButtons();
     /* (+19) السمات الثلاث: حالة أزرار الشريط والإعدادات (themeToggle أُزيل لصالحها) */
@@ -1683,7 +1729,7 @@
     /* فحص التحديثات: في المتصفح معطّل + tooltip؛ في Tauri مفعّل */
     var ub = U.getEl('checkUpdateBtn');
     if (ub) {
-      var isBrowserMode = !(window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke);
+      var isBrowserMode = !(window.FlashkiAndroid?.getAppInfo && App.androidHttp?.get) && !(window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke);
       ub.disabled = isBrowserMode;
       ub.title = isBrowserMode ? App.t('updateBrowserHint') : '';
       ub.style.opacity = isBrowserMode ? '0.5' : '';
@@ -1695,7 +1741,10 @@
     var us = U.getEl('updateStatus');
     if (us) us.textContent = upPending ? (App.t('updateAvailable') + ' — v' + App.updateUI.version()) : App.t('updateSub');
     var iub = U.getEl('installUpdateBtn');
-    if (iub) iub.style.display = upPending ? '' : 'none';
+    if (iub) {
+      iub.style.display = upPending ? '' : 'none';
+      if(upPending)iub.textContent=App.t(App.updateUI.manual?.()?'downloadAppSub':'updateInstallNow');
+    }
     /* اللغات والمستوى */
     fillLangSelect(U.getEl('nativeLangSelect'), p.nativeLang || 'ar');
     fillLangSelect(U.getEl('targetLangSelect'), p.targetLang || 'en');
@@ -1796,7 +1845,9 @@
     if (!text) return [];
     var raw = String(text).replace(/\r\n/g,'\n').split(/\n+|(?<!\bDr\.)(?<!\bz\.B\.)(?<!\bbzw\.)(?<!\busw\.)(?<!\bd\.h\.)(?<!\bu\.a\.)(?<=[.!?؟])[^\S\n]+/i)
       .flatMap(line=>line.length<=1800?[line]:line.match(/.{1,1800}(?:\s|$)|.{1,1800}/gu));
-    return raw.map(function (s) { return s.trim(); }).filter(function (s) { return s.length > 0; });
+    // A long block without punctuation (e.g. a transcript) must also fit a batch.
+    return raw.flatMap(line=>line.match(/(?:\S+\s*){1,160}/gu)||[])
+      .map(s=>s.trim()).filter(Boolean);
   }
 
   function pairStorySentences(story) {
@@ -2102,7 +2153,7 @@
     updateLangLabels: updateLangLabels, updateTranslateBtnVisibility: updateTranslateBtnVisibility, fillVoiceSelect: fillVoiceSelect,
     updateKeyButtons: updateKeyButtons, fillUiLangSelect: fillUiLangSelect,
     deckById: deckById, cardsOf: cardsOf, dueCardsOf: dueCardsOf, newCardsOf: newCardsOf,
-    renderStudyWait: renderStudyWait, updateUndoBtn: updateUndoBtn, applyRatingOrder: applyRatingOrder,
+    updateRelearnSummary:updateRelearnSummary, renderStudyWait: renderStudyWait, updateUndoBtn: updateUndoBtn, applyRatingOrder: applyRatingOrder,
     streakDays: streakDays, totalDueAvailable: totalDueAvailable, intervalLabel: intervalLabel,
     pairStorySentences: pairStorySentences,
     splitIntoSentences: splitIntoSentences,

@@ -1,0 +1,93 @@
+name: Universal Mac installer
+on:
+  workflow_call:
+    inputs:
+      runner_image:
+        type: string
+        required: true
+    outputs:
+      mode:
+        value: ${{ jobs.macos.outputs.mode }}
+    secrets:
+      APPLE_CERTIFICATE:
+        required: false
+      APPLE_CERTIFICATE_PASSWORD:
+        required: false
+      APPLE_SIGNING_IDENTITY:
+        required: false
+      APPLE_ID:
+        required: false
+      APPLE_PASSWORD:
+        required: false
+      APPLE_TEAM_ID:
+        required: false
+      TAURI_SIGNING_PRIVATE_KEY:
+        required: false
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    runs-on: ${{ inputs.runner_image }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    outputs:
+      mode: ${{ steps.flavor.outputs.mode }}
+    steps:
+      - name: Choose notarized build or explicitly labeled preview
+        id: flavor
+        shell: bash
+        env:
+          REQUIRE_SIGNED: ${{ vars.FLASHKI_MACOS }}
+          HAS_APPLE: ${{ secrets.APPLE_CERTIFICATE != '' && secrets.APPLE_CERTIFICATE_PASSWORD != '' && secrets.APPLE_SIGNING_IDENTITY != '' && secrets.APPLE_ID != '' && secrets.APPLE_PASSWORD != '' && secrets.APPLE_TEAM_ID != '' }}
+        run: |
+          if [[ "$HAS_APPLE" == true ]]; then
+            echo "mode=release" >> "$GITHUB_OUTPUT"
+          elif [[ "$REQUIRE_SIGNED" == true ]]; then
+            echo "::error::Signed Mac release required. Complete the Apple signing secrets."
+            exit 1
+          else
+            echo "mode=preview" >> "$GITHUB_OUTPUT"
+            echo "::warning::Mac preview only, ad hoc signed, not notarized, excluded from updater."
+          fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: 'src-tauri -> target'
+      - run: npm ci
+      - run: node scripts/release.mjs
+      - name: Build a test DMG with local ad hoc signing
+        if: steps.flavor.outputs.mode == 'preview'
+        env:
+          APPLE_SIGNING_IDENTITY: '-'
+        run: bash scripts/macos.sh preview
+      - name: Build, notarize and validate release for both Mac architectures
+        if: steps.flavor.outputs.mode == 'release'
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: bash scripts/macos.sh release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-installers
+          overwrite: true
+          path: mac-output/
+          if-no-files-found: error
+          compression-level: 0

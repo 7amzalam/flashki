@@ -78,25 +78,25 @@ echo "► pack"
 (cd "$BUILD" && zip -q -j base.apk classes.dex)
 
 # ── 5) محاذاة + توقيع ──────────────────────────────────────────────
-KS="$ANDROID_DIR/keystore/flashki-release.jks"
-KS_ALIAS="flashki"
+KS="${FLASHKI_KEYSTORE:-$ANDROID_DIR/keystore/flashki-release.jks}"
+KS_ALIAS="${KS_ALIAS:-flashki}"
 if [ ! -f "$KS" ]; then
   echo "✗ لا يوجد keystore — أنشئه أولاً (راجع android/keystore/README.md)"; exit 1
 fi
-source "$ANDROID_DIR/keystore/KEYS.env" 2>/dev/null || true
+if [[ -z "${FLASHKI_KEYSTORE:-}" && -f "$ANDROID_DIR/keystore/KEYS.env" ]]; then
+  source "$ANDROID_DIR/keystore/KEYS.env"
+fi
 KSPASS="${KSPASS:?KSPASS غير معرف — اكتبه في android/keystore/KEYS.env}"
 
 "$ZIPALIGN" -f 4 "$BUILD/base.apk" "$BUILD/aligned.apk"
 
 if [ "$MODE" = "debug" ]; then
   OUT="$DIST/flashki-android-v$VN-debug.apk"
-  "$APKSIGNER" sign --ks "$KS" --ks-key-alias "$KS_ALIAS" --ks-pass "pass:$KSPASS" \
-    --out "$OUT" "$BUILD/aligned.apk"
 else
   OUT="$DIST/flashki-android-v$VN.apk"
-  "$APKSIGNER" sign --ks "$KS" --ks-key-alias "$KS_ALIAS" --ks-pass "pass:$KSPASS" \
-    --out "$OUT" "$BUILD/aligned.apk"
 fi
 
-"$APKSIGNER" verify --print-certs "$OUT" | head -4
+KSPASS="$KSPASS" "$APKSIGNER" sign --ks "$KS" --ks-key-alias "$KS_ALIAS" --ks-pass env:KSPASS \
+  --out "$OUT" "$BUILD/aligned.apk"
+"$APKSIGNER" verify --print-certs "$OUT"
 echo "✔ $OUT ($(du -h "$OUT" | cut -f1))"

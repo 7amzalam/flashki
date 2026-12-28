@@ -237,3 +237,30 @@ body .fk-options button:is(:hover,:focus-visible),body .fk-choice[aria-expanded=
 }
 .page-controls{display:flex;align-items:center;justify-content:center;gap:14px;grid-column:1/-1;padding:12px}.page-controls button:disabled{opacity:.42}
 #versionNotice[hidden]{display:none!important}#versionNotice:not([hidden]){font-weight:600;background:var(--primary);color:white}
+
+#swStatus progress{accent-color:var(--tone);height:8px;max-width:100%;width:clamp(72px,18vw,180px)}
+#swStatus button{padding:5px 10px;border:1px solid var(--border);border-radius:8px;text-decoration:none;background:var(--surface)}
+#swStatus button:focus-visible,#rxGaps:focus-visible{outline:2px solid var(--tone);outline-offset:2px}
+
+#startupUpdate{width:min(410px,92vw);box-sizing:border-box;max-height:90vh;overflow:auto;text-align:center;padding:clamp(20px,4vw,32px);border:1px solid var(--border);border-radius:24px;color:var(--ink);background:var(--sheet);box-shadow:0 24px 80px #101b1938}
+#startupUpdate::backdrop{background:rgba(13,23,26,.55);backdrop-filter:blur(4px)}
+#startupUpdate img{border-radius:16px;object-fit:contain}
+#startupUpdateVersion{margin:12px auto 4px;font-weight:700;color:var(--tone);font-size:14px}
+#startupUpdate h2{margin:4px auto;font-size:23px}
+#startupUpdate p,#startupUpdateStatus{font-size:14px;line-height:1.75;color:var(--text-2);overflow-wrap:anywhere}
+#startupUpdateStatus:empty{display:none}
+#startupUpdate button{display:flex;width:100%;margin-top:12px;min-height:44px;justify-content:center;align-items:center;white-space:normal}
+#startupUpdate button:focus-visible{outline:2px solid var(--tone);outline-offset:3px}
+#storyTranslationModel{max-width:100%;color:var(--ink);background:var(--sheet);padding:8px;border:1px solid var(--border);border-radius:10px}
+
+body .app.studying .view.active[data-view="session-end"]{overflow:auto;display:block}
+body .session-end{gap:16px;box-sizing:border-box;min-height:100%;height:auto;padding:clamp(20px,5vw,48px) 18px}
+.session-end .session-title{font-size:clamp(21px,3vw,28px);margin:8px 0}
+.session-end .session-sub{line-height:1.75;margin:0}
+.session-check{display:grid;place-items:center;background:var(--tone);color:var(--sheet);height:66px;width:66px;border-radius:50%;font-size:34px}
+#endDeck,#endAccuracy{color:var(--tone);font-weight:700;overflow-wrap:anywhere}
+#endReturn{line-height:1.7;border:1px solid var(--border);border-radius:14px;padding:12px}
+#endUndo[hidden],#endReturn[hidden],#startupUpdate button[hidden]{display:none!important}
+
+#undoRateBtn,#endUndo{width:fit-content;max-width:100%;margin-inline:auto;align-self:center;justify-self:center;min-height:34px;padding:6px 12px;font-size:13px;border-color:transparent;background:transparent;color:var(--text-2)}
+#undoRateBtn:hover,#endUndo:hover{background:var(--surface-2);color:var(--text)}

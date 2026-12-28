@@ -596,20 +596,25 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
 
       <section class="view" data-view="session-end">
         <div class="session-end">
-          <div class="session-emoji">🎉</div>
-          <h1 class="session-title" data-i18n="sessionDone">أحسنت! جلسة رائعة</h1>
-          <p class="session-sub" data-i18n="sessionSub">لقد أكملت جلسة مراجعتك اليوم</p>
+          <div class="session-check" aria-hidden="true">✓</div>
+          <div>
+            <div id="endDeck" dir="auto"></div>
+            <h1 class="session-title" id="endTitle" aria-live="polite"></h1>
+            <p class="session-sub" id="endDetails"></p>
+          </div>
+          <p id="endReturn" hidden></p>
           <div class="session-stats">
             <div class="session-stat"><div class="session-stat-val" id="endCards">24</div><div class="session-stat-lbl" data-i18n="endReviewed">بطاقة راجعتها</div></div>
-            <div class="session-stat"><div class="session-stat-val" style="color:#6ee7b7" id="endAccuracy">87%</div><div class="session-stat-lbl" data-i18n="endAccuracy">دقة الإجابة</div></div>
+            <div class="session-stat"><div class="session-stat-val" id="endAccuracy">87%</div><div class="session-stat-lbl" data-i18n="endAccuracy">دقة الإجابة</div></div>
             <div class="session-stat"><div class="session-stat-val" id="endTime">8:12</div><div class="session-stat-lbl" data-i18n="endTime">الوقت المستغرق</div></div>
           </div>
           <!-- (+24) متبقي الميزانية الزمنية — يظهر فقط لجلسة ميزانية -->
           <div class="session-remainder" id="sessionRemainder" style="display:none"></div>
           <div class="session-actions">
-            <button class="btn-ghost" data-view="decks"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg><span data-i18n="backToDecks">الأقسام</span></button>
-            <button class="btn-primary" data-view="decks"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg><span data-i18n="studyAgain">جلسة أخرى</span></button>
+            <button type="button" class="btn-primary" data-view="home" data-i18n="navHome">الرئيسية</button>
+            <button type="button" class="btn-ghost" data-view="decks" data-i18n="backToDecks">الأقسام</button>
           </div>
+          <button type="button" class="btn-ghost btn-sm" data-action="undo-rate" id="endUndo" hidden data-i18n="undoRate">تراجع</button>
         </div>
       </section>
 
@@ -780,6 +785,11 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
           <div class="settings-row settings-row-col"><div><div class="settings-row-label" data-i18n="aiModelsTitle">حالة نماذج Gemini</div><div class="settings-row-sub" id="aiModelsHeadline"></div></div><div class="aim-statusbox" id="aiModelsStatus" style="display:none"></div></div>
           <div class="settings-row"><div><div class="settings-row-label" data-i18n="modelModeRow">اختيار النموذج</div><div class="settings-row-sub" data-i18n="modelModeSub">تلقائي: ترشيح وترتيب لكل مهمة حسب القدرات ونجاحك الأخير — يدوي: نموذج ثابت لا يتجاوزه التطبيق</div></div><div class="aim-mode" id="aimMode"><button type="button" class="aim-opt" data-aim-mode="auto" data-i18n="modelModeAuto">تلقائي</button><button type="button" class="aim-opt" data-aim-mode="manual" data-i18n="modelModeManual">يدوي</button></div></div>
           <div class="settings-row fluid"><div><div class="settings-row-label" data-i18n="modelRow">النموذج الثابت (للوضع اليدوي)</div><div class="settings-row-sub" data-i18n="modelRowSub">عند توقف نموذج يُجرَّب البديل تلقائياً</div></div><select class="select-style" id="modelSelect"></select></div>
+          <div class="settings-row fluid">
+            <div><label class="settings-row-label" for="storyTranslationModel" id="storyModelLabel">ترجمة القصص في الخلفية</label>
+              <div class="settings-row-sub" id="storyModelHint">يفضّل Gemini Flash-Lite للترجمة فقط. لا يغيّر نموذج إنشاء القصص والبطاقات.</div></div>
+            <select id="storyTranslationModel" class="form-select" aria-describedby="storyModelHint"></select>
+          </div>
           <div class="settings-row"><div><div class="settings-row-label" data-i18n="connStatus">حالة الاتصال</div></div><span class="status-badge" id="aiStatus" style="display:none"><span class="dot"></span> <span id="aiStatusText">متصل</span></span><span class="status-badge off" id="aiStatusOff"><span class="dot"></span> <span data-i18n="aiOffShort">غير متصل</span></span></div>
           <div class="settings-row"><div><div class="settings-row-label" data-i18n="aiModelsListTitle">النماذج المكتشفة والأدلة</div><div class="settings-row-sub" id="aiModelsListSub"></div></div><button type="button" class="btn-ghost btn-sm" id="aiRefreshModelsBtn" data-i18n="aiModelsRefresh">تحديث القائمة</button></div>
           <div id="aiModelsList" class="aim-modellist" style="display:none"></div>
@@ -1107,6 +1117,15 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
   </div>
 
   <!-- ═══ المهمة 06: نافذة استيراد حزمة Anki (.apkg) عبر مركز النقل — معاينة وخسائر قبل الاعتماد ═══ -->
+  <dialog id="startupUpdate" aria-labelledby="startupUpdateTitle" aria-describedby="startupUpdateText">
+    <img alt="" src="assets/app-icon-btn.png" width="64" height="64">
+    <div dir="ltr" id="startupUpdateVersion"></div>
+    <h2 id="startupUpdateTitle" data-i18n="updateAvailable">تحديث متاح</h2>
+    <p id="startupUpdateText" data-i18n="updatePromptText"></p>
+    <div aria-live="polite" id="startupUpdateStatus"></div>
+    <button type="button" class="btn-primary" id="startupInstall" data-i18n="updateInstallNow">حمّل وثبّت</button>
+    <button type="button" class="btn-ghost" id="startupLater" data-i18n="updatePromptLater">ذكّرني عند الفتح القادم</button>
+  </dialog>
   <dialog id="transferHub" aria-labelledby="hubTitle">
     <header><h2 id="hubTitle">استيراد</h2><button aria-label="إغلاق" id="closeHub">×</button></header>
 <section data-choice="in">

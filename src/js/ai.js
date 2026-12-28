@@ -760,6 +760,29 @@
     return (POLICY.TIMEOUT[String(task || '')] || POLICY.TIMEOUT.cards);
   }
 
+  // The reader has its own preference. Never change the global model or run
+  // a paid probe to choose a model. Live, text-capable models take precedence.
+  function readerModels(choice){
+    const registry=App.aiModels, settings=App.state.settings;
+    const preferred=settings.storyTranslationModel||'fast';
+    const raw=registry?.rawModels?.()||[];
+    const available=new Map(raw.map(m=>[m.name,m]));
+    const valid=name=>{
+      const m=available.get(name);
+      return /^gemini-(?:[0-9.]+-)?flash(?:-lite)?(?:-latest|-\d{3})?$/.test(name) &&
+        !DEAD_MODELS.includes(name) && !registry?.evidenceOf?.(name)?.removedAt &&
+        (!m?.outputTokenLimit || m.outputTokenLimit>=12288);
+    };
+    const pool=choice.fromList ? choice.chain : ['gemini-3.1-flash-lite','gemini-flash-lite-latest','gemini-flash-latest'];
+    const fast=Array.from(new Set(pool.filter(valid))).sort((a,b)=>{
+      const rank=name=>Number(!name.includes('flash-lite'))*2+Number(name.endsWith('-latest'));
+      return rank(a)-rank(b);
+    });
+    if(preferred==='general')return choice.chain;
+    if(fast.includes(preferred))return [preferred,...fast.filter(n=>n!==preferred)];
+    return fast.length?fast:choice.chain;
+  }
+
   function callSmart(apiKey, task, prompt, json, schema, maxTokens, opts) {
     opts = opts || {};
     var req = opts.request || null; /* رمز الطلب المنطقي من beginRequest — اختياري */
@@ -767,6 +790,15 @@
       ? App.aiModels.candidatesFor(task, App.state.settings)
       : { chain: modelList(), mode: 'auto', reasons: [] };
     var models = (choice.chain && choice.chain.length) ? choice.chain : modelList();
+    if(opts.reader){
+      models=readerModels(choice);
+      if(req){
+        const next=models.filter(name=>!req.rejected?.has(name));
+        if(next.length)models=next;
+        req.model=models[0];
+        req.onModel?.(models[0]);
+      }
+    }
     var mi = 0, grade = 0, used = 0;
     var lastKind = 'unknown', lastMsg = '';
 
@@ -1062,7 +1094,7 @@
   }
 
   // Scoped enrichment: no full-story echo, stable sentence IDs across partial retries.
-  function storyDelta(st, part) {
+  function storyDelta(st, part, request) {
     var p=Object.assign({},App.state.profile||{},st.meta?.targetLang?{targetLang:st.meta.targetLang}: {},
       st.meta?.nativeLang?{nativeLang:st.meta.nativeLang}:{});
     var prompt=teachingRules(p)+'Work on the supplied '+ln(p.targetLang)+' reading material for a '+ln(p.nativeLang)+' speaker. '+
@@ -1075,7 +1107,7 @@
       (part.vocab?'vocabulary: up to 10 useful phrases or terms found here, each with word, meaning and grammar. Use '+ln(p.nativeLang)+' for explanations. ':'')+
       (part.questions?'questions: 2 or 3 distinct reading comprehension questions in '+ln(p.targetLang)+' supported by the text. Each object has kind (idea, detail, retell), q, native, goal, accept (array of points), evidencePara (1-based). ':'')+
       'No surrounding markdown. Context is only for disambiguation.\nINPUT_JSON\n'+JSON.stringify(part);
-    return callSmart(App.state.settings.apiKey,'translateStory',prompt,true,null,12288,{singleAttempt:true}).then(function(raw){
+    return callSmart(App.state.settings.apiKey,'translateStory',prompt,true,null,12288,{singleAttempt:true, request:request,reader:true}).then(function(raw){
       var s=String(raw).trim().replace(/^```(?:json)?/i,'').replace(/```$/,'').trim();
       var o=JSON.parse(s);
       if(!o || Array.isArray(o) || typeof o!=='object')throw Error('Malformed JSON');
@@ -2151,7 +2183,7 @@
     extractTranslation: extractTranslation, verifyKey: verifyKey, checkKey: checkKey,
     classifyKeyError: classifyKeyError, isBusyError: isBusyErr, errMsg: errMsg,
     buildStoryPrompt: buildStoryPrompt, generateStory: generateStory, parseStory: parseStory,
-    storyDelta:storyDelta, repairBundle: repairBundle,
+    readerModels:readerModels, storyDelta:storyDelta, repairBundle: repairBundle,
     /* المهمة 12: ترجمة قصة موجودة (لصق) بطلب واحد — بلا إعادة كتابة الأصل */
     translateExistingStory: translateExistingStory, looksLikeExistingStory: looksLikeExistingStory, translateSentencesOnly: translateSentencesOnly,
     buildTranslateStoryPrompt: buildTranslateStoryPrompt, firstSenseOnly: firstSenseOnly,

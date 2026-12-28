@@ -43,9 +43,10 @@
     const words=new Set(),ids=[];
     (st.sentences||[]).forEach((q,i)=>{
       if(!q.native)ids.push(i+1);
+      let position=0;
       for(const token of q.target.match(tokens)||[]){
-        const k=key(token);
-        if(!q.overrides?.[k]?.trim?.() && !st.wordTranslations?.[k]?.trim?.()) words.add(k);
+        const k=key(token);position++;
+        if(!q.overrides?.[k+'@'+position]?.trim?.()&&!q.overrides?.[k]?.trim?.() && !st.wordTranslations?.[k]?.trim?.()) words.add(k);
       }
     });
     return {words:[...words],ids};
@@ -172,13 +173,16 @@
       tr.setAttribute('role','status');
       anchor._tr=tr;
       if(anchor===group[0].block)anchor.append(tr);else anchor.after(tr);
-      const draw=()=>{tr.textContent=group.map(x=>x.native).filter(Boolean).join(' ');};
+      const draw=()=>{
+        tr.textContent=group.map(x=>x.native).filter(Boolean).join(' ');
+        if(bundled(st)&&group.some(x=>!x.native))tr.append(' '+pendingLabel(st));
+      };
       tr.redraw=draw;
       const missing=group.filter(x=>!x.native);
       if(!missing.length){draw();return;}
       if(!auto&&bundled(st))A.storyWork?.prioritize(st,missing[0].id);
       if(bundled(st)||auto || !A.state.settings.apiKey){
-        draw();tr.append(' '+App.t('readtranslationUnavailableUseTranslate'));return;
+        draw();if(!bundled(st))tr.append(' '+App.t('readtranslationUnavailableUseTranslate'));return;
       }
       tr.textContent=App.t('readtranslating');
       const rev=st.story, sig=JSON.stringify([st.id,rev,missing.map(x=>x.id)]);
@@ -213,6 +217,12 @@
       else if(mode==='paragraph')reveal(part.block._parts,part.block);
       else if(e.target.closest('.rx-token')) word(st,e.target.closest('.rx-token').textContent,part,e.target.closest('.rx-token').dataset.position);
     };
+  }
+  function pendingLabel(st){
+    if(A.storyWork?.running?.(st.id))return label('جارٍ ترجمة هذا الجزء…','Translating this part…');
+    if(!A.state.settings.apiKey)return App.t('readnoSavedTranslationConfigure');
+    if(navigator.onLine===false)return label('بانتظار الاتصال','Waiting for connection');
+    return label('استأنف الترجمة من أعلى القصة.','Resume translation above the story.');
   }
   function word(st,raw,part,position){
     stop();
@@ -309,10 +319,10 @@
     show();pop.showModal();
     if(!data.back){
       if(!bundled(st)){lookup();return;}
-      status(App.t('readtranslationUnavailableUseTranslate'));
+      status(pendingLabel(st));
       pop.updateGloss=()=>{
         const value=gloss();
-        if(value&&pop.open){data.back=value;show();}
+        if(value&&pop.open){data.back=value;show();}else if(pop.open&&!data.back)status(pendingLabel(st));
       };
       A.storyWork?.prioritize(st,part.id);
     }

@@ -51,6 +51,9 @@ function result(p){
  const remaining=[];
  A.ai.storyDelta=async(st,p)=>{remaining.push(p.sentences[0].id);return result(p)};
  await A.storyWork.process(s);
+ assert.deepEqual(remaining,[],'no immediate requests during quota backoff');
+ vm.runInContext('const realNow=Date.now;Date.now=()=>realNow()+61000',context);
+ await A.storyWork.process(s);
  assert.deepEqual(remaining,[19,37]);
  console.log('resume',remaining);
 })().catch(e=>{console.error(e);process.exitCode=1});

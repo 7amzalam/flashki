@@ -39,25 +39,23 @@ jobs:
           cp /tmp/plat/android-34/android.jar "$HOME/sdk/platforms/android-34/"
           chmod +x "$HOME/sdk/build-tools/35.0.0/aapt2" "$HOME/sdk/build-tools/35.0.0/zipalign"
 
-      - name: Restore signing keystore
+      - name: Build and verify signed APK
         shell: bash
         env:
           STORE: ${{ secrets.ANDROID_KEYSTORE_B64 }}
           KSPASS: ${{ secrets.ANDROID_KS_PASS }}
           KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
+          set -euo pipefail
           umask 077
-          mkdir -p android/keystore
           test -n "$STORE" && test -n "$KSPASS" && test -n "$KS_ALIAS" || exit 1
-          printf '%s' "$STORE" | base64 -d > android/keystore/flashki-release.jks
-          printf 'KSPASS=%q\nKS_ALIAS=%q\n' "$KSPASS" "$KS_ALIAS" > android/keystore/KEYS.env
-
-      - name: Build signed APK
-        run: |
           export BT_DIR="$HOME/sdk/build-tools/35.0.0"
           export AJAR="$HOME/sdk/platforms/android-34/android.jar"
+          export FLASHKI_KEYSTORE="$RUNNER_TEMP/flashki-release.jks"
+          trap 'rm -f -- "$FLASHKI_KEYSTORE"' EXIT
+          printf '%s' "$STORE" | base64 -d > "$FLASHKI_KEYSTORE"
+          unset STORE
           bash android/build-apk.sh release
-
 
       - name: Save signed Android package for release
         uses: actions/upload-artifact@v4

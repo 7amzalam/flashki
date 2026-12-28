@@ -1218,22 +1218,25 @@ var READER_KEY = 'flashki_reader_v1';
     scroller.addEventListener('scroll', textEl._scrollHandler=function () {
       if(App.state.lastView!=='stories'||!textEl.offsetWidth)return;
       App.polish?.meter(scroller);
-      var paras = textEl.querySelectorAll('.md-para');
-      var mid = scroller.scrollTop + scroller.clientHeight * 0.4;
-      var cur = null;
-      try {
-        var sb = scroller.getBoundingClientRect();
-        Array.prototype.forEach.call(paras, function (p) {
-          p.classList.remove('reading');
-          var relTop = p.getBoundingClientRect().top - sb.top + scroller.scrollTop;
-          if (relTop <= mid) cur = p;
-        });
-      } catch (e3) { /* المتصفحات القديمة: بلا تمييز فقرة */ }
-      if (cur) cur.classList.add('reading');
+      // Defer layout reads until scrolling settles. Locate the reading line by
+      // binary search instead of measuring every paragraph on every scroll event.
       if (S._readerPosTimer) clearTimeout(S._readerPosTimer);
       var readingNow=App.state.lastStory;
       S._readerPosTimer = setTimeout(function () {
-        if(App.state.lastStory===readingNow && textEl.offsetWidth && App.state.lastView==='stories')S.saveReaderPos(textEl);
+        if(App.state.lastStory!==readingNow||!textEl.offsetWidth||App.state.lastView!=='stories')return;
+        const bounds=scroller.getBoundingClientRect();
+        const mid=Math.max(0,bounds.top)+Math.min(scroller.clientHeight,window.innerHeight)*0.4;
+        const spans=textEl.querySelectorAll('.story-sentence[data-si]');
+        let lo=0,hi=spans.length;
+        while(lo<hi){
+          const k=(lo+hi)>>1;
+          if(spans[k].getBoundingClientRect().bottom<mid)lo=k+1;else hi=k;
+        }
+        const span=spans[Math.min(lo,spans.length-1)];
+        textEl.querySelector('.md-para.reading')?.classList.remove('reading');
+        span?.closest('.md-para')?.classList.add('reading');
+        if(span)App.storyWork?.follow(readingNow,Number(span.dataset.si));
+        S.saveReaderPos(textEl);
       }, 350);
     }, { passive: true });
   }
