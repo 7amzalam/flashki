@@ -507,61 +507,72 @@
   }
 
   /* ═════════ السلة (حذف ناعم) — الأقسام والبطاقات والمعانى والأسئلة معاً ═════════ */
-  function loadTrash() {
-    return Promise.all([
-      App.db.getAll('decks').then(function (d) { return (d || []).filter(function (x) { return x.deletedAt; }); }),
-      App.db.getAll('cards').then(function (c) { return (c || []).filter(function (x) { return x.deletedAt; }); })
-    ]);
+  // Group one trash operation under its root. Read only the fields displayed in the bin.
+  async function loadTrash() {
+    const decks = await App.db.getAll('decks');
+    const hidden = new Set(decks.filter(d=>d.deletedAt).map(d=>d.id));
+    const roots = decks.filter(d=>d.deletedAt && !hidden.has(d.parentId));
+    const cards = await App.db._raw.all(
+      'SELECT c.id,c.deck_id AS deckId,c.front,c.back,c.deleted_at AS deletedAt FROM cards c JOIN decks d ON d.id=c.deck_id WHERE c.deleted_at IS NOT NULL AND d.deleted_at IS NULL');
+    return [roots,cards];
   }
   function saveDeck(deck) { return App.db.put('decks', deck); }
 
-  function deleteDeck(id) {
-    /* حذف ناعم: القسم + معانى وأسئلة وبطاقات القسم كلها معاً (نفس الطابع الزمني).
-       المهمة 04: القسم من القاعدة لا من App.state — الحالة قد تكون قديمة/فارغة
-       وكان غياب القسم منها يمنع حذفه فيفسد مطابقة الطابع الزمني عند الاستعادة */
-    var now = Date.now();
-    return Promise.all([App.db.getAll('cards'), App.db.getAll('questions'), App.db.getAll('meanings'), App.db.get('decks', id)]).then(function (r) {
-      var ops = [];
-      r[0].forEach(function (c) { if (c.deckId === id && !c.deletedAt) { c.deletedAt = now; ops.push(App.db.put('cards', c)); } });
-      r[1].forEach(function (q) { if (q.deckId === id && !q.deletedAt) { q.deletedAt = now; ops.push(App.db.put('questions', q)); } });
-      r[2].forEach(function (m) { if (m.deckId === id && !m.deletedAt) { m.deletedAt = now; ops.push(App.db.put('meanings', m)); } });
-      var deck = r[3];
-      if (deck && !deck.deletedAt) { deck.deletedAt = now; ops.push(App.db.put('decks', deck)); }
-      return Promise.all(ops);
-    });
+  function deckBranch(decks, id, stamp=null) {
+    const kids=new Map(), ids=new Set(), queue=[id];
+    for(const d of decks){
+      if((d.deletedAt||null)!==stamp) continue;
+      if(!kids.has(d.parentId))kids.set(d.parentId,[]);
+      kids.get(d.parentId).push(d.id);
+    }
+    for(let i=0;i<queue.length;i++){
+      const next=queue[i];
+      if(ids.has(next))continue;
+      ids.add(next);
+      for(const child of (kids.get(next)||[]))queue.push(child);
+    }
+    return ids;
   }
-  function restoreDeck(id) {
-    /* ⚠️ البحث في قاعدة البيانات مباشرة — المحذوف ناعماً ليس في App.state */
-    return App.db.get('decks', id).then(function (deck) {
-      if (!deck) return;
-      var trashedAt = deck.deletedAt;
-      deck.deletedAt = null;
-      var ops = [App.db.put('decks', deck)];
-      return Promise.all([App.db.getAll('cards'), App.db.getAll('questions'), App.db.getAll('meanings')]).then(function (r) {
-        r[0].forEach(function (c) { if (c.deckId === id && c.deletedAt === trashedAt) { c.deletedAt = null; ops.push(App.db.put('cards', c)); } });
-        r[1].forEach(function (q) { if (q.deckId === id && q.deletedAt === trashedAt) { q.deletedAt = null; ops.push(App.db.put('questions', q)); } });
-        r[2].forEach(function (m) { if (m.deckId === id && m.deletedAt === trashedAt) { m.deletedAt = null; ops.push(App.db.put('meanings', m)); } });
-        return Promise.all(ops);
-      });
-    });
-  }
-  function purgeDeck(id) {
-    /* حذف فعلي: القسم + معانى وأسئلته ومراياها + سجل مراجعاتها (فقدت معناها) */
-    return Promise.all([App.db.getAll('cards'), App.db.getAll('questions'), App.db.getAll('meanings')]).then(function (r) {
-      var ops = [];
-      var qIds = {};
-      r[1].forEach(function (q) { if (q.deckId === id) { qIds[q.id] = 1; ops.push(App.db.del('questions', q.id)); } });
-      r[0].forEach(function (c) {
-        if (c.deckId === id || qIds[c.id]) {
-          ops.push(App.db.del('cards', c.id));
-          (App.state.reviews || []).forEach(function (rv) { if (rv.cardId === c.id) ops.push(App.db.del('reviews', rv.id)); });
+  async function changeDeckTree(id, action, expected) {
+    const decks=await App.db.getAll('decks');
+    const root=decks.find(d=>d.id===id);
+    const ar=App.state.lang==='ar';
+    const stale=ar?'تغيّرت الأقسام. أعد فتح المكتبة وحاول مرة أخرى.':'Decks changed. Refresh and retry.';
+    if(!root || (action==='trash' ? root.deletedAt : !root.deletedAt))throw Error(stale);
+    const stamp=root.deletedAt||null;
+    const ids=deckBranch(decks,id,stamp);
+    if(expected && (expected.size!==ids.size || [...ids].some(k=>!expected.has(k))))throw Error(stale);
+    if(stamp && decks.some(d=>d.id===root.parentId && d.deletedAt))throw Error(stale);
+    if(action==='purge' && decks.some(d=>ids.has(d.parentId) && !ids.has(d.id)))
+      throw Error(ar?'استعد الشجرة أولًا ثم أفرغ الأقسام المحذوفة سابقًا بشكل منفصل.':'Restore the tree before removing previously trashed subdecks separately.');
+    const keys=[...ids], statements=[];
+    let now=Date.now();
+    const used=new Set(decks.map(d=>d.deletedAt));
+    while(used.has(now))now++;
+    // One transaction across all chunks. Do not rewrite images, settings or scheduling fields.
+    for(let i=0;i<keys.length;i+=300) {
+      const part=keys.slice(i,i+300);
+      const list='('+part.map(()=>'?').join(',')+')';
+      if(action==='purge') {
+        statements.push({sql:'DELETE FROM reviews WHERE card_id IN (SELECT id FROM cards WHERE deck_id IN '+list+')',params:part});
+      }
+      for(const table of ['questions','meanings','cards','decks']){
+        const where=(table==='decks'?'id':'deck_id')+' IN '+list;
+        if(action==='purge'){
+          statements.push({sql:'DELETE FROM '+table+' WHERE '+where,params:part});
+        }else if(action==='trash'){
+          statements.push({sql:'UPDATE '+table+' SET deleted_at=? WHERE deleted_at IS NULL AND '+where,params:[now,...part]});
+        }else{
+          statements.push({sql:'UPDATE '+table+' SET deleted_at=NULL WHERE deleted_at=? AND '+where,params:[stamp,...part]});
         }
-      });
-      r[2].forEach(function (m) { if (m.deckId === id) ops.push(App.db.del('meanings', m.id)); });
-      ops.push(App.db.del('decks', id));
-      return Promise.all(ops);
-    });
+      }
+    }
+    await App.db.runAtomic(statements);
+    return ids;
   }
+  function deleteDeck(id,expected){return changeDeckTree(id,'trash',expected);}
+  function restoreDeck(id){return changeDeckTree(id,'restore');}
+  function purgeDeck(id){return changeDeckTree(id,'purge');}
 
   function deleteCard(id) {
     /* حذف ناعم للمعنى وكل أسئلته ومراياها — الصوتيات تبقى حتى الحذف الفعلي */
@@ -1027,6 +1038,8 @@
     /* المسح الكامل المؤكد: نسخة قابلة للاستعادة إلزامية أولاً (إن تعذرت أُلغي المسح) ثم
        معاملة واحدة تمسح كل جداول البيانات: الأسئلة والمعانى والسجل والبطاقات والأقسام
        والتوليدات والجلسات وكاش الصوت والإعدادات والملف الشخصي — بلا استثناءات ولا نصف مسح */
+    // The native command already verifies a full snapshot before any deletion.
+    if(App.db.backend()==='tauri')return App.db.wipeAtomic();
     return App.db.snapshotBackup(App.db.WIPE_BACKUP_KEY).then(function (bk) {
       if (!bk.ok) throw new Error('تعذر اتخاذ نسخة قابلة للاستعادة قبل المسح — أُلغي المسح والبيانات كما هي');
       return App.db.wipeAtomic().then(function (rep) { rep.backup = bk; return rep; });
@@ -1045,7 +1058,7 @@
     getDecks: getDecks, getCards: getCards, getReviews: getReviews, getMeanings: getMeanings,
     /* المهمة 33: تحميل المراجعات عند الطلب + تجميعات SQL (كاش 30 ثانية) */
     ensureReviews: ensureReviews, statsAggregates: statsAggregates, lastAggregates: lastAggregates,
-    saveDeck: saveDeck, deleteDeck: deleteDeck, restoreDeck: restoreDeck, purgeDeck: purgeDeck,
+    deckBranch: deckBranch, saveDeck: saveDeck, deleteDeck: deleteDeck, restoreDeck: restoreDeck, purgeDeck: purgeDeck,
     saveCard: saveCard, deleteCard: deleteCard, restoreCard: restoreCard, purgeCard: purgeCard,
     saveMeaning: saveMeaning, createQuestion: createQuestion, deleteQuestion: deleteQuestion,
     synthesizeCard: synthesizeCard,

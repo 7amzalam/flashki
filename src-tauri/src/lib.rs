@@ -223,7 +223,7 @@ fn wipe_all_data(
         "flashki-backup-wipe-{}.db",
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_secs())
+            .map(|d| d.as_nanos())
             .unwrap_or(0)
     ));
     with_conn(&app, &rating_db.0, &rating_db_path.0, |conn| {

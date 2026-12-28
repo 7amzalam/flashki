@@ -1342,21 +1342,14 @@
       if (invoke) {
         return invoke('wipe_all_data', {}).then(function (rep) {
           Object.assign(report, rep || {}, { backend: 'tauri', ran: true });
-          /* المهمة 04: أمر Rust القديم يمسح الجداول القديمة فقط — الجداول الجديدة تُمسح JS-side */
-          return sqlRun('DELETE FROM questions')
-            .then(function () { return sqlRun('DELETE FROM meanings'); })
-            .then(function () { return sqlRun("INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', ?)", [MODEL_VERSION]); })
-            .then(function () { return rep; });
+          if(!rep?.ran || !rep.backup_path)throw Error('لم يتم تأكيد المسح من قاعدة البيانات');
+          return rep;
         }, function (e) {
           report.failed = true; report.error = String((e && e.message) || e);
-          throw new Error('فشل المسح — البيانات كما هي ونسخة احتياطية اتخذت قبل البدء: ' + report.error);
+          throw new Error(report.error);
         });
       }
-      /* طوارئ موثق: بلا جسر — متسلسل */
-      var chain = Promise.resolve();
-      WIPE_DELETE_ORDER.forEach(function (t) { chain = chain.then(function () { return sqlRun('DELETE FROM ' + WIPE_TABLES_SQL[t]); }); });
-      return chain.then(function () { return sqlRun('DELETE FROM settings'); }).then(function () { report.ran = true; return report; })
-        .catch(function (e) { report.failed = true; report.error = String((e && e.message) || e); throw new Error('فشل المسح (وضع الطوارئ): ' + ((e && e.message) || e)); });
+      return Promise.reject(Error('تعذر فتح جسر الحفظ الآمن. لم يبدأ المسح.'));
     }
     return new Promise(function (resolve, reject) {
       try {
@@ -1367,9 +1360,10 @@
           WIPE_DELETE_ORDER.forEach(function (t) { wasmDb.run('DELETE FROM ' + WIPE_TABLES_SQL[t]); });
           wasmDb.run('DELETE FROM settings'); /* الإعدادات والملف الشخصي والكاش الصوتي — مسح كامل مؤكد */
           /* نقطة اختبار للتشخيص فقط (تُضبط من الاختبارات): فشل وسط المسح */
+          wasmDb.run('DELETE FROM stories');
           if (App.db._wipeFailPoint === 'after_decks') throw new Error('اختبار: فشل مُحقن وسط المسح');
           var left = wipeCounts();
-          ['reviews', 'cards', 'decks', 'ai_generations', 'sessions', 'audio_cache', 'settings'].forEach(function (t) {
+          Object.keys(WIPE_TABLES_SQL).forEach(function (t) {
             if (left[t] !== 0) throw new Error('بقي ' + left[t] + ' صفاً في ' + t + ' بعد المسح');
           });
           var chk = wasmDb.exec('PRAGMA foreign_key_check');

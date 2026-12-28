@@ -69,6 +69,18 @@ const DATA_TABLES: [&str; 7] = [
     "reviews", "cards", "decks", "ai_generations", "sessions", "audio_cache", "settings",
 ];
 
+// These tables do not exist on some pre-model installations.
+fn model_tables(conn: &Connection) -> Result<Vec<&'static str>, String> {
+    let mut tables = Vec::new();
+    for t in ["questions", "meanings", "stories"] {
+        if conn.query_row("SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name=?1)",
+            [t], |r| r.get::<_, bool>(0)).map_err(|e| e.to_string())? {
+            tables.push(t);
+        }
+    }
+    Ok(tables)
+}
+
 fn count(conn: &Connection, table: &str) -> Result<i64, String> {
     let sql = format!("SELECT COUNT(*) FROM {}", table);
     conn.query_row(&sql, [], |r| r.get(0))
@@ -78,7 +90,7 @@ fn count(conn: &Connection, table: &str) -> Result<i64, String> {
 /* نسخة احتياطية متسقة قابلة للفتح + مطابقة أعدادها مع القاعدة الحية قبل أي تعديل */
 fn take_backup(conn: &Connection, backup_path: &std::path::Path) -> Result<(), String> {
     if backup_path.exists() {
-        let _ = std::fs::remove_file(backup_path);
+        return Err("Backup already exists. Retry with a fresh backup filename.".into());
     }
     conn.execute(
         "VACUUM INTO ?1",
@@ -93,7 +105,7 @@ fn take_backup(conn: &Connection, backup_path: &std::path::Path) -> Result<(), S
     if ok != "ok" {
         return Err(format!("backup integrity_check = {} — أُلغي الإجراء", ok));
     }
-    for t in DATA_TABLES.iter() {
+    for t in DATA_TABLES.iter().chain(model_tables(conn)?.iter()) {
         let live = count(conn, t)?;
         let saved = count(&bk, t)?;
         if live != saved {
@@ -141,8 +153,8 @@ pub fn restore_database(
         .map_err(|e| format!("BEGIN failed: {}", e))?;
     let res = (|| -> Result<Value, String> {
         /* حذف التابع قبل الأصل */
-        for table in ["questions", "meanings", "stories"] {
-            if payload[table].is_array() {
+        for table in model_tables(conn)? {
+            if table != "stories" || payload[table].is_array() {
                 conn.execute(&format!("DELETE FROM {}", table), []).map_err(|e| e.to_string())?;
             }
         }
@@ -297,55 +309,37 @@ pub fn wipe_database(
     backup_path: &std::path::Path,
 ) -> Result<Value, String> {
     take_backup(conn, backup_path)?;
+    // Keep FK enforcement on. Dropping the transaction also rolls back
+    // a failed COMMIT. Never leave work for a second JS connection.
+    let tx = rusqlite::Transaction::new_unchecked(
+        conn, rusqlite::TransactionBehavior::Immediate,
+    ).map_err(|e| format!("BEGIN failed: {}", e))?;
+    let mut tables = model_tables(&tx)?;
+    tables.extend(WIPE_ORDER);
+    tables.push("settings");
     let mut removed = serde_json::Map::new();
-    for t in DATA_TABLES.iter() {
-        removed.insert((*t).to_string(), json!(count(conn, t)?));
+    for &table in &tables {
+        removed.insert(table.to_string(), json!(count(&tx, table)?));
     }
-    set_fk(conn, false);
-    conn.execute_batch("BEGIN IMMEDIATE;")
-        .map_err(|e| format!("BEGIN failed: {}", e))?;
-    let res = (|| -> Result<Value, String> {
-        for t in WIPE_ORDER.iter() {
-            conn.execute(&format!("DELETE FROM {}", t), [])
-                .map_err(|e| format!("wipe {}: {}", t, e))?;
-        }
-        conn.execute("DELETE FROM settings", [])
-            .map_err(|e| format!("wipe settings: {}", e))?;
-        /* تحقق الصفر قبل الاعتماد */
-        for t in DATA_TABLES.iter() {
-            let left = count(conn, t)?;
-            if left != 0 {
-                return Err(format!("بقي {} صفاً في {} بعد المسح — تراجع كامل", left, t));
-            }
-        }
-        let mut stmt = conn.prepare("PRAGMA foreign_key_check").map_err(|e| e.to_string())?;
-        let mut bad = 0i64;
-        let mut rows = stmt.query([]).map_err(|e| e.to_string())?;
-        while rows.next().map_err(|e| e.to_string())?.is_some() {
-            bad += 1;
-        }
-        if bad > 0 {
-            return Err(format!("foreign_key_check فشل بعد المسح: {} مخالفة", bad));
-        }
-        Ok(json!({
-            "ran": true, "changed": true,
-            "removed": removed,
-            "backup_path": backup_path.to_string_lossy(),
-            "db_path": db_path.to_string_lossy()
-        }))
-    })();
-    match res {
-        Ok(rep) => {
-            conn.execute_batch("COMMIT;").map_err(|e| format!("COMMIT failed: {}", e))?;
-            set_fk(conn, true);
-            Ok(rep)
-        }
-        Err(e) => {
-            let _ = conn.execute_batch("ROLLBACK;");
-            set_fk(conn, true);
-            Err(e)
+    for &table in &tables {
+        tx.execute(&format!("DELETE FROM {}", table), [])
+            .map_err(|e| format!("wipe {}: {}", table, e))?;
+    }
+    for &table in &tables {
+        if count(&tx, table)? != 0 {
+            return Err(format!("wipe {}: rows remain", table));
         }
     }
+    if tx.prepare("PRAGMA main.foreign_key_check").map_err(|e| e.to_string())?
+        .exists([]).map_err(|e| e.to_string())? {
+        return Err("foreign_key_check failed. Rolled back.".into());
+    }
+    tx.commit().map_err(|e| format!("COMMIT failed: {}", e))?;
+    Ok(json!({
+        "ran": true, "changed": true, "removed": removed,
+        "backup_path": backup_path.to_string_lossy(),
+        "db_path": db_path.to_string_lossy()
+    }))
 }
 
 /* ═════════ نسخة احتياطية مستقلة (قبل الاستعادة/المسح أو للاسترجاع اليدوي) ═════════ */
@@ -649,4 +643,48 @@ mod tests {
         let _ = std::fs::remove_file(&path);
         let _ = std::fs::remove_file(&bk_path);
     }
+}
+
+#[cfg(test)]
+#[test]
+fn wipe_current_schema_and_rollback() {
+    let dir = std::env::temp_dir().join(format!("flashki-wipe-{}-{}",std::process::id(),
+        std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+    std::fs::create_dir(&dir).unwrap();
+    let path=dir.join("main.db");
+    let conn=Connection::open(&path).unwrap();
+    conn.execute_batch(include_str!("../../src/schema.sql")).unwrap();
+    conn.execute_batch("PRAGMA foreign_keys=ON;
+      INSERT INTO decks(id,name,created_at,updated_at) VALUES('d','B1',1,1);
+      INSERT INTO stories(id,content) VALUES ('s','Story');
+      WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<4667)
+      INSERT INTO meanings(id,deck_id,lemma,created_at,updated_at) SELECT i,'d','Wort',1,1 FROM n;
+      INSERT INTO questions(id,meaning_id,deck_id,due_date,created_at,updated_at)
+        SELECT id,id,'d',1,1,1 FROM meanings;
+      INSERT INTO cards(id,deck_id,front,back,due_date,created_at,updated_at)
+        SELECT id,'d','Wort','كلمة',1,1,1 FROM meanings;
+      UPDATE cards SET deleted_at=5 WHERE CAST(id AS INTEGER)>4538;
+      INSERT INTO reviews(card_id,deck_id,rating,reviewed_at,reviewed_local_date) VALUES('1','d',3,4,'2026-01-01');").unwrap();
+    // Reproduce the old order in a disposable transaction only.
+    conn.execute_batch("BEGIN; PRAGMA defer_foreign_keys=ON; DELETE FROM reviews; DELETE FROM cards; DELETE FROM decks;").unwrap();
+    assert_eq!(conn.query_row("SELECT COUNT(*) FROM pragma_foreign_key_check",[],|r|r.get::<_,i64>(0)).unwrap(),9334);
+    conn.execute_batch("ROLLBACK; CREATE TRIGGER stop_wipe BEFORE DELETE ON decks BEGIN SELECT RAISE(ABORT,'stop'); END;").unwrap();
+    assert!(wipe_database(&conn,&path,&dir.join("first.db")).is_err());
+    for name in ["questions","meanings","cards"] { assert_eq!(count(&conn,name).unwrap(),4667); }
+    assert_eq!(count(&conn,"reviews").unwrap(),1);
+    conn.execute_batch("DROP TRIGGER stop_wipe").unwrap();
+    let backup=dir.join("saved.db");
+    let rep=wipe_database(&conn,&path,&backup).unwrap();
+    assert_eq!(rep["removed"]["questions"],4667);
+    drop(conn);
+    {
+        let db=Connection::open(&path).unwrap();
+        let saved=Connection::open(&backup).unwrap();
+        for name in ["questions","meanings","cards","decks","stories","reviews"] {
+            assert_eq!(count(&db,name).unwrap(),0);
+            assert!(count(&saved,name).unwrap()>0);
+        }
+        assert!(!db.prepare("PRAGMA foreign_key_check").unwrap().exists([]).unwrap());
+    }
+    std::fs::remove_dir_all(dir).unwrap();
 }

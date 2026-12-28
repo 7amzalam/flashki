@@ -109,20 +109,27 @@ function parentChoices(exclude){
  S.confirmSaveDeck = confirmSaveDeck;
 
 
-  function confirmDeleteDeck() {
-    var id = App.state.editingDeckId;
-    if (!id) return;
-    if(App.state.decks.some(d=>!d.deletedAt&&d.parentId===id)){
-      U.toast('انقل الأقسام الفرعية أو احذفها أولًا لحماية بطاقاتها','error');return;
-    }
-    if (!confirm(App.t('confirmDeleteDeck'))) return;
-    App.store.deleteDeck(id).then(function () {
-      App.state.decks = App.state.decks.filter(function (x) { return x.id !== id; });
-      App.state.cards = App.state.cards.filter(function (x) { return x.deckId !== id; });
+  async function confirmDeleteDeck() {
+    const id=App.state.editingDeckId, btn=getEl('deleteDeckBtn');
+    const deck=App.state.decks.find(d=>d.id===id);
+    if(!id || !deck || btn.disabled)return;
+    const branch=App.store.deckBranch(App.state.decks,id);
+    const n=App.state.cards.filter(c=>branch.has(c.deckId)&&!c.deletedAt).length;
+    const message=App.state.lang==='ar'
+      ? 'نقل «'+deck.name+'» إلى السلة؟\nالأقسام الفرعية: '+(branch.size-1)+' · البطاقات: '+n+'\nيمكنك استعادة الشجرة من سلة المحذوفات.'
+      : 'Move “'+deck.name+'” to trash with '+(branch.size-1)+' subdecks and '+n+' cards? You can restore the tree.';
+    if(!confirm(message))return;
+    btn.disabled=true;
+    try{
+      const ids=await App.store.deleteDeck(id,branch);
+      App.state.decks=App.state.decks.filter(d=>!ids.has(d.id));
+      App.state.cards=App.state.cards.filter(c=>!ids.has(c.deckId));
+      App.state.meanings=(App.state.meanings||[]).filter(m=>!ids.has(m.deckId));
       closeModal('editDeckModal');
-      U.toast(App.t('deckTrashed'), 'success');
+      U.toast(App.t('deckTrashed'),'success');
       App.render.renderAll();
-    });
+    }catch(error){U.toast(error.message,'error',8000);}
+    finally{btn.disabled=false;}
   }
  S.confirmDeleteDeck = confirmDeleteDeck;
 

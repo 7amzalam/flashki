@@ -1,6 +1,6 @@
 [package]
 name = "flashki"
-version = "1.19.1"
+version = "1.19.2"
 description = "Flashki — Smart flashcards with spaced repetition (fully local + Gemini AI)"
 authors = ["Flashki"]
 edition = "2021"

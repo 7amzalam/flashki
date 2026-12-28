@@ -881,6 +881,7 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
           <p class="settings-desc" data-i18n="legMigDesc">وجدنا بيانات إصدار سابق محفوظة داخل تخزين واجهة التطبيق. انقلها إلى قاعدة التطبيق الأصلية — تُؤخذ نسخة موثقة قبل النقل، وتبقى النسخة القديمة كما هي دون أي حذف.</p>
           <p id="legacyMigrateStatus" style="font-size:13px;line-height:1.7;opacity:.9;margin:6px 0"></p>
           <button class="btn btn-primary" id="legacyMigrateBtn" style="display:none">ترحيل البيانات الآن</button>
+          <button type="button" class="btn-ghost" id="legacyKeepCurrent" style="display:none">الاحتفاظ بالمكتبة الحالية</button>
         </div>
 
         <div class="settings-block">
@@ -967,7 +968,7 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
         <div class="field"><label data-i18n="deckColor">اللون</label><div class="color-row" id="colorRowEdit"></div></div>
       </div>
       <div class="modal-actions">
-        <button class="btn-ghost" id="deleteDeckBtn" style="color:#fca5a5;border-color:rgba(239,68,68,0.3)" data-i18n="delete">حذف</button>
+        <button class="btn-ghost" id="deleteDeckBtn" style="color:var(--danger, #ba3636);border-color:currentColor" data-i18n="delete">حذف</button>
         <button class="btn-ghost" data-close-modal data-i18n="cancel">إلغاء</button>
         <button class="btn-primary" id="saveDeckBtn" data-i18n="save">حفظ</button>
       </div>

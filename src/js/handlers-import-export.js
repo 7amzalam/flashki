@@ -123,22 +123,32 @@ function exportLibraryJson() {
  S.doImport = doImport;
 
 
+  let wiping=false;
   function doWipe() {
+    if(wiping)return;
     /* المهمة 02: مسح كامل مؤكد — نسخة قابلة للاستعادة أولاً، معاملة واحدة،
        وحذف ملفات المستخدم (الصور) فقط بعد نجاح تغيير القاعدة — لا قبلها */
     if (!confirm(App.t('wipeConfirm1'))) return;
     if (!confirm(App.t('wipeConfirm2'))) return;
+    wiping=true;
     App.store.wipeAll().then(function (rep) {
       if (App.db.flush) return App.db.flush(); /* حفظ فوري — الإعادة قبل مؤقت الاستمرار تفقد أثر الحذف */
       return null;
     }).then(function () {
+      // Prevent the old recent-story cache from silently filling the cleared database.
+      try{
+        localStorage.removeItem('flashki_recent_stories');
+        localStorage.removeItem('flashki_last_story');
+        if(S.isTauri() && App.migrateLegacy?.activeDetection())App.migrateLegacy.keepCurrent();
+      }catch(_){}
       var cleaned = S.isTauri()
         ? window.__TAURI__.core.invoke('purge_user_files').catch(function (e) { console.warn('purge images failed', e); })
         : Promise.resolve();
       return cleaned.then(function () { location.reload(); });
     }).catch(function (err) {
       console.error('Wipe error:', err);
-      U.toast('فشل المسح — بياناتك كما هي ونسخة قابلة للاستعادة محفوظة: ' + ((err && err.message) || ''), 'error', 10000);
+      wiping=false;
+      U.toast('لم يكتمل المسح · '+String(err?.message||err||''), 'error', 10000);
     });
   }
  S.doWipe = doWipe;

@@ -1303,25 +1303,26 @@ function updateStoriesToggleUi() {
         if (action === 'restore-deck') {
           e.preventDefault();
           App.store.restoreDeck(act.getAttribute('data-id')).then(function () {
-            return Promise.all([App.store.loadTrash(), App.store.getDecks(), App.store.getCards()]);
+            return Promise.all([App.store.loadTrash(), App.store.getDecks(), App.store.getCards(),App.store.getMeanings()]);
           }).then(function (r) {
             App.state.trashDecks = r[0][0]; App.state.trashCards = r[0][1];
-            App.state.decks = r[1]; App.state.cards = r[2];
+            App.state.decks = r[1]; App.state.cards = r[2]; App.state.meanings = r[3];
             U.toast(App.t('restoredOk'), 'success');
             App.render.renderAll();
-          });
+          }).catch(err=>U.toast(err.message,'error',8000));
           return;
         }
         if (action === 'purge-deck') {
           e.preventDefault();
-          if (!confirm(App.t('confirmPurge'))) return;
+          const target=App.state.trashDecks.find(d=>d.id===act.getAttribute('data-id'));
+          if (!target || !confirm((App.state.lang==='ar'?'حذف نهائي للقسم وفروعه وكل بطاقاته وسجلها، بما فيها المحذوفة سابقًا؟ ':'Permanently remove this tree, all its cards, including previously deleted cards, and their reviews? ')+target.name)) return;
           App.store.purgeDeck(act.getAttribute('data-id')).then(function () {
             return App.store.loadTrash();
           }).then(function (r) {
             App.state.trashDecks = r[0]; App.state.trashCards = r[1];
             U.toast(App.t('purgedOk'), 'success');
             App.render.renderBrowse();
-          });
+          }).catch(err=>U.toast(err.message,'error',8000));
           return;
         }
         if (action === 'del-card') {

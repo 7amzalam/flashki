@@ -26,20 +26,29 @@ with ThreadingHTTPServer(('127.0.0.1',0),functools.partial(StaticFiles,directory
         if(cmd==='backup_database'){backups++;return {ok:backups>1,db_path:'target'};}
         if(cmd!=='legacy_chunk')throw Error(cmd);
         if(backups===2&&p.offset)throw Error('space');
-        if(backups===3)chunks.push(p.bytes);
+        if(backups===3&&p.finish)throw Error('conflict:cards');
+        if(backups===4)chunks.push(p.bytes);
       }}};
       App.migrateLegacy.syncSettingsCard();
     }""",base64.b64encode(data).decode())
     btn=p.locator('#legacyMigrateBtn')
+    p.click('#legacyKeepCurrent')
+    assert not btn.is_visible()
+    assert p.evaluate("backups===0 && localStorage['flashki.keepNativeLibrary']==='1'")
+    assert p.evaluate("localStorage['flashki_sql_db_v2']")==base64.b64encode(data).decode()
+    p.click('#legacyKeepCurrent')
     btn.click()
     p.wait_for_function("localStorage['flashki.transfer']==='failed'")
     btn.click()
     p.wait_for_function("backups===2&&localStorage['flashki.transfer']==='failed'")
+    btn.click()
+    p.wait_for_function("backups===3&&localStorage['flashki.transfer']==='failed'")
+    assert '(cards)' in p.inner_text('#legacyMigrateStatus')
     p.evaluate("()=>{legacyMigrateBtn.click();legacyMigrateBtn.click()}")
     p.wait_for_function("localStorage['flashki.transfer']==='complete'")
-    assert p.evaluate('backups')==3
+    assert p.evaluate('backups')==4
     assert p.evaluate('chunks.flat().length')==len(data),p.evaluate('chunks.map(c=>c.length)')
     assert p.evaluate("chunks.map(a=>{let s='';for(let i=0;i<a.length;i+=4096)s+=String.fromCharCode(...a.slice(i,i+4096));return s}).join('')===atob(localStorage['flashki_sql_db_v2'])")
     assert p.evaluate("localStorage['flashki_sql_db_v2'].length")==len(base64.b64encode(data))
-    print('PASS settings button, existing target, backup failure, disk failure, retry, double click, byte count')
+    print('PASS dismiss, redisplay, conflict, settings button, existing target, backup failure, disk failure, retry, double click, byte count')
     b.close()

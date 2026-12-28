@@ -284,6 +284,15 @@
   function migratedBefore() {
     try { return !!localStorage.getItem(MIG_FLAG_KEY); } catch (e) { return false; }
   }
+  const KEEP_CURRENT='flashki.keepNativeLibrary';
+  function keptCurrent(){
+    try{return localStorage.getItem(KEEP_CURRENT)==='1';}catch(_){return false;}
+  }
+  function keepCurrent(){
+    localStorage.setItem(KEEP_CURRENT,'1');
+    document.getElementById('legacyMigrateBanner')?.remove();
+    syncSettingsCard();
+  }
   function activeDetection() {
     if (!App.db || App.db.backend() !== 'tauri') return null;      /* سطح المكتب الأصلي فقط */
     if (migratedBefore()) return null;                            /* تم سابقاً */
@@ -329,7 +338,7 @@
     if (!det) { syncSettingsCard(); return; }
     nativeEmpty().then(function (empty) {
       syncSettingsCard(det, empty);
-      if (!empty) return;                                   /* القاعدة فيها بيانات بالفعل — لا دفع */
+      if (!empty || keptCurrent()) return;                                   /* القاعدة فيها بيانات بالفعل — لا دفع */
       var dismissed = false;
       try { dismissed = !!sessionStorage.getItem(DISMISS_KEY); } catch (e) {}
       if (dismissed) return;
@@ -347,14 +356,36 @@
     if (!det) { card.style.display = 'none'; return; }
     var st = document.getElementById('legacyMigrateStatus');
     var btn = document.getElementById('legacyMigrateBtn');
+    const keep=document.getElementById('legacyKeepCurrent');
+    const desc=card.querySelector('.settings-desc');
+    const ar=App.state.lang!=='en';
+    if(keep){
+      keep.style.display='';
+      keep.textContent=keptCurrent()?(ar?'إظهار خيار الترحيل':'Show migration options'):(ar?'استخدام المكتبة الحالية وإخفاء التذكير':'Use current library and dismiss');
+      keep.onclick=function(){
+        if(moving)return;
+        if(!keptCurrent())return keepCurrent();
+        localStorage.removeItem(KEEP_CURRENT);
+        syncSettingsCard();
+      };
+    }
+    if(desc)desc.hidden=keptCurrent();
     card.style.display = '';
+    if(keptCurrent()){
+      if(st){st.style.color='';st.textContent=ar?'المكتبة الحالية نشطة. بقيت النسخة القديمة محفوظة دون دمج.':'Using the current library. The old snapshot is still available.';}
+      if(btn)btn.style.display='none';
+      return;
+    }
     if (migratedBefore()) {
       if (st) st.textContent = L('legMigMigratedAlready', 'تم الترحيل سابقاً — البيانات القديمة ما تزال محفوظة دون حذف.', 'Migrated before — the old copy is still kept untouched.');
       if (btn) btn.style.display = 'none';
       return;
     }
     nativeEmpty().then(function (empty) {
-      if (st) st.textContent = L('legMigCardReady', 'مصدر البيانات القديمة: ' + det.label + '. سيُطلب تصدير نسخة موثقة قبل النقل، تُعتمد إعدادات المصدر، ويوقف أي تعارض آخر النقل.', 'Old data source: ' + det.label + '. A verified backup is taken before moving, source settings win. Other conflicts stop migration.');
+      if(keptCurrent() || moving)return;
+      if(st)st.style.color='';
+      if(st && !empty)st.textContent=ar?'مكتبتك الحالية فيها بطاقات. يمكنك استخدامها دون ترحيل. النقل يعتمد إعدادات النسخة القديمة ويتوقف عند تعارض المحتوى.':'This library already contains cards. Migration is optional. Old settings replace current settings. Conflicting records stop the transfer.';
+      else if (st) st.textContent = L('legMigCardReady', 'مصدر البيانات القديمة: ' + det.label + '. سيُطلب تصدير نسخة موثقة قبل النقل، تُعتمد إعدادات المصدر، ويوقف أي تعارض آخر النقل.', 'Old data source: ' + det.label + '. A verified backup is taken before moving, source settings win. Other conflicts stop migration.');
       if (btn) { btn.style.display = ''; btn.onclick = function () { runMigration(card); }; }
     }).catch(function () { if (card) card.style.display = 'none'; });
   }
@@ -363,7 +394,7 @@
   let moving=false;
   function runMigration(container) {
     if(moving)return;
-    var st = document.getElementById('legacyMigrateStatus');
+    var st = container?.id==='legacyMigrateBanner'?null:document.getElementById('legacyMigrateStatus');
     var bannerStatus = null;
     if (!st && container && container.parentNode) {
       bannerStatus = document.createElement('div');
@@ -380,6 +411,12 @@
     say(L('legMigStatusBackup', '① إنشاء نسخة احتياطية موثقة (VACUUM INTO)…', '① Taking a verified backup (VACUUM INTO)…'));
     var det = activeDetection() || detectLegacyStorage();
     moving=true;
+    function lock(value){
+      ['legacyMigrateBtn','legacyMigrateGo','legacyKeepCurrent'].forEach(id=>{
+        const el=document.getElementById(id);if(el)el.disabled=value;
+      });
+    }
+    lock(true);
     let stage='backup';
     return Promise.resolve().then(async function(){
       localStorage.setItem('flashki.transfer','running');
@@ -395,14 +432,14 @@
         for(let pos=0;pos<data.length;pos+=size){
           const chunk=data.subarray(pos,pos+size);
           finish=offset+chunk.length===total;
-          stage=finish?'SQLite verification / conflict / disk space':'snapshot backup / disk space';
-          say(Math.floor(offset*100/total)+'% · '+stage);
+          stage=finish?'verify':'copy';
+          say(Math.floor(offset*100/total)+'% · '+(App.state.lang==='en'?(finish?'Verifying data':'Copying source'):(finish?'التحقق من البيانات':'نسخ البيانات')));
           await invoke('legacy_chunk',{token,offset,bytes:Array.from(chunk),finish});
           offset+=chunk.length;
         }
       }
       if(!finish)throw Error();
-      localStorage.setItem('flashki.transfer','complete');
+      try{localStorage.setItem('flashki.transfer','complete');}catch(_){}
       return {verified:true,backup:bk};
     }).then(function (report) {
       if (report && report.verified) {
@@ -415,10 +452,30 @@
         say(L('legMigFailed', '✖ تعذر إتمام الترحيل: ' + ((report && report.error) || 'تحقق الأعداد فشل') + ' — لم يُحذف شيء، ويمكن إعادة المحاولة بأمان.',
           '✖ Migration did not complete: ' + ((report && report.error) || 'count verification failed') + ' — nothing was deleted; it is safe to retry.'), true);
       }
-    }).catch(function () {
+    }).catch(function (error) {
       moving=false;
-      say('تعذر النقل · Migration failed · '+stage,true);
-      localStorage.setItem('flashki.transfer','failed');
+      lock(false);
+      const reason=String(error?.message||error||'');
+      const [code,table]=reason.split(':');
+      const name=TABLE_ORDER.includes(table)?' ('+table+')':'';
+      const messages={
+        conflict:['توجد سجلات بالمعرّف نفسه بمحتوى مختلف'+name+'. لم تُدمج المكتبتان. يمكنك إبقاء المكتبة الحالية.','Different records share an ID'+name+'. No merge. You can keep your current library.'],
+        schema:['بنية جدول قديم غير متوافقة'+name,'Incompatible source table'+name],
+        foreign_keys:['تعذّر ربط سجلات تابعة ببياناتها الأصلية.','Missing parent records.'],
+        space:['مساحة القرص غير كافية.','Insufficient disk space.'],
+        busy:['قاعدة البيانات مشغولة. أغلق أي نافذة أخرى وحاول مجددًا.','Database busy. Close other windows and retry.'],
+        invalid:['تعذّر التحقق من ملف البيانات القديم.','Invalid source database.'],
+        storage:['تعذرت القراءة أو الكتابة على القرص.','Disk read or write failed.'],
+        constraint:['سجل قديم لا يطابق قيود القاعدة.','A record violates the database constraints.'],
+        backup:['لم تكتمل النسخة الاحتياطية. تحقق من المساحة والصلاحيات.','Backup failed. Check space and permissions.'],
+        'legacy snapshot':['تعذرت قراءة النسخة القديمة.','Cannot read the old snapshot.'],
+        'SQLite path mismatch':['اختلف مسار قاعدة البيانات عن مسار النسخة الاحتياطية.','Database path mismatch.'],
+        copy:['توقف نسخ البيانات القديمة. تحقق من مساحة التخزين.','Could not copy the source. Check disk space.'],
+        verify:['تعذر التحقق من النقل.','Could not verify the transfer.']
+      };
+      const msg=Object.hasOwn(messages,code)?messages[code]:messages[stage]||messages.verify;
+      say(App.state.lang==='en'?'Migration failed · '+msg[1]:'تعذر النقل · '+msg[0],true);
+      try{localStorage.setItem('flashki.transfer','failed');}catch(_){}
     });
   }
 
@@ -431,7 +488,7 @@
     importLegacyInto: importLegacyInto,
     startupCheck: startupCheck,
     syncSettingsCard: syncSettingsCard,
-    activeDetection: activeDetection,
+    activeDetection: activeDetection, keepCurrent: keepCurrent,
     TABLE_ORDER: TABLE_ORDER,
     _flagKey: MIG_FLAG_KEY
   };

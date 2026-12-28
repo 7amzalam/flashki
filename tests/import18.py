@@ -38,7 +38,7 @@ def run(browser,url):
       await App.store.saveStory({id:st.id,title:st.title,content:st.story,fmt:'txt',source:'import',meta:st.meta,createdAt:st.createdAt});
       window.bridgeCalls=0;
       window.__TAURI__={core:{invoke:async(cmd,args)=>{
-        if(cmd==='plugin:updater|check')return {version:'1.19.1',rid:12};
+        if(cmd==='plugin:updater|check')return {version:'1.19.2',rid:12};
         if(cmd==='gemini_generate'){
           bridgeCalls++;
           const plan=JSON.parse(args.prompt.split('INPUT_JSON').pop());
@@ -55,7 +55,7 @@ def run(browser,url):
     assert ev("bridgeCalls")==1
     print('PASS old untranslated story, reader resume control, mocked Tauri Gemini response')
     ev("()=>{App.render.renderSettings();App.handlers._internal.checkAppUpdate(true)}")
-    p.wait_for_function("document.querySelector('#versionNotice').textContent.includes('1.19.1')")
+    p.wait_for_function("document.querySelector('#versionNotice').textContent.includes('1.19.2')")
     assert not errors,errors
     print('PASS update notification with mocked Tauri bridge')
 if __name__ == "__main__":

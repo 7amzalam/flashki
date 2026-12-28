@@ -13,7 +13,7 @@ def run(browser,url):
             route.fulfill(status=403,json={})
             return
         names=['app_arm64.deb','app_x64.exe','app_amd64.deb','app_x64.AppImage','app_x64.exe.sig','broken.msi']
-        if tag=='v1.20.0':names+=['app.msi','Flashki_1.20.0_universal.dmg']+['app.apk','app.rpm','Flashki_1.19.1_universal.dmg','Flashki.app.tar.gz','Flashki_1.19.1_x64.dmg','Flashki_1.18.0_universal.dmg']
+        if tag=='v1.20.0':names+=['app.msi','Flashki_1.20.0_universal.dmg']+['app.apk','app.rpm','Flashki_1.19.2_universal.dmg','Flashki.app.tar.gz','Flashki_1.19.2_x64.dmg','Flashki_1.18.0_universal.dmg']
         if preview:names=[n.replace('_universal.dmg','_universal_preview.dmg') for n in names]
         assets=[dict(name=n,size=67890,state='uploaded',browser_download_url=('https://example.com' if n=='broken.msi' else 'https://github.com/7amzalam/flashki/releases/download/'+tag+'/'+n)) for n in names]
         route.fulfill(json=dict(tag_name=tag,assets=assets))
@@ -37,7 +37,7 @@ def run(browser,url):
     assert page.locator('a[id^=dl][href*="/v1.20.0/"]').count()==7
     for lang in ['ar','en','de','fr','es','tr','fa','ur']:
         page.select_option('#langSelect',lang)
-        assert '1.19.1' not in page.inner_text('body')
+        assert '1.19.2' not in page.inner_text('body')
         for w in [320,360,390,768,1024,1280,1920]:
             page.set_viewport_size(dict(width=w,height=810))
             for theme in ['cream','sage','dark','slate','sand']:
