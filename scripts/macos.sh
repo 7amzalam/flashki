@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Intended for a clean macOS runner. Never publish the ad hoc preview.
+# Intended for a clean macOS runner. Ad hoc previews have a separate filename and no updater entry.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mode=${1:-preview}
@@ -30,7 +30,9 @@ lipo "$app/Contents/MacOS/$exe" -verify_arch x86_64 arm64
 codesign --verify --deep --strict --verbose=2 "$app"
 images=("$base"/dmg/*.dmg)
 [[ ${#images[@]} == 1 && -s "${images[0]}" ]] || { echo "Expected one DMG"; exit 1; }
-dmg="mac-output/Flashki_${version}_universal.dmg"
+suffix=""
+if [[ "$mode" == preview ]]; then suffix="_preview"; fi
+dmg="mac-output/Flashki_${version}_universal${suffix}.dmg"
 cp "${images[0]}" "$dmg"
 hdiutil verify "$dmg"
 if [[ "$mode" == release ]]; then

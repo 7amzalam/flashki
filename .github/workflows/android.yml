@@ -1,25 +1,23 @@
 name: Android APK
-
-# ─────────────────────────────────────────────────────────────────────────────
-# بناء حزمة أندرويد (APK) ونشرها مع بقية المثبّتات:
-#   دفع وسم v*      → بناء APK موقّع ورفعه إلى نفس الـ Release الذي ينشئه
-#                     workflow سطح المكتب (flashki-android-vX.Y.Z.apk).
-#   تشغيل يدوي      → بناء ورفع Artifact فقط دون نشر.
-# الأسرار المطلوبة (ملفات android/keystore/):
-#   ANDROID_KEYSTORE_B64 — `base64 flashki-release.jks`
-#   ANDROID_KS_PASS      — كلمة مرور المخزن (KSPASS)
-#   ANDROID_KEY_ALIAS    — الاسم المستعار (flashki)
-# ─────────────────────────────────────────────────────────────────────────────
 on:
   workflow_dispatch:
-  push:
-    tags: ['v*']
+  workflow_call:
+    secrets:
+      ANDROID_KEYSTORE_B64:
+        required: true
+      ANDROID_KS_PASS:
+        required: true
+      ANDROID_KEY_ALIAS:
+        required: true
+
+permissions:
+  contents: read
 
 jobs:
   apk:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@v4
 
@@ -33,10 +31,10 @@ jobs:
         run: |
           set -e
           mkdir -p "$HOME/sdk/build-tools/35.0.0" "$HOME/sdk/platforms/android-34"
-          curl -sL -o /tmp/bt.zip https://dl.google.com/android/repository/build-tools_r35_linux.zip
+          curl -fsSL --retry 3 -o /tmp/bt.zip https://dl.google.com/android/repository/build-tools_r35_linux.zip
           unzip -q /tmp/bt.zip -d /tmp/bt
           mv /tmp/bt/android-*/* "$HOME/sdk/build-tools/35.0.0/"
-          curl -sL -o /tmp/plat.zip https://dl.google.com/android/repository/platform-34-ext7_r03.zip
+          curl -fsSL --retry 3 -o /tmp/plat.zip https://dl.google.com/android/repository/platform-34-ext7_r03.zip
           unzip -q /tmp/plat.zip -d /tmp/plat
           cp /tmp/plat/android-34/android.jar "$HOME/sdk/platforms/android-34/"
           chmod +x "$HOME/sdk/build-tools/35.0.0/aapt2" "$HOME/sdk/build-tools/35.0.0/zipalign"
@@ -60,29 +58,11 @@ jobs:
           export AJAR="$HOME/sdk/platforms/android-34/android.jar"
           bash android/build-apk.sh release
 
-      # الـ Release ينشئه سير عمل سطح المكتب — ننتظر ظهوره قبل الرفع (سباق التوقيت)
-      - name: Wait for release to exist (tag push)
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          found=""
-          for i in $(seq 1 180); do
-            if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then found=1; break; fi
-            echo "release not ready ($i/180) — waiting 30s"
-            sleep 30
-          done
-          if [ -z "$found" ]; then echo "::error::release never appeared"; exit 1; fi
 
-      - name: Upload APK to release (tag push)
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload "$GITHUB_REF_NAME" android/dist/*.apk --clobber --repo "$GITHUB_REPOSITORY"
-
-      - name: Upload APK as artifact (manual dispatch)
-        if: github.event_name == 'workflow_dispatch'
+      - name: Save signed Android package for release
         uses: actions/upload-artifact@v4
         with:
-          name: flashki-android-apk
-          path: android/dist/*.apk
+          name: android-installers
+          path: android/dist/flashki-android-v*.apk
+          if-no-files-found: error
+          compression-level: 0
