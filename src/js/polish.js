@@ -130,33 +130,23 @@
       e.preventDefault();e.stopPropagation();shelf(true);
     }
   },true);
-  function stats(reviews){
+  function stats(){
     const host=$('rxForecast');
     const cards=A.state.cards.filter(c=>!c.deletedAt);
     host.hidden=!cards.length;
     if(host.hidden)return;
     const week=Array.from({length:7},(_,i)=>{
       const date=new Date();date.setDate(date.getDate()+i);date.setHours(23,59,59,999);
-      return {end:+date,name:i?date.toLocaleDateString(A.state.lang,{weekday:'short'}):label('اليوم','Today'),count:0};
+      return {end:+date,name:i?date.toLocaleDateString(A.state.lang,{weekday:'short'}):A.t('navToday'),count:0};
     });
-    const difficult=new Map(),index=new Map();
     for(const c of cards){
-      index.set(c.id,c);
       const state=A.engine.effectiveSrs(c);
       if(!state||['new','suspended'].includes(state.status))continue;
       const d=week.find(x=>Math.max(state.due||0,c.suspendedUntil||0,c.holdUntil||0)<=x.end);
       if(d)d.count++;
     }
-    for(const r of reviews){
-      if(!index.has(r.cardId)||!['hard','again'].includes(r.rating))continue;
-      difficult.set(r.cardId,(difficult.get(r.cardId)||0)+1);
-    }
-    const items=[...difficult.entries()].sort((a,b)=>b[1]-a[1]).slice(0,6);
-    host.innerHTML='<h3>'+label('المراجعات المجدولة للأيام السبعة المقبلة','Scheduled reviews · next seven days')+'</h3>'+
-      '<div class="rx-week">'+week.map(d=>'<div><small>'+esc(d.name)+'</small><strong>'+d.count+'</strong></div>').join('')+'</div>'+
-      (items.length?'<h4>'+label('الأكثر صعوبة خلال الفترة المختارة','Most difficult during selected period')+'</h4><div class="rx-hard">'+
-        items.map(([id,n],i)=>'<button data-hard="'+i+'"><bdi>'+esc(index.get(id).front)+'</bdi> × '+n+'</button>').join('')+'</div>':'');
-    host.onclick=e=>{const b=e.target.closest('[data-hard]');if(b)A.handlers.openEditCard(items[+b.dataset.hard][0]);};
+    host.innerHTML='<h3>'+esc(A.t('statsForecast'))+'</h3>'+
+      '<div class="rx-week">'+week.map(d=>'<div><small>'+esc(d.name)+'</small><strong>'+d.count+'</strong></div>').join('')+'</div>';
   }
   A.polish={stats,reader,view,position,meter,bar,shelf};
 })(window.App);

@@ -34,6 +34,7 @@ jobs:
         run: |
           node tests/story_queue.cjs
           node tests/handlers_surface_tests.cjs
+          node tests/german_colors.cjs
       - name: Legacy WASM→SQLite migration suite
         run: node tests/legacy_migration_tests.cjs
       - uses: actions/setup-python@v5
@@ -44,7 +45,7 @@ jobs:
           python3 -m pip install playwright==1.62.0
           python3 -m playwright install --with-deps chromium
           node tests/task27_tests.cjs --src .
-          for suite in transfer_ui reader_progress reader_bundle update15 import18 learning perf18 landing18 deck_tree192 background193 end193; do
+          for suite in transfer_ui reader_progress reader_bundle update15 import18 learning perf18 landing18 deck_tree192 background193 end193 grammar_stats194; do
             python3 "tests/$suite.py" || exit 1
           done
       - uses: dtolnay/rust-toolchain@stable

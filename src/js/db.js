@@ -347,19 +347,17 @@
         .forEach(function (k) { if (a[k] == null) a[k] = 0; });
       return sqlAll('SELECT DISTINCT reviewed_local_date AS d FROM reviews ORDER BY d').then(function (dates) {
         a.activeDates = (dates || []).map(function (r) { return r.d; });
-        return sqlAll('SELECT reviewed_local_date AS d, COUNT(*) AS n FROM reviews WHERE reviewed_at >= ? GROUP BY reviewed_local_date', [now - 90 * 86400000]);
-      }).then(function (daily) {
-        a.dailyCounts = {};
-        (daily || []).forEach(function (r) { a.dailyCounts[r.d] = r.n; });
-        /* (تاريخ × تقييم × مدة) لأحدث 90 يوماً — يغطي بطاقات الإحصاءات والخريطة
-           والرسم البياني قبل أي تحميل لصفوف المراجعات */
-        return sqlAll('SELECT reviewed_local_date AS d, rating, COUNT(*) AS n, SUM(duration_ms) AS ms FROM reviews WHERE reviewed_at >= ? GROUP BY d, rating', [now - 90 * 86400000]);
+        const first = new Date(now);
+        first.setDate(first.getDate() - 364);
+        return sqlAll('SELECT reviewed_local_date AS d, rating, COUNT(*) AS n, SUM(duration_ms) AS ms FROM reviews WHERE reviewed_local_date >= ? GROUP BY d, rating', [U.todayKey(+first)]);
       }).then(function (dr) {
         a.dailyRatings = {};
+        a.dailyCounts = {};
         (dr || []).forEach(function (r) {
           var day = a.dailyRatings[r.d] || (a.dailyRatings[r.d] = { c1: 0, c2: 0, c3: 0, c4: 0, n: 0, ms: 0 });
           day['c' + r.rating] = (day['c' + r.rating] || 0) + r.n;
           day.n += r.n;
+          a.dailyCounts[r.d] = day.n;
           day.ms += r.ms || 0;
         });
         return a;
@@ -1463,6 +1461,7 @@
     undoAtomic: undoAtomic,
     /* المهمة 33/34: تجميعات العدّادات + ترقيم SQL للبحث (بلا تحميل جدول المراجعات) */
     statsAggregates: statsAggregates, browsePage: browsePage,
+    weeklyReviewTotals: start => sqlAll('SELECT COUNT(*) AS total, COUNT(DISTINCT card_id) AS cards FROM reviews WHERE reviewed_at >= ?', [start]).then(rows => rows[0]),
     buildRow: buildRow,
     RESTORE_BACKUP_KEY: RESTORE_BACKUP_KEY, WIPE_BACKUP_KEY: WIPE_BACKUP_KEY,
     _raw: { all: sqlAll, run: sqlRun } /* للفحص والاختبار فقط */,

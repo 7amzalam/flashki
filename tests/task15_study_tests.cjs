@@ -9,7 +9,7 @@
    السيناريوهات (وثيقة المهمة 15 + اختبار القبول المطلوب):
    T15.1  بنية الصفحة: الخلف (لفظ ← معنى ← مثال ← ترجمة قابلة للإخفاء) + أزرار الصوت المنفصلة
    T15.2  التسميات الأربع «نسيت / تذكّرت بصعوبة / تذكّرت / سهل» في i18n
-   T15.3  überzeugend → «überzeugendes» كاملة داخل التظليل في المثال
+   T15.3  überzeugendes يظهر كاملاً بنصه الطبيعي
    T15.4  الخلف: اللفظ أعلى المعنى + اتجاه صحيح للعربية والألمانية
    T15.5  ترجمة المثال قابلة للإخفاء (ضغطة تُظهر وتُخفي)
    T15.6  الصوت الافتراضي: الكلمة في الفهم تلقائياً — والمثال الألماني مرة عند الكشف — لا عربي تلقائي
@@ -175,7 +175,7 @@ function makeCtx() {
   sandbox.window.AudioContext = class { constructor() { this.state = 'running'; } resume() {} decodeAudioData(b, ok) { setTimeout(() => ok({ duration: 1 }), 0); } createBufferSource() { return { connect() {}, start() {}, stop() {} }; } };
   sandbox.AudioContext = sandbox.window.AudioContext;
   const ctx = vm.createContext(sandbox);
-  const files = ['util.js', 'i18n.js', 'lang.js', 'lang/de.js', 'db.js', 'srs.js', 'fsrs.js', 'store.js', 'tts.js', 'speech.js', 'precache.js', 'audio.js', 'ai-models.js', 'ai.js', 'render.js', 'handlers-decks.js', 'handlers-stories.js', 'handlers-import-export.js', 'handlers-settings.js', 'handlers-study.js', 'handlers.js'];
+  const files = ['util.js', 'i18n.js', 'lang.js', 'lang/de.js', 'db.js', 'srs.js', 'fsrs.js', 'store.js', 'tts.js', 'speech.js', 'precache.js', 'audio.js', 'ai-models.js', 'ai.js', 'german-colors.js', 'render.js', 'handlers-decks.js', 'handlers-stories.js', 'handlers-import-export.js', 'handlers-settings.js', 'handlers-study.js', 'handlers.js'];
   for (const f of files) {
     vm.runInContext(fs.readFileSync(path.join(SRC_DIR, 'js', f), 'utf8'), ctx, { filename: f });
   }
@@ -328,8 +328,8 @@ async function startSession(t, deckId) {
       'ar=' + [ar.rAgain, ar.rHard, ar.rGood, ar.rEasy].join('/'));
   }
 
-  /* ── T15.3 + T15.4 überzeugend: التظليل الكامل وترتيب الخلف والاتجاه ── */
-  section('T15.3/T15.4 — überzeugend وظهور überzeugendes كاملة في المثال + اللفظ أعلى المعنى والاتجاه');
+  /* ── T15.3 + T15.4 überzeugend: اللفظ الكامل وترتيب الخلف والاتجاه ── */
+  section('T15.3/T15.4 — überzeugend وظهور überzeugendes كاملة دون تلوين صفة + اللفظ أعلى المعنى والاتجاه');
   {
     const t = await bootApp();
     await makeDeck(t, 'dk1', 'T15');
@@ -339,13 +339,13 @@ async function startSession(t, deckId) {
     await startSession(t, 'dk1');
     const g = id => t.doc.getElementById(id);
     const inner = g('exampleEl').innerHTML;
-    const fullToken = inner.indexOf('>überzeugendes</span>') >= 0;
-    const notPartial = />überzeugend<\/span>/.test(inner) === false;
-    const wordTop = g('backWordEl').textContent.indexOf('überzeugend') >= 0;
-    const meaningUnder = g('translationEl').textContent === 'مقنع';
+    const fullToken = inner === card.example;
+    const plainAdjective = !inner.includes('<span');
+    const wordTop = g('backWordEl').innerHTML === 'überzeugend';
+    const meaningUnder = g('translationEl').innerHTML === 'مقنع';
     const dirWord = g('backWordEl').getAttribute('dir') === 'ltr';
     const dirMeaning = g('translationEl').getAttribute('dir') === 'rtl';
-    report('T15.3', 'الصيغة المصرفة überzeugendes مظللة كاملة في المثال (لا مقطعاً)', fullToken && notPartial, 'innerHTML=' + inner.slice(0, 90));
+    report('T15.3', 'الصيغة المصرفة überzeugendes تظهر كاملة دون تلوين الصفة', fullToken && plainAdjective, 'innerHTML=' + inner.slice(0, 90));
     report('T15.4', 'اللفظ أعلى المعنى واتجاه الألمانية ltr والعربية rtl', wordTop && meaningUnder && dirWord && dirMeaning);
   }
 

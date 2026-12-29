@@ -177,7 +177,7 @@ App.handlers = {
     var act = sel.getAttribute('data-action');
     if (act === 'filter-browse-select') {
       App.state.browseFilter = sel.value || 'all';
-      App.state.browseLimit = 150;
+      App.state.browsePage = 0;
       App.render.renderBrowse();
     } else if (act === 'filter-search-select') {
       App.state.searchFilter = sel.value || 'all';

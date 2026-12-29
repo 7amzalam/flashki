@@ -82,7 +82,7 @@
   function reviewsOf(cardId) {
     const rows=App.state.reviews||[];
     if(log!==rows||offset>rows.length||(offset&&rows[offset-1]!==last)){
-      log=rows;offset=0;historyIndex.clear();_cache={};
+      log=rows;offset=0;historyIndex.clear();deriveCache.clear();
     }
     while(offset<rows.length){
       const r=rows[offset++];last=r;
@@ -96,7 +96,7 @@
     return a;
   }
 
-  var _cache = {};
+  const deriveCache = new Map();
   /* الاشتقاق الحتمي: إعادة تشغيل السجلات زمنياً (بطاقة بسجل)، أو بذر SM-2 (بلا سجل)، أو جديدة */
   function derive(card, historyRows) {
     var L = lib();
@@ -106,7 +106,8 @@
     var lastId = revs.length ? (revs[revs.length - 1].id || 0) : 0;
     var key = card.id + ':' + revs.length + ':' + lastId + ':' + _fKey+
       (revs.length?'':':'+[card.srs?.reps,card.srs?.interval,card.srs?.due,card.srs?.ease].join(':'));
-    if (_cache[key]) return _cache[key];
+    const cached = deriveCache.get(card.id);
+    if (cached?.key === key) return cached.value;
     var out;
     if (revs.length) {
       var cur = L.createEmptyCard(new Date(revs[0].ts));
@@ -138,17 +139,17 @@
     } else {
       out = { card: null, uncertain: false, fromLogs: false, isNew: true };
     }
-    _cache[key] = out;
+    deriveCache.set(card.id, {key, value:out});
     return out;
   }
 
   function invalidate(cardId) {
-    Object.keys(_cache).forEach(function (k) { if (k.indexOf(cardId + ':') === 0) delete _cache[k]; });
+    deriveCache.delete(cardId);
   }
   function invalidateAll() {
     /* تغيير الوسائط (الاحتفاظ/الخطوات/السقف) يبطل كل المشتقات */
     log=null;historyIndex.clear();offset=0;last=null;
-    _cache = {};
+    deriveCache.clear();
     _f = null; _fKey = null;
   }
 

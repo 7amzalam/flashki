@@ -164,6 +164,7 @@
   function renderHome(selection) {
     var now = Date.now();
     const selHome=selection?.due?selection:App.selectToday({});
+    App.learn?.todayStrip(selHome);
     var avail = totalDueAvailable(selHome);
     var dueTotal = avail.due + avail.fresh;
     var heroEl = U.getEl('dueHeroCount');
@@ -395,13 +396,19 @@
     return '<span class="cefr-badge cefr-' + U.esc(level) + '">' + U.esc(level) + '</span>';
   }
 
+  function cardFaceHtml(card, side) {
+    const target = (side === 'front') !== (card.direction === 'n2t');
+    const lang = (side === 'front' ? card.promptLang : card.answerLang) || (target ? card.lang : '');
+    return App.germanColors.html(card[side], lang, {headword:true, tags:card.tags});
+  }
+
   function browseItemHtml(c) {
     var d = deckById(c.deckId);
     var hasAudio = !!(c.audioFront || c.audioBack);
     return '<div class="browse-item">' +
       (c.imagePath ? '<img class="browse-thumb" data-img-path="' + U.esc(c.imagePath) + '" alt="" />' : '') +
       '<button class="browse-tts" data-tts="' + U.esc(c.front) + '" data-tts-side="front"><svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></button>' +
-      '<div class="browse-q" data-action="edit-card" data-id="' + U.esc(c.id) + '"><div class="browse-q-front">' + U.esc(c.front) + '</div><div class="browse-q-back">' + U.esc(c.back) + '</div></div>' +
+      '<div class="browse-q" data-action="edit-card" data-id="' + U.esc(c.id) + '"><div class="browse-q-front">' + cardFaceHtml(c, 'front') + '</div><div class="browse-q-back">' + cardFaceHtml(c, 'back') + '</div></div>' +
       (hasAudio ? '<span class="browse-audio-badge"><svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/></svg> ' + App.t('yourRec') + '</span>' : '') +
       cefrBadge(c.cefr) +
       (d ? '<span class="browse-tag" style="border-color:' + (d.color || 'var(--border)') + '55">' + U.esc(d.name) + '</span>' : '') +
@@ -443,7 +450,7 @@
     return '<select class="deck-filter-select" data-action="filter-' + scope + '-select" aria-label="' + U.esc(allLabel) + '">' + opts + '</select>';
   }
 
-  function renderBrowse() {
+  function renderBrowse(page = App.state.browsePage || 0) {
     var trashBtn = U.getEl('trashToggle');
     if (App.state.showTrash) {
       if (trashBtn) trashBtn.textContent = App.t('backToBrowse');
@@ -468,30 +475,38 @@
       return browseSub ? browseSub.indexOf(c.deckId) >= 0 : c.deckId === f;
     });
     if (srcSel !== 'all') list = list.filter(function (c) { return cardSourceOf(c, dmap) === srcSel; });
-    /* (+31) ترقيم العرض: الافتراضي 150 بطاقة ثم «عرض المزيد» — رسم آلاف البطاقات
-       دفعة واحدة كان يجمّد الواجهة (شكوى بطء التصفح مع استيراد 1210 بطاقة) */
-    var limit = App.state.browseLimit || 150;
-    var shown = list.slice(0, limit);
-    var html = shown.map(browseItemHtml).join('');
-    if (list.length > shown.length) {
-      html += '<button class="btn-ghost browse-more" data-action="browse-more">' +
-        App.t('showMore').replace('{n}', U.fmtInt(list.length - shown.length)) + '</button>';
-    }
+    const range = pageRange(list.length, page);
+    App.state.browsePage = range.index;
+    var html = list.slice(range.start, range.end).map(browseItemHtml).join('');
     if (!list.length) html = '<div class="empty-state"><div class="empty-icon">🗂️</div><div class="empty-title">' + App.t('noCardsYet') + '</div><div class="empty-sub">' + App.t('homeEmptySub') + '</div><button class="btn-primary" data-action="new-deck"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>' + App.t('ctaFirstDeck') + '</span></button></div>';
-    U.getEl('browseList').innerHTML = html;
-    loadBrowseThumbs();
+    const host = U.getEl('browseList');
+    host.innerHTML = html;
+    pageControls(host, range, renderBrowse);
+    loadThumbs(host);
   }
 
-  /* مصغّرات الصور (40×40) في التصفح — تحميل غير معطّل للعرض */
-  function loadBrowseThumbs() {
-    var host = U.getEl('browseList');
+  // Observe only the current page; release detached images on the next render.
+  const thumbObservers = new WeakMap();
+  function loadThumbs(host) {
     if (!host) return;
-    var imgs = host.querySelectorAll('img[data-img-path]');
-    Array.prototype.forEach.call(imgs, function (img) {
-      var p = img.getAttribute('data-img-path');
-      if (p.indexOf('data:') === 0) { img.src = p; return; }
-      App.handlers.imagePathToSrc(p).then(function (src) { if (src) img.src = src; });
-    });
+    thumbObservers.get(host)?.disconnect();
+    const images = host.querySelectorAll('img[data-img-path]');
+    function load(img) {
+      if (!img.isConnected) return;
+      App.handlers.imagePathToSrc(img.dataset.imgPath).then(src => {
+        if (src && img.isConnected) img.src = src;
+      });
+    }
+    if (typeof IntersectionObserver !== 'function') { images.forEach(load); return; }
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        observer.unobserve(entry.target);
+        load(entry.target);
+      }
+    }, {rootMargin:'160px'});
+    thumbObservers.set(host, observer);
+    images.forEach(image => observer.observe(image));
   }
 
   /* ---------- TRASH (السلة) ---------- */
@@ -622,21 +637,28 @@
   }
 
   /* ---------- STATS ---------- */
-  function renderStats() {
-    /* (+23) التشخيص يُرسم مع الإحصائيات في المسارين (فارغ أو ببيانات) — محلي صافٍ */
-    if (App.handlers && App.handlers.renderDiagnostics) { try { App.handlers.renderDiagnostics(); } catch (e) { console.warn('diagnostics failed', e); } }
-    /* المهمة 33: قبل تحميل المراجعات تُبنى الإحصاءات من تجميعات SQL، ويُحمَّل
-       السجل الكامل بالخلفية ثم يُعاد الرسم منه (نفس الأرقام، مصدر أغنى للتفاصيل) */
+  function renderStats(rangeOnly) {
+    if (U.getEl('stats-panel-overview')?.hidden) return;
+    if (!rangeOnly) {
+      const libraryStats = () => { renderDeckStats(); App.polish?.stats(); };
+      if (App.engine.name()==='fsrs' && App.state.reviewsLoaded!=='full') {
+        U.getEl('statsCardsSummary').textContent = '';
+        U.getEl('deckStatsList').textContent = '';
+        U.getEl('rxForecast').hidden = true;
+        App.store.ensureReviews().then(() => {
+          if (App.state.lastView==='stats' && !U.getEl('stats-panel-overview')?.hidden) libraryStats();
+        }).catch(() => { U.getEl('statsCardsSummary').textContent = App.t('statsUnavailable'); });
+      } else libraryStats();
+    }
     if (App.state.reviewsLoaded !== 'full') {
       App.store.statsAggregates().then(function (a) {
-        if (App.state.reviewsLoaded === 'full') { renderStats(); return; }
+        if (App.state.lastView !== 'stats' || U.getEl('stats-panel-overview')?.hidden) return;
+        if (App.state.reviewsLoaded === 'full') { renderStats(true); return; }
         if (!a.totalReviews) {
           U.getEl('statsOverview').innerHTML = '<div class="empty-state"><div class="empty-icon">📊</div>' +
             '<div class="empty-title">' + App.t('statsEmpty') + '</div>' +
             '<div class="empty-sub">' + App.t('newDeckBtnSub') + '</div></div>';
-          App.polish?.stats([]);
           U.getEl('barChart').innerHTML = '';
-          renderDeckStats();
           U.getEl('heatmap').innerHTML = '';
           return;
         }
@@ -656,14 +678,9 @@
         U.getEl('statsOverview').innerHTML = cards2.map(function (c) {
           return '<div class="stats-overview-card"><div class="lbl">' + c[0] + '</div><div class="val" style="' + c[2] + '">' + c[1] + '</div><div class="sub">' + c[3] + '</div></div>';
         }).join('');
-        App.polish?.stats([]);
         renderBarChart(agg);
-        renderDeckStats();
         renderHeatmap(agg);
       }).catch(function (e) { console.warn('stats aggregates failed', e); });
-      App.store.ensureReviews().then(function () {
-        if (App.state.lastView === 'stats') renderStats();
-      }).catch(function () {});
       return;
     }
     /* لا مراجعات بعد → حالة فارغة نظيفة بدل أصفار متناثرة */
@@ -671,15 +688,16 @@
       U.getEl('statsOverview').innerHTML = '<div class="empty-state"><div class="empty-icon">📊</div>' +
         '<div class="empty-title">' + App.t('statsEmpty') + '</div>' +
         '<div class="empty-sub">' + App.t('newDeckBtnSub') + '</div></div>';
-      App.polish?.stats([]);
       U.getEl('barChart').innerHTML = '';
-      renderDeckStats();
       U.getEl('heatmap').innerHTML = '';
       return;
     }
     var period=App.state.chartRange||30;
     var rangeLabel=period===365?App.t('chartYear'):App.t('chart'+period);
-    var r30 = reviewsInDays(period);
+    const first = new Date();
+    first.setDate(first.getDate() - (period - 1));
+    const from = U.todayKey(+first);
+    var r30 = App.state.reviews.filter(r => (r.localDate || U.todayKey(r.ts)) >= from);
     var acc = accuracyFromReviews(r30);
     var ms30 = r30.reduce(function (s, r) { return s + (r.durationMs || 0); }, 0);
     var totalMinutes=Math.round(ms30/60000), h=Math.floor(totalMinutes/60), m=totalMinutes%60;
@@ -694,15 +712,15 @@
       return '<div class="stats-overview-card"><div class="lbl">' + c[0] + '</div><div class="val" style="' + c[2] + '">' + c[1] + '</div><div class="sub">' + c[3] + '</div></div>';
     }).join('');
 
-    App.polish?.stats(r30);
     renderBarChart();
-    renderDeckStats();
     renderHeatmap();
   }
 
   /* نافذة الإحصاءات من التجميعات — يعيد (عدد، ناجح، زمن) لآخر N يوم كما تحسبها الصفوف */
   function aggregateWindow(a, periodDays) {
-    var fromKey = U.todayKey(Date.now() - (periodDays - 1) * DAY);
+    const first = new Date();
+    first.setDate(first.getDate() - (periodDays - 1));
+    var fromKey = U.todayKey(+first);
     var n = 0, good = 0, ms = 0;
     Object.keys(a.dailyRatings || {}).forEach(function (d) {
       if (d < fromKey) return;
@@ -739,9 +757,34 @@
 
   function renderDeckStats() {
     var html = '';
-    var paths=App.fullDeckPaths?App.fullDeckPaths(App.state.decks):App.state.decks;
+    const decks = App.state.decks;
+    const parents = new Map(decks.map(deck => [deck.id, deck.parentId]));
+    const counts = new Map(decks.map(deck => [deck.id, {total:0, learned:0}]));
+    const summary = {new:0, learned:0, due:0};
+    const now = Date.now();
+    for (const card of App.state.cards) {
+      if (card.deletedAt) continue;
+      const state = App.engine.effectiveSrs(card);
+      const learned = state?.status === 'review' && (state.interval ?? state.stability ?? 0) >= 21;
+      if (learned) summary.learned++;
+      if (!state || state.status === 'new') summary.new++;
+      else if (state.status !== 'suspended' && Math.max(state.due || 0, card.suspendedUntil || 0, card.holdUntil || 0) <= now) summary.due++;
+      const seen = new Set();
+      for (let id=card.deckId; counts.has(id) && !seen.has(id); id=parents.get(id)) {
+        seen.add(id);
+        const count = counts.get(id);
+        count.total++;
+        if (learned) count.learned++;
+      }
+    }
+    const summaryEl = U.getEl('statsCardsSummary');
+    if (summaryEl) summaryEl.innerHTML = [['newTag',summary.new],['statsLearnedCards',summary.learned],['cntDueNow',summary.due]]
+      .map(([label,count]) => '<div class="stats-overview-card"><div class="lbl">' + U.esc(App.t(label)) +
+        '</div><div class="val">' + U.fmtInt(count) + '</div></div>').join('');
+    var paths=App.fullDeckPaths?App.fullDeckPaths(decks):decks;
     paths.forEach(function (d) {
-      var pct = deckLearnedPct(d.id);
+      const count = counts.get(d.id);
+      const pct = count?.total ? Math.round(count.learned / count.total * 100) : 0;
       html += '<div class="deck-stat-row"><div class="deck-stat-color" style="background:' + (d.color || '#8b5cf6') + '"></div>' +
         '<div class="deck-stat-info"><div class="deck-stat-name" dir="auto">' + U.esc(d.name) + '</div>' +
         '<div class="deck-stat-bar"><div class="deck-stat-bar-fill" style="width:' + pct + '%;background:' + (d.color || '#8b5cf6') + '"></div></div></div>' +
@@ -1113,25 +1156,24 @@
       }
     }
 
-    /* الكلمة الأمامية (بلغة التعلم) + أداة التعريف الملونة إن وُجدت */
-    var articleEl = U.getEl('articleEl'), wordEl = U.getEl('wordEl'), wordH2 = U.getEl('wordH2');
-    var col = FX_NEUTRAL;
-    var m = /^(der|die|das)\s+(.+)$/i.exec((front || '').trim());
-    if (m) {
-      col = FX_COLORS[m[1].toLowerCase()] || FX_NEUTRAL;
-      articleEl.textContent = m[1];
-      articleEl.style.display = '';
-      articleEl.style.color = fxCol(col);
-      wordEl.textContent = m[2];
-    } else {
-      articleEl.style.display = 'none';
-      wordEl.textContent = front;
-    }
-    wordH2.setAttribute('dir', AR_RE.test((front || '').charAt(0)) ? 'rtl' : 'ltr');
-    U.getEl('frontGlow').style.setProperty('--glow', fxGlow(col));
-    var ttsBtnEl = U.getEl('ttsBtn');
-    ttsBtnEl.style.color = fxCol(col);
-    ttsBtnEl.style.borderColor = fxSoft(col);
+    const grammar = App.germanColors;
+    const meaningRecord = App.state.meanings?.find(v => v.id === card.meaningId);
+    const nounFields = grammar.nounFields(meaningRecord);
+    const headword = {headword:true, noun:nounFields, tags:card.tags};
+    const targetLang = card.lang || meaningRecord?.language;
+    const targetOnPrompt = (card.direction !== 'n2t') !== !!card.displaySwapped;
+    const promptLang = card.promptLang || (targetOnPrompt ? targetLang : '');
+    const answerLang = card.answerLang || (targetOnPrompt ? '' : targetLang);
+    const frontLang = s.dir === 'reverse' ? answerLang : promptLang;
+    const backLang = s.dir === 'reverse' ? promptLang : answerLang;
+    const isGerman = [targetLang, frontLang, backLang].includes('de');
+    U.getEl('deToggle').hidden = !isGerman;
+    U.getEl('articleEl').style.display = 'none';
+    U.getEl('wordEl').innerHTML = grammar.html(front, frontLang, headword);
+    U.getEl('wordH2').setAttribute('dir', AR_RE.test((front || '').charAt(0)) ? 'rtl' : 'ltr');
+    U.getEl('frontGlow').style.setProperty('--glow', fxGlow(FX_NEUTRAL));
+    U.getEl('ttsBtn').style.color = fxCol(FX_NEUTRAL);
+    U.getEl('ttsBtn').style.borderColor = fxSoft(FX_NEUTRAL);
 
     /* الشارات: مستوى CEFR + أول وسم */
     var lv = U.getEl('levelBadge');
@@ -1155,36 +1197,34 @@
     }
 
     /* الوجه الخلفي (+15): اللفظ أعلى المعنى — اللفظ جهة لغة الهدف والمعنى جهة المستخدم */
-    var term = (s.dir === 'reverse') ? back : front;
-    var meaning = (s.dir === 'reverse') ? front : back;
-    U.getEl('translationEl').textContent = meaning;
-    /* (+15) اتجاه المعنى يتبع نصه (العربية rtl حتى في واجهة بأخرى) */
-    U.getEl('translationEl').setAttribute('dir', AR_RE.test((meaning || '').charAt(0)) ? 'rtl' : 'ltr');
-    var bw = U.getEl('backWordEl');
-    var mTerm = /^(der|die|das)\s+(.+)$/i.exec((term || '').trim());
-    var colTerm = mTerm ? (FX_COLORS[mTerm[1].toLowerCase()] || FX_NEUTRAL) : col;
-    if (mTerm) {
-      bw.innerHTML = '<span style="color:' + fxCol(colTerm) + '">' + U.esc(mTerm[1]) + '</span> <span>' + U.esc(mTerm[2]) + '</span>';
-    } else {
-      bw.textContent = term || '';
-    }
+    const showPromptAsTerm = targetOnPrompt !== (s.dir === 'reverse');
+    const term = showPromptAsTerm ? front : back;
+    const meaning = showPromptAsTerm ? back : front;
+    const termLang = showPromptAsTerm ? frontLang : backLang;
+    const meaningLang = showPromptAsTerm ? backLang : frontLang;
+    const translationEl = U.getEl('translationEl');
+    translationEl.innerHTML = grammar.html(meaning, meaningLang, headword);
+    translationEl.setAttribute('dir', AR_RE.test((meaning || '').charAt(0)) ? 'rtl' : 'ltr');
+    const bw = U.getEl('backWordEl');
+    bw.innerHTML = grammar.html(term, termLang, headword);
     bw.setAttribute('dir', AR_RE.test((term || '').charAt(0)) ? 'rtl' : 'ltr');
+    const caseLabels = termLang === 'de' ? grammar.analyze(term, headword).cases : [];
+    if (card.example && targetLang === 'de') caseLabels.push(...grammar.analyze(card.example).cases);
+    U.getEl('deCases').innerHTML = grammar.badges(caseLabels);
     var exBlock = U.getEl('exampleBlock');
     var exTrToggle = U.getEl('exTrToggle');
     var exTr = U.getEl('exampleTranslation');
     const extra=U.getEl('moreExamples');
     if(extra?.firstElementChild&&extra.lastElementChild){
       extra.open=false;
-      const m=App.state.meanings?.find(v=>v.id===card.meaningId);
+      const m=meaningRecord;
       const rows=(m?.examples||[]).slice(1).filter(x=>x.text&&x.text!==card.example);
       extra.hidden=!rows.length;
       extra.firstElementChild.textContent=m?.examples?.[0]?.source==='story-ai'?'الجملة الأصلية من القصة':'أمثلة إضافية · '+rows.length;
-      extra.lastElementChild.innerHTML=rows.map(x=>'<p dir="auto">'+U.esc(x.text)+'</p>'+(x.translation?'<small dir="auto">'+U.esc(x.translation)+'</small>':'')).join('');
+      extra.lastElementChild.innerHTML=rows.map(x=>'<p dir="auto">'+grammar.html(x.text, x.lang || targetLang)+'</p>'+(x.translation?'<small dir="auto">'+U.esc(x.translation)+'</small>':'')).join('');
     }
     if (card.example) {
-      /* (+15) جملة ألمانية بارزة تُظلَّل فيها الصيغة المصرفة الفعلية كاملة */
-      var exWord = mTerm ? mTerm[2] : (term.length <= 40 ? term : '');
-      U.getEl('exampleEl').innerHTML = highlightExample(card.example, exWord, fxCol(colTerm));
+      U.getEl('exampleEl').innerHTML = grammar.html(card.example, targetLang);
       if (card.exampleTranslation) {
         exTr.textContent = card.exampleTranslation;
         exTr.style.display = 'none'; /* ترجمة المثال قابلة للإخفاء — تُكشف بضغطة */
@@ -1228,7 +1268,7 @@
       if (card.imagePath && s.dir !== 'reverse') {
         var wantPath = card.imagePath;
         imgEl.setAttribute('data-cur-path', wantPath);
-        const masks=App.importedFace?.(App.state.meanings?.find(v=>v.id===card.meaningId),card.id)?.masks;
+        const masks=App.importedFace?.(meaningRecord,card.id)?.masks;
         imgEl.dataset.question=card.id;
         App.handlers.imagePathToSrc(wantPath).then(async function (src) {
           if(src&&masks?.length)src=await maskedImage(src,masks);
@@ -1245,16 +1285,15 @@
     const noun=U.getEl('packNoun');
     if(noun){
       noun.textContent='';noun.hidden=true;
-      const m=App.state.meanings?.find(v=>v.id===card.meaningId);
+      const m=meaningRecord;
       if(m?.language==='de'&&Array.isArray(m.ankiFields)){
-        const field=name=>m.ankiFields.find(f=>f.name===name)?.value?.trim();
-        const article=field('ArticleDisplay'),plural=field('Plural');
+        const {article, plural} = nounFields;
         if(article&&/^(der|die|das)$/.test(article)){
-          noun.hidden=false;noun.append(article+' '+m.lemma);
+          noun.hidden=false;noun.innerHTML=grammar.html(article+' '+(nounFields.noun || m.lemma), 'de', headword);
           if(plural){
             noun.append('  ·  ');
-            const el=document.createElement(m.media?.audioPlural?'button':'span');el.textContent=plural;
-            if(m.media?.audioPlural){el.type='button';el.textContent+='  ▷';el.title='نطق الجمع';el.onclick=e=>{e.stopPropagation();App.audio.playSource(m.media.audioPlural);};}
+            const el=document.createElement(m.media?.audioPlural?'button':'span');el.innerHTML=grammar.html(/^\p{Lu}/u.test(plural) ? 'die '+plural : plural, 'de', headword);
+            if(m.media?.audioPlural){el.type='button';el.append('  ▷');el.title='نطق الجمع';el.onclick=e=>{e.stopPropagation();App.audio.playSource(m.media.audioPlural);};}
             noun.append(el);
           }
         }
@@ -1583,6 +1622,7 @@
   }
 
   function renderSettings() {
+    App.germanColors?.sync();
     var s = App.state.settings;
     var p = App.state.profile || {};
     var keyInput = U.getEl('apiKeyInput');
@@ -2081,9 +2121,9 @@
         '<div class="deck-card-row">' +
           thumbHtml +
           '<div class="deck-card-info">' +
-            '<div class="deck-card-front">' + U.esc(c.front) + '</div>' +
-            '<div class="deck-card-back">' + U.esc(c.back) + '</div>' +
-            (c.example ? '<div class="deck-card-ex" dir="ltr">💬 ' + U.esc(c.example) + (c.exampleTranslation ? '<div class="deck-card-ex-tr" dir="rtl">' + U.esc(c.exampleTranslation) + '</div>' : '') + '</div>' : '') +
+            '<div class="deck-card-front">' + cardFaceHtml(c, 'front') + '</div>' +
+            '<div class="deck-card-back">' + cardFaceHtml(c, 'back') + '</div>' +
+            (c.example ? '<div class="deck-card-ex" dir="ltr">💬 ' + App.germanColors.html(c.example, c.lang) + (c.exampleTranslation ? '<div class="deck-card-ex-tr" dir="rtl">' + U.esc(c.exampleTranslation) + '</div>' : '') + '</div>' : '') +
           '</div>' +
           '<div class="deck-card-actions">' +
             '<button type="button" class="deck-card-btn" data-action="edit-inline-card" data-id="' + c.id + '" title="' + App.t('edit') + '">' +
@@ -2103,17 +2143,7 @@
     loadDeckCardsThumbs();
   }
 
-  function loadDeckCardsThumbs() {
-    var host = U.getEl('deckCardsList');
-    if (!host) return;
-    var imgs = host.querySelectorAll('img[data-img-path]');
-    Array.prototype.forEach.call(imgs, function (img) {
-      var p = img.getAttribute('data-img-path');
-      if (!p) return;
-      if (p.indexOf('data:') === 0) { img.src = p; return; }
-      App.handlers.imagePathToSrc(p).then(function (src) { if (src) img.src = src; });
-    });
-  }
+  function loadDeckCardsThumbs() { loadThumbs(U.getEl('deckCardsList')); }
 
   function renderAll(boot) {
     // Views refresh on entry. Never materialize hidden card lists.

@@ -64,19 +64,16 @@
   }
   for(const name of ['aiTargetLangSelect','aiTypeSelect','apkgLang','apkgMode'])bind(name);
   $('apkgPick').onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();$('apkgFileInput').click();}};
-  const tools=document.querySelector('.study-menu');
   document.addEventListener('pointerdown',e=>{
     if(!e.target.closest('.fk-choice,.fk-options'))close();
-    if(!tools.contains(e.target))tools.open=false;
   });
   window.addEventListener('keydown',e=>{
     if(e.key==='Escape'){
       const expanded=document.querySelector('.fk-choice[aria-expanded=true]');
       if(expanded){e.stopImmediatePropagation();expanded.focus();}
-      tools.open=false;close();
+      close();
     }
   },true);
-  tools.querySelector('#lrCards').addEventListener('click',()=>tools.open=false);
   window.addEventListener('resize',()=>position?.());
   document.addEventListener('scroll',e=>{if(!e.target.closest?.('.fk-options'))position?.();},true);
   document.addEventListener('click',e=>{if(!e.target.closest('.fk-options,.fk-choice'))close();});

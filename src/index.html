@@ -40,6 +40,7 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
       <button class="nav-item active" data-view="home"><svg viewBox="0 0 24 24"><path d="M3 12l9-9 9 9M5 10v10a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V10"/></svg><span data-i18n="navToday">اليوم</span><span class="nav-badge" id="navDueBadge" style="display:none">0</span></button>
       <button class="nav-item" data-view="stories"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span data-i18n="navRead">القراءة</span></button>
       <button class="nav-item" data-view="cards"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span data-i18n="navCards">البطاقات</span></button>
+      <button class="nav-item" data-view="stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v17h17M8 16v-4m5 4V8m5 8V5"/></svg><span data-i18n="navStats">الإحصائيات</span></button>
       <button class="nav-item nav-add" data-view="add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="navAddShort">إضافة</span></button>
       <button class="nav-item nav-about" data-view="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span data-i18n="navAbout">حول التطبيق</span></button>
     </nav>
@@ -145,9 +146,7 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
           <button class="cards-tab" data-view="search" data-i18n="cardsTabSearch">بحث البطاقات</button>
           <button class="cards-tab cards-tab-stories" data-view="stories" data-i18n="cardsTabStorySearch">بحث القصص</button>
         </div>
-          <details class="study-menu"><summary>أدوات التدريب</summary>
-        <div id="lrCards" class="lr-strip"></div>
-          </details>
+
         </div>
         <div class="lib-command"><input id="libQuery" type="search" dir="auto" placeholder="ابحث عن قسم أو جزيرة…" aria-label="بحث الأقسام">
         <button class="btn-ghost fk-new-root" data-action="new-deck" type="button">＋ <span data-i18n="newDeck">إنشاء قسم</span></button>
@@ -398,12 +397,33 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
 
       <section class="view" data-view="stats">
         <div class="hero"><h1 data-i18n="statsTitle">إحصائياتك</h1><p data-i18n="statsSub">تتبّع تقدمك خلال آخر 30 يوماً</p></div>
+        <div class="cards-tabs" role="tablist" aria-label="الإحصائيات" data-i18n-title="navStats">
+          <button type="button" class="cards-tab" id="stats-tab-overview" data-stats-tab="overview" aria-controls="stats-panel-overview" role="tab" aria-selected="true" tabindex="0" data-i18n="statsOverviewTab">نظرة عامة</button>
+          <button type="button" class="cards-tab" id="stats-tab-weakness" data-stats-tab="weakness" aria-controls="stats-panel-weakness" role="tab" aria-selected="false" tabindex="-1" data-i18n="statsWeaknessTab">نقاط الضعف</button>
+          <button type="button" class="cards-tab" id="stats-tab-training" data-stats-tab="training" aria-controls="stats-panel-training" role="tab" aria-selected="false" tabindex="-1" data-i18n="statsTrainingTab">التدريب</button>
+        </div>
+        <div id="stats-panel-overview" role="tabpanel" aria-labelledby="stats-tab-overview">
+          <div id="statsCardsSummary" class="stats-overview"></div>
         <section id="lrReport" class="lr-strip"></section><div class="stats-overview" id="statsOverview"></div>
         <div class="chart-card">
           <div class="chart-header"><h3 data-i18n="chartActivity">نشاط المراجعة</h3><div class="chart-tabs"><button class="chart-tab" data-range="7" data-i18n="chart7">7 أيام</button><button class="chart-tab active" data-range="30" data-i18n="chart30">30 يوم</button><button class="chart-tab" data-range="365" data-i18n="chartYear">سنة</button></div></div>
           <div class="bar-chart" id="barChart"></div>
         </div>
         <div class="chart-card" id="rxForecast" hidden></div>
+        <div class="chart-card">
+          <div class="chart-header"><h3 data-i18n="chartDecks">التقدم حسب القسم</h3></div>
+          <p class="diag-note" data-i18n="rxProgress"></p>
+          <div class="deck-stats-list" id="deckStatsList"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header"><h3 data-i18n="chartHeat">خريطة النشاط (آخر 13 أسبوع)</h3></div>
+          <div class="heatmap-wrap" id="heatmap"></div>
+          <div class="heatmap-legend"><span data-i18n="less">أقل</span><div class="cells"><div class="heat-cell"></div><div class="heat-cell" data-level="1"></div><div class="heat-cell" data-level="2"></div><div class="heat-cell" data-level="3"></div><div class="heat-cell" data-level="4"></div></div><span data-i18n="more">أكثر</span></div>
+        </div>
+
+        </div>
+        <div id="stats-panel-weakness" role="tabpanel" aria-labelledby="stats-tab-weakness" hidden>
+          <div id="lrWeakness" class="lr-strip"></div>
         <!-- (+23) التشخيص: الأداء لكل مهارة + مواطن الضعف والمقترحات — محلي بلا شبكة -->
         <div class="chart-card" id="diagPerfCard">
           <div class="chart-header"><h3 data-i18n="diagPerfTitle">الأداء لكل مهارة</h3></div>
@@ -415,15 +435,10 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
           <div class="diag-note" data-i18n="diagWeakNote">مقترح واحد قابل للتنفيذ لكل ضعف متكرر — الرفض والتراجع متاحان دائماً</div>
           <div id="diagWeak"></div>
         </div>
-        <div class="chart-card">
-          <div class="chart-header"><h3 data-i18n="chartDecks">التقدم حسب القسم</h3></div>
-          <p class="diag-note" data-i18n="rxProgress"></p>
-          <div class="deck-stats-list" id="deckStatsList"></div>
+
         </div>
-        <div class="chart-card">
-          <div class="chart-header"><h3 data-i18n="chartHeat">خريطة النشاط (آخر 13 أسبوع)</h3></div>
-          <div class="heatmap-wrap" id="heatmap"></div>
-          <div class="heatmap-legend"><span data-i18n="less">أقل</span><div class="cells"><div class="heat-cell"></div><div class="heat-cell" data-level="1"></div><div class="heat-cell" data-level="2"></div><div class="heat-cell" data-level="3"></div><div class="heat-cell" data-level="4"></div></div><span data-i18n="more">أكثر</span></div>
+        <div id="stats-panel-training" role="tabpanel" aria-labelledby="stats-tab-training" hidden>
+          <div id="lrTraining" class="lr-strip"></div>
         </div>
       </section>
 
@@ -432,6 +447,7 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
           <header class="study-header">
             <button class="study-exit" id="exitStudy" aria-label="خروج" data-i18n-title="exit"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
             <div class="study-meta"><div class="study-deck"><span id="studyDeckName"></span> <span class="cefr-badge" id="studyCefr" style="display:none"></span></div><div class="study-sub" data-i18n="studySub">جلسة مراجعة</div></div>
+            <button type="button" class="btn-ghost de-toggle" id="deToggle" aria-label="ألوان القواعد الألمانية" aria-pressed="true" data-i18n-title="germanColors" hidden><span>DE</span><span class="de-dots" aria-hidden="true"><i></i><i></i><i></i></span></button>
             <span class="study-kbd-hint" data-i18n="studyKbdHint">Space = قلب · 1-4 = تقييم</span>
           </header>
 
@@ -486,7 +502,7 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
                         </button>
                         <div id="backWordEl" dir="ltr" class="fx-back-word"></div>
                       </div>
-                      <div id="packNoun" dir="ltr" hidden></div>
+                      <div id="packNoun" dir="ltr" hidden></div><div class="de-cases" id="deCases"></div>
                       <div class="fx-lang-sep" aria-hidden="true"></div>
                       <h2 id="translationEl" class="fx-translation"></h2>
                       <div id="exampleBlock" class="fx-example-block" style="display:none">
@@ -705,7 +721,7 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
                       <img class="fx-back-image" id="pvBackImageEl" style="display:none" alt="" />
                       </div></div>
                       <footer class="fx-back-footer">
-                        <div id="pvFullWordEl" dir="ltr" class="fx-full-word"></div>
+                        <div id="pvFullWordEl" dir="ltr" class="fx-full-word"></div><div class="de-cases" id="pvDeCases"></div>
                         <div id="pvDeckEl" class="fx-rep-info"></div>
                       </footer>
                     </section>
@@ -799,6 +815,17 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
 
         <div class="settings-block">
           <h3><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg> <span data-i18n="appearance">المظهر</span></h3>
+          <div class="settings-row fluid">
+            <label for="germanColors" data-i18n="germanColors">ألوان القواعد الألمانية</label>
+            <input id="germanColors" type="checkbox" checked>
+            <div class="de-legend" aria-label="Deutsch">
+              <span class="de-der" lang="de">der</span><span class="de-die" lang="de">die (Sg.)</span>
+              <span class="de-das" lang="de">das</span><span class="de-plural" lang="de">die (Pl.)</span>
+              <span class="de-prefix" lang="de"><b>auf</b>stehen</span>
+              <span class="de-reflexive" lang="de"><b>sich</b> freuen</span>
+              <span class="de-preposition" lang="de">warten <b>auf</b></span>
+            </div>
+          </div>
           <div class="settings-row fluid"><div><div class="settings-row-label" data-i18n="themeLabel">السمة</div><div class="settings-row-sub" data-i18n="themeSub3">أبيض عاجي أو رملي أو أسود ليلي — للأزرار نفسها في الشريط العلوي</div></div>
             <div class="theme-chip-group" id="themeChipGroup"><button type="button" data-set-theme="sand" class="theme-chip"><span class="theme-dot sand"></span><span data-i18n="themeSand">سيبيا</span></button><button type="button" data-set-theme="stone" class="theme-chip"><span class="theme-dot stone"></span><span data-i18n="themeStone">حجري</span></button><button type="button" data-set-theme="dark" class="theme-chip"><span class="theme-dot dark"></span><span data-i18n="themeNight">رمادي</span></button><button type="button" data-set-theme="light" class="theme-chip"><span class="theme-dot light"></span><span data-i18n="themeIvory">مكسور</span></button><button type="button" data-set-theme="sage" class="theme-chip"><span class="theme-dot sage"></span><span data-i18n="themeSage">مريمي</span></button></div></div>
           <div class="settings-row fluid"><div><div class="settings-row-label" data-i18n="fontArLabel">الخط العربي</div><div class="settings-row-sub" data-i18n="fontsSub">خطوط مدمجة في البرنامج — تعمل بلا اتصال</div></div>
@@ -911,6 +938,7 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
     <button class="bottom-nav-item active" data-view="home"><svg viewBox="0 0 24 24"><path d="M3 12l9-9 9 9M5 10v10a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V10"/></svg><span data-i18n="navToday">اليوم</span><span class="nav-badge" id="navDueBadgeM" style="display:none">0</span></button>
     <button class="bottom-nav-item" data-view="stories"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span data-i18n="navRead">القراءة</span></button>
     <button class="bottom-nav-item" data-view="cards"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span data-i18n="navCards">البطاقات</span></button>
+    <button class="bottom-nav-item" data-view="stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v17h17M8 16v-4m5 4V8m5 8V5"/></svg><span data-i18n="navStats">الإحصائيات</span></button>
     <button class="bottom-nav-item" data-view="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span data-i18n="navAboutShort">حول</span></button>
     <button class="fab-add" data-view="add" aria-label="إضافة بطاقات" data-i18n-aria="navAddShort"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
   </nav>
@@ -1462,6 +1490,7 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
 <script src="js/ai-models.js?v=77"></script>
 <script src="js/ai.js?v=77"></script>
 <script src="js/md.js?v=77"></script>
+<script src="js/german-colors.js?v=78"></script>
 <script src="js/german-rules.js?v=77"></script>
 <script src="js/dictation.js?v=77"></script>
 <script src="js/diagnostics.js?v=77"></script>

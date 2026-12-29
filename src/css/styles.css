@@ -3341,3 +3341,38 @@ body.light .stories-gen-error{
     padding-inline:6px;
   }
 }
+
+/* German grammar hints share the card text's layout in both toggle states. */
+body {
+  --de-der: #1d53a7; --de-die: #a9223c; --de-das: #166449;
+  --de-plural: #6b399c; --de-prefix: #97400d; --de-preposition: #795300;
+}
+body.dark {
+  --de-der: #8dbaff; --de-die: #ff9aab; --de-das: #7de1b0;
+  --de-plural: #d3b0ff; --de-prefix: #ffb470; --de-preposition: #f5ce70;
+}
+.de-der { color: var(--de-der); }
+.de-die { color: var(--de-die); }
+.de-das { color: var(--de-das); }
+.de-plural, .de-reflexive { color: var(--de-plural); }
+.de-prefix { color: var(--de-prefix); }
+.de-preposition { color: var(--de-preposition); }
+.de-colors-off .de-hint { color: inherit; }
+.de-colors-off .de-cases { visibility: hidden; }
+.de-cases, .de-legend { display: flex; flex-wrap: wrap; gap: .35rem; justify-content: center; }
+.de-cases:empty { display: none; }
+.de-case, .de-legend > span { border: 1px solid var(--border); border-radius: 999px; padding: .12em .65em; font-size: .75rem; }
+.de-legend > span { direction: ltr; }
+.de-legend .de-prefix, .de-legend .de-reflexive, .de-legend .de-preposition { color: var(--text); }
+.de-legend .de-prefix b { color: var(--de-prefix); }
+.de-legend .de-reflexive b { color: var(--de-plural); }
+.de-legend .de-preposition b { color: var(--de-preposition); }
+.de-toggle:not([hidden]), .de-dots { display: inline-flex; gap: .3rem; align-items: center; }
+.de-toggle { direction: ltr; padding: .3rem .55rem; font-size: .75rem; }
+.de-dots i { width: .32rem; height: .32rem; border-radius: 50%; background: var(--de-der); }
+.de-dots i:nth-child(2) { background: var(--de-prefix); }
+.de-dots i:nth-child(3) { background: var(--de-plural); }
+.de-toggle[aria-pressed=false] .de-dots { opacity: .4; filter: grayscale(1); }
+
+.de-toggle[hidden], [id^="stats-panel-"][hidden] { display: none; }
+#wordEl, #backWordEl, #pvWordEl, #pvFullWordEl { white-space: pre-line; }

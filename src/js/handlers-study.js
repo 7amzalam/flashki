@@ -45,8 +45,9 @@ function parseTags(v) {
   var pvImageSeq = 0;
  S.pvImageSeq = pvImageSeq;
         /* (+27) تسلسل معاينة الصورة — يمنع سبق نتيجة قديمة */
-  var _imgCache = {};
- S._imgCache = _imgCache;
+  const imageCache = new Map(), pendingImages = new Map();
+  const imageCacheLimit = 8 * 1024 * 1024;
+  let cachedImageSize = 0;
 
 
   function isTauri() { return !!(window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke); }
@@ -114,12 +115,30 @@ function parseTags(v) {
     if(App.deckMedia?.ref(path))return App.deckMedia.load(path).catch(()=>'');
     if (!path) return Promise.resolve('');
     if (path.indexOf('data:') === 0) return Promise.resolve(path);
-    if (S._imgCache[path]) return Promise.resolve(S._imgCache[path]);
+    if (imageCache.has(path)) {
+      const src = imageCache.get(path);
+      imageCache.delete(path);
+      imageCache.set(path, src);
+      return Promise.resolve(src);
+    }
+    if (pendingImages.has(path)) return pendingImages.get(path);
     if (!S.isTauri()) return Promise.resolve('');
-    return window.__TAURI__.core.invoke('load_card_image', { path: path }).then(function (src) {
-      S._imgCache[path] = src;
+    const request = window.__TAURI__.core.invoke('load_card_image', { path }).then(src => {
+      // Count UTF-16 bytes conservatively, including engines that store Latin-1.
+      const bytes = 2 * (src?.length || 0);
+      if (bytes && bytes <= imageCacheLimit) {
+        while (cachedImageSize + bytes > imageCacheLimit) {
+          const key = imageCache.keys().next().value;
+          cachedImageSize -= 2 * imageCache.get(key).length;
+          imageCache.delete(key);
+        }
+        imageCache.set(path, src);
+        cachedImageSize += bytes;
+      }
       return src;
-    }).catch(function () { return ''; });
+    }).catch(() => '').finally(() => pendingImages.delete(path));
+    pendingImages.set(path, request);
+    return request;
   }
  S.imagePathToSrc = imagePathToSrc;
 
@@ -501,37 +520,36 @@ var _manualSaving = false;
     var example = (getEl('exampleInput') ? getEl('exampleInput').value.trim() : '');
     var exTr = (getEl('exampleTranslationInput') ? getEl('exampleTranslationInput').value.trim() : '');
     var m = App.render.pvModel(front);
-    var art = getEl('pvArticleEl'), wEl = getEl('pvWordEl'), h2 = getEl('pvWordH2');
-    if (m.article) {
-      art.textContent = m.article;
-      art.style.display = '';
-      art.style.color = App.render.fxCol(m.col);
-      wEl.textContent = m.word;
-    } else {
-      art.style.display = 'none';
-      wEl.textContent = front || App.t('qPreview');
-    }
-    if (h2) h2.setAttribute('dir', m.dir);
+    const grammar = App.germanColors;
+    const edited = App.state.editingCardId
+      ? App.state.cards.find(card => card.id === App.state.editingCardId) : null;
+    const lang = edited?.lang || App.state.profile?.targetLang;
+    const reversed = edited?.direction
+      ? edited.direction === 'n2t' : App.lang.directionFromSides(front, back) === 'n2t';
+    const frontLang = edited?.promptLang || (reversed ? '' : lang);
+    const backLang = edited?.answerLang || (reversed ? lang : '');
+    const opts = {headword:true, tags:S.parseTags(getEl('tagsInput')?.value || '')};
+    getEl('pvArticleEl').style.display = 'none';
+    getEl('pvWordEl').innerHTML = grammar.html(front || App.t('qPreview'), frontLang, opts);
+    getEl('pvWordH2').setAttribute('dir', m.dir);
     var tr = getEl('pvTranslationEl');
     if (tr) {
-      tr.textContent = back || App.t('aPreview');
+      tr.innerHTML = grammar.html(back || App.t('aPreview'), backLang, opts);
       tr.setAttribute('dir', App.lang.isArabicScript((back || App.t('aPreview')).charAt(0)) ? 'rtl' : 'ltr');
     }
     var exBlock = getEl('pvExampleBlock');
     if (exBlock) {
       if (example) {
-        var hl = App.render.pvHighlight(example, m.article ? m.word : (front.length <= 40 ? front : ''), App.render.fxCol(m.col));
-        getEl('pvExampleEl').innerHTML = hl;
+        getEl('pvExampleEl').innerHTML = grammar.html(example, lang);
         var trEl = getEl('pvExampleTr');
         if (trEl) { if (exTr) { trEl.textContent = exTr; trEl.style.display = ''; } else trEl.style.display = 'none'; }
         exBlock.style.display = '';
       } else exBlock.style.display = 'none';
     }
     var fw = getEl('pvFullWordEl');
-    if (fw) {
-      if (m.article) fw.innerHTML = '<span style="color:' + App.render.fxCol(m.col) + '">' + U.esc(m.article) + '</span> <span>' + U.esc(m.word) + '</span>';
-      else fw.textContent = front || '—';
-    }
+    if (fw) fw.innerHTML = grammar.html(front || '—', frontLang, opts);
+    getEl('pvDeCases').innerHTML = lang === 'de'
+      ? grammar.badges([...grammar.analyze(reversed ? back : front, opts).cases, ...grammar.analyze(example).cases]) : '';
     var dk = getEl('pvDeckEl');
     if (dk) dk.textContent = S.deckNameOf(getEl('deckSelect') ? getEl('deckSelect').value : '') || '';
     var tb = getEl('pvTagBadge');
@@ -556,12 +574,7 @@ var _manualSaving = false;
       }
     }
     if (S.pendingImage) applyPvImage(S.pendingImage.dataUrl);
-    else if (App.state.editingCardId) {
-      var _pvCard = null;
-      (App.state.cards || []).some(function (cc) { if (cc.id === App.state.editingCardId) { _pvCard = cc; return true; } return false; });
-      if (_pvCard && _pvCard.imagePath) S.imagePathToSrc(_pvCard.imagePath).then(function (s) { applyPvImage(s || ''); });
-      else applyPvImage('');
-    }
+    else if (edited?.imagePath) S.imagePathToSrc(edited.imagePath).then(src => applyPvImage(src || ''));
     else applyPvImage('');
   }
  S.updatePreview = updatePreview;
@@ -1339,26 +1352,20 @@ function updateStoriesToggleUi() {
         }
         if (action === 'filter-browse') {
           App.state.browseFilter = act.getAttribute('data-val');
-          App.state.browseLimit = 150; /* (+31) فلتر جديد → عدّ الترقيم من أول الصفحة */
+          App.state.browsePage = 0;
           App.render.renderBrowse();
           return;
         }
         /* (+31) رقائق تصنيف المصدر: في التصفح وفي تبويب الأقسام */
         if (action === 'filter-src') {
           App.state.browseSrcFilter = act.getAttribute('data-val');
-          App.state.browseLimit = 150;
+          App.state.browsePage = 0;
           App.render.renderBrowse();
           return;
         }
         if (action === 'filter-dsrc') {
           App.state.deckSrcFilter = act.getAttribute('data-val');
           App.render.renderDecks();
-          return;
-        }
-        /* (+31) «عرض المزيد» في التصفح — توسيع دفعة الترقيم بدل رسم آلاف البطاقات دفعة واحدة */
-        if (action === 'browse-more') {
-          App.state.browseLimit = (App.state.browseLimit || 150) + 300;
-          App.render.renderBrowse();
           return;
         }
         if (action === 'filter-search') {
@@ -1555,7 +1562,7 @@ function updateStoriesToggleUi() {
         chartTab.parentElement.querySelectorAll('.chart-tab').forEach(function (c2) { c2.classList.remove('active'); });
         chartTab.classList.add('active');
         App.state.chartRange = parseInt(chartTab.getAttribute('data-range'), 10) || 30;
-        App.render.renderStats();
+        App.render.renderStats(true);
         return;
       }
 

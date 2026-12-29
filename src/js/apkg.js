@@ -590,12 +590,14 @@
       }).then(async function () {
         rep.deckByDid=deckByDid;
         var cardsByNote = {};
+        const noteTypeCounts = new Map();
         pkg.cards.forEach(function (c) { (cardsByNote[c.nid] || (cardsByNote[c.nid] = [])).push(c); });
         var externalRemoved = { scripts: 0, handlers: 0, external: 0 };
         for(let base=0;base<pkg.notes.length;base+=100){
           if(opts.progress){await opts.progress(base,pkg.notes.length);await new Promise(r=>setTimeout(r,0));}
           pkg.notes.slice(base,base+100).forEach(function (n) {
           try {
+            noteTypeCounts.set(String(n.mid), (noteTypeCounts.get(String(n.mid)) || 0)+1);
             var model = pkg.models[n.mid];
             if (!model) { rep.counts.rejected++; rep.rejectedReasons.push('ملاحظة ' + n.guid + ': نوع ملاحظة مفقود من المجموعة'); return; }
             var plan = plans[n.mid] || planModel(model);
@@ -800,8 +802,9 @@
         rep.decksPlan = deckPlan;
         rep.notetypes = Object.keys(pkg.models).map(function (mid) {
           var mo = pkg.models[mid];
-          var cnt = pkg.notes.filter(function (nn) { return nn.mid === Number(mid); }).length;
-          return { name: mo.name, isCloze: mo.type === 1, fields: planModel(mo).mapping, fieldNames: planModel(mo).fieldNames, notes: cnt };
+          var cnt = noteTypeCounts.get(mid) || 0;
+          const plan = plans[mid] || planModel(mo);
+          return { name: mo.name, isCloze: mo.type === 1, fields: plan.mapping, fieldNames: plan.fieldNames, notes: cnt };
         });
         /* عينات للعرض */
         var deckNameByFlashkiId = {};

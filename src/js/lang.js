@@ -49,6 +49,7 @@
   function swapCardSides(c) {
     return Object.assign({}, c, {
       front: c.back, back: c.front,
+      promptLang: c.answerLang, answerLang: c.promptLang, displaySwapped: !c.displaySwapped,
       audioFront: c.audioBack, audioBack: c.audioFront
     });
   }

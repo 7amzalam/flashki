@@ -17,7 +17,7 @@
     trashCards: [],
     browseFilter: 'all',
     browseSrcFilter: 'all', /* (+31) فلتر تصنيف المصدر في التصفح */
-    browseLimit: 150,       /* (+31) ترقيم عرض التصفح — توسيعه بزر «عرض المزيد» */
+    browsePage: 0,
     deckSrcFilter: 'all',   /* (+31) فلتر تصنيف المصدر في تبويب الأقسام */
     searchFilter: 'all',
     searchQuery: '',
@@ -83,7 +83,7 @@
     });
     /* (+19ب) مغادرة القارئ تلغي الانغماس فوراً */
     if (App.handlers && App.handlers.syncZen) { try { App.handlers.syncZen(); } catch (eZ) {} }
-    var navMap = { decks: 'cards', browse: 'cards', search: 'cards', stats: 'home' };
+    var navMap = { decks: 'cards', browse: 'cards', search: 'cards' };
     var navKey = navMap[view] || view;
     U.qsa('.nav-item, .bottom-nav-item').forEach(function (b) {
       if (b.getAttribute('data-view') === navKey) b.classList.add('active');
@@ -147,10 +147,9 @@
 
     if (view === 'study') { if (App.state.session) App.render.renderStudyCard(); }
     else if (view === 'settings') App.render.renderSettings();
-    else if (view === 'stats') App.render.renderStats();
     else if (view === 'decks') App.render.renderDecks();
     else if (view === 'home') App.render.renderHome();
-    else if (view === 'browse') App.render.renderBrowse();
+    else if (view === 'browse') App.render.renderBrowse(0);
     else if (view === 'search') App.render.renderSearch();
     else if (view === 'add') App.render.renderDeckSelects();
     else if (view === 'stories') App.render.renderStoriesView();

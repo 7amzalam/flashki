@@ -79,12 +79,12 @@
     field.dispatchEvent(new Event('input',{bubbles:true}));field.focus();
   }
   let sample;
-  function todayStrip(){
-    const el=$('lrToday'),sel=A.selectToday({});
+  function todayStrip(selection){
+    const el=$('lrToday'),sel=selection||A.selectToday({});
     /* المهمة 33: تقدير الزمن من متوسط المهارة — يعاد الحساب بعد تحميل المراجعات الكسولة */
     if(A.state.reviewsLoaded!=='full'&&!sample&&A.db.reviewSample){
       sample=[];
-      A.db.reviewSample().then(rows=>{sample=rows;if(el?.isConnected)todayStrip();}).catch(()=>{});
+      A.db.reviewSample().then(rows=>{sample=rows;if(A.state.lastView==='home')todayStrip();}).catch(()=>{});
     }
     const avg=A.adaptive.avgMsBySkill(A.state.reviewsLoaded==='full'?A.state.reviews:sample||[],Object.fromEntries(cards().map(c=>[c.id,c])));
     const list=sel.due.concat(sel.freshAllowed).filter(c=>c.skill!=='listening'||c.audioFront);
@@ -286,7 +286,7 @@
     }
     draw();
   }
-  async function picker(){
+  async function picker(mode){
     const {box}=dialog(t('درّب بطاقة','Practice a card'));
     const items=langCards().filter(c=>meaning(c)),data=await load(),score=new Map();
     for(const a of data.log)if(a.cardId){
@@ -300,7 +300,7 @@
       list.innerHTML=found.map((c,i)=>'<div><button data-lr="p'+i+'"><bdi>'+esc(term(c))+'</bdi></button><small>'+tasks(c).map(a=>{
         const s=score.get(c.id)?.get(a.mode);return categories()[a.mode]+(s?' '+s.join('/'):'');
       }).join(' · ')+'</small></div>').join('')||'<p>'+t('لا بطاقات مطابقة للغة التعلّم','No matching cards in the study language')+'</p>';
-      found.forEach((c,i)=>lookup(list,'p'+i,()=>practice([c])));
+      found.forEach((c,i)=>lookup(list,'p'+i,()=>mode==null?practice([c]):practice([],null,tasks(c).filter(task=>task.mode===mode).map(task=>({...task,c})))));
     }
     input.oninput=draw;input.focus();draw();
   }
@@ -385,35 +385,95 @@
     const limit=Number(A.state.settings.fsrsRetention)||0.90;
     const entries=A.fsrs.recallMany(langCards().filter(c=>h.has(c.id)&&!(c.suspendedUntil>now||c.holdUntil>now)),now)
       .filter(x=>x.p!==null&&x.p<=limit).sort((a,b)=>a.p-b.p).slice(0,30);
+    if(entries.length){
+      box.insertAdjacentHTML('beforeend','<div class="lr-tools">'+btn('drill',esc(A.t('statsPracticeAtRisk')),true)+'</div>');
+      lookup(box,'drill',()=>practice(entries.slice(0,10).map(({c})=>c)));
+    }
     list.innerHTML=entries.map(({c,p},i)=>btn('f'+i,'<bdi>'+esc(term(c))+'</bdi> · '+Math.round(p*100)+'%')).join('')||'<p>'+t('لا توجد كلمات بسجل كافٍ تحت حد التذكّر المحدد حالياً.','No reviewed words below the current retention target.')+'</p>';
     entries.forEach(({c},i)=>lookup(list,'f'+i,()=>practice([c])));
   }
   async function report(){
     const el=$('lrReport'),start=today(-6);
-    const [data,writes,rows]=await Promise.all([load(),A.store.getWritingLog(),errors()]);
-    const reviews=A.state.reviews.filter(r=>r.ts>=start),err=rows.filter(r=>r.ts>=start);
+    const [data,writes,reviews]=await Promise.all([load(),A.store.getWritingLog(),A.db.weeklyReviewTotals(start)]);
+    if(A.state.lastView!=='stats'||$('stats-panel-overview').hidden)return;
     const attempts=[...writes.filter(r=>r.kind==='first'&&!r.hinted&&!r.afterReveal),...data.log.filter(r=>[1,2,3,4,6,7].includes(r.mode))].filter(r=>r.ts>=start);
-    const counts=categories().map((name,i)=>({name,count:err.filter(r=>r.cat===i).length})).sort((a,b)=>b.count-a.count);
     const reads=Object.values(data.reads).filter(ts=>ts>=start).length;
-    const stats=[[reviews.length,t('مراجعات','Reviews')],[new Set(reviews.map(r=>r.cardId)).size,t('بطاقات مختلفة','Distinct cards')],[reads,t('قصص أنهيتها','Stories finished')],[data.log.filter(r=>r.mode==='retell'&&r.ts>=start).length,t('مرات السرد','Retellings')],[attempts.length?Math.round(attempts.filter(r=>r.ok).length*100/attempts.length)+'%':'—',t('دقة الكتابة','Writing accuracy')]];
-    el.innerHTML='<strong>'+t('ملخّص آخر 7 أيام','Last 7 days')+'</strong><div class="lr-totals">'+stats.map(([n,x])=>'<span><b>'+n+'</b>'+x+'</span>').join('')+'</div>'+
-      '<small>'+(err.length?t('ابدأ اليوم بمراجعة أخطاء ','Review mistakes in ')+counts[0].name+' ('+counts[0].count+')':t('تابع جلستك من صفحة اليوم.','Continue from Today.'))+'</small>'+btn('errors',t('دفتر الأخطاء','Mistakes'))+btn('risks',t('كلمات يُحتمل نسيانها','At-risk words'));
-    lookup(el,'errors',notebook);lookup(el,'risks',risks);
+    const stats=[[reviews.total,'statsWeeklyReviews'],[reviews.cards,'statsDistinctCards'],[reads,'statsStoriesRead'],
+      [data.log.filter(r=>r.mode==='retell'&&r.ts>=start).length,'statsRetellings'],
+      [attempts.length?Math.round(attempts.filter(r=>r.ok).length*100/attempts.length)+'%':'—','statsWritingAccuracy']];
+    el.innerHTML='<strong>'+esc(A.t('statsLastWeek'))+'</strong><div class="lr-totals">'+stats.map(([n,x])=>'<span><b>'+n+'</b>'+esc(A.t(x))+'</span>').join('')+'</div>';
   }
+
+  async function difficult(){
+    const {box}=dialog(A.t('statsDifficult'));
+    await A.store.ensureReviews();
+    const entries=weak();
+    if(!entries.length){box.textContent=A.t('statsNoDifficult');return;}
+    box.innerHTML=btn('drill',esc(A.t('statsPracticeDifficult')),true)+'<div class="lr-list">'+
+      entries.map((c,i)=>btn('d'+i,'<bdi>'+esc(term(c))+'</bdi>')).join('')+'</div>';
+    lookup(box,'drill',()=>practice(entries));
+    entries.forEach((c,i)=>lookup(box,'d'+i,()=>practice([c])));
+  }
+
+  function tools(el, entries){
+    el.innerHTML='<div class="lr-tools">'+entries.map(([id,label,,primary])=>btn(id,esc(A.t(label)),primary)).join('')+'</div>';
+    for(const [id,,action] of entries)lookup(el,id,()=>Promise.resolve().then(action)
+      .catch(()=>A.util.toast(A.t('statsUnavailable'),'error')));
+  }
+
+  function statsTab(tab){
+    for(const button of document.querySelectorAll('[data-stats-tab]')){
+      const active=button.dataset.statsTab===tab;
+      button.setAttribute('aria-selected',String(active));
+      button.tabIndex=active?0:-1;
+      button.classList.toggle('active',active);
+      $(button.getAttribute('aria-controls')).hidden=!active;
+    }
+    if(tab==='overview'){
+      A.render.renderStats();
+      report().catch(()=>{$('lrReport').textContent=A.t('statsUnavailable');});
+    }
+    if(tab==='weakness'){
+      tools($('lrWeakness'),[
+        ['errors','statsMistakes',notebook,true],['risks','statsAtRisk',risks],['difficult','statsDifficult',difficult],
+        ...(german()?[['pairs','statsSimilar',pairs]]:[])
+      ]);
+      A.handlers.renderDiagnostics();
+    }
+    if(tab==='training'){
+      tools($('lrTraining'),[
+        ['pick','statsPracticeCard',picker,true],
+        ['write','statsWriting',()=>picker(1)],
+        ['practice-difficult','statsPracticeDifficult',difficult],
+        ...(german()?[['practice-pairs','statsSimilar',pairs]]:[])
+      ]);
+    }
+  }
+
   function view(name){
-    if(name==='home')todayStrip();
-    if(name==='stats')report().catch(()=>{$('lrReport').textContent=t('لم يُحمّل التقرير','Report unavailable');});
+    if(name==='stats')statsTab('overview');
     if(name==='settings')A.vault.render();
     if(name==='stories'){
       const el=$('lrWeak');el.innerHTML=btn('weak',t('استخدم كلماتي الصعبة','Use my difficult words'));
       lookup(el,'weak',useWeak);
     }
-    if(name==='decks'){
-      const el=$('lrCards');
-      el.innerHTML=btn('pick',t('درّب بطاقة','Practice a card'),true)+btn('errors',t('دفتر الأخطاء','Mistakes'))+
-        btn('risks',t('كلمات يُحتمل نسيانها','At-risk words'))+(german()?btn('pairs',t('كلمات متشابهة','Similar words')):'');
-      lookup(el,'pick',picker);lookup(el,'errors',notebook);lookup(el,'risks',risks);lookup(el,'pairs',pairs);
-    }
   }
-  A.learn={view,reader,selection,weak,tasks,errors,dialog,flush:()=>chain};
+
+  document.addEventListener('DOMContentLoaded',()=>{
+    const tabs=[...document.querySelectorAll('[data-stats-tab]')];
+    tabs.forEach((button,i)=>{
+      button.onclick=()=>statsTab(button.dataset.statsTab);
+      button.onkeydown=e=>{
+        const rtl=document.documentElement.dir==='rtl';
+        const offset={ArrowLeft:rtl?1:-1,ArrowRight:rtl?-1:1}[e.key];
+        const target=e.key==='Home'?0:e.key==='End'?tabs.length-1:
+          offset?(i+offset+tabs.length)%tabs.length:-1;
+        if(target<0)return;
+        e.preventDefault();
+        tabs[target].focus();
+        tabs[target].click();
+      };
+    });
+  });
+  A.learn={view,todayStrip,reader,selection,weak,tasks,errors,dialog,flush:()=>chain};
 })(window.App);

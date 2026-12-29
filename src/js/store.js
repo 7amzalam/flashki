@@ -16,7 +16,7 @@
   var DAY = 86400000, MIN = 60000;
 
   var DEFAULT_SETTINGS = {
-    lang: 'ar', theme: 'sand', fontSize: 0, animations: true,
+    lang: 'ar', theme: 'sand', fontSize: 0, animations: true, germanColors: true,
     fontAr: 'readex', fontLatin: 'inter',
     apiKey: '', model: 'gemini-3.6-flash', keyStatus: 'unchecked',
     /* المهمة 10: اختيار النموذج — auto: ترشيح وترتيب لكل مهمة من سجل النماذج؛
@@ -143,14 +143,17 @@
     return ensureReviewsPromise;
   }
 
-  var aggCache = null, aggAt = 0;
+  var aggCache = null, aggAt = 0, aggPending = null;
   var AGG_TTL = 30000;
   function statsAggregates(force) {
     if (!force && aggCache && Date.now() - aggAt < AGG_TTL) return Promise.resolve(aggCache);
-    return App.db.statsAggregates().then(function (a) {
-      aggCache = a; aggAt = Date.now();
+    if (!force && aggPending) return aggPending;
+    const pending = App.db.statsAggregates().then(function (a) {
+      if (aggPending === pending) { aggCache = a; aggAt = Date.now(); }
       return a;
-    });
+    }).finally(function () { if (aggPending === pending) aggPending = null; });
+    aggPending = pending;
+    return pending;
   }
   function lastAggregates() { return aggCache; }
 

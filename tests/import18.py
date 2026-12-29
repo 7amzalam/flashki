@@ -33,12 +33,15 @@ def run(browser,url):
     ev("async()=>await App.storyWork.process(App.state.lastStory)")
     assert len(calls)==2,calls
     print('PASS TXT without key, resume, Markdown translation, saved vocabulary, no duplicate requests, audio queue')
-    ev("""async()=>{
+    current = json.loads((ROOT / "package.json").read_text())["version"].split(".")
+    current[-1] = str(int(current[-1]) + 1)
+    next_version = ".".join(current)
+    ev("""async(nextVersion)=>{
       const st={id:'legacy18',story:'Das ist ein Buch.',title:'Altes Buch',source:'import',meta:{source:'import'},createdAt:Date.now()};
       await App.store.saveStory({id:st.id,title:st.title,content:st.story,fmt:'txt',source:'import',meta:st.meta,createdAt:st.createdAt});
       window.bridgeCalls=0;
       window.__TAURI__={core:{invoke:async(cmd,args)=>{
-        if(cmd==='plugin:updater|check')return {version:'1.19.3',rid:12};
+        if(cmd==='plugin:updater|check')return {version:nextVersion,rid:12};
         if(cmd==='gemini_generate'){
           bridgeCalls++;
           const plan=JSON.parse(args.prompt.split('INPUT_JSON').pop());
@@ -48,14 +51,14 @@ def run(browser,url):
         throw Error(cmd);
       }}};
       App.state.lastStory=st;App.render.renderStoriesView();
-    }""")
+    }""", next_version)
     assert p.is_visible('#swStatus') or ev("!!App.state.lastStory.wordTranslations.buch")
     ev("document.querySelector('#rxGaps').click()")
     p.wait_for_function("App.state.lastStory?.wordTranslations?.buch")
     assert ev("bridgeCalls")==1
     print('PASS old untranslated story, reader resume control, mocked Tauri Gemini response')
     ev("()=>{App.render.renderSettings();App.handlers._internal.checkAppUpdate(true)}")
-    p.wait_for_function("document.querySelector('#versionNotice').textContent.includes('1.19.3')")
+    p.wait_for_function("version => document.querySelector('#versionNotice').textContent.includes(version)", arg=next_version)
     assert not errors,errors
     print('PASS update notification with mocked Tauri bridge')
 if __name__ == "__main__":
