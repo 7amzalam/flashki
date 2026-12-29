@@ -16,7 +16,7 @@
 /* اختبار تطويري فقط: ?android=1 يحاكي جسر أندرويد في متصفح سطح المكتب (dev-android-stub.js) */
 if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/dev-android-stub.js"><\/script>');
 </script>
-<link rel="stylesheet" href="css/reading.css?v=77"><link rel="stylesheet" href="css/learn.css?v=77"><link rel="stylesheet" href="css/workspace.css?v=77"></head>
+<link rel="stylesheet" href="css/reading.css?v=77"><link rel="stylesheet" href="css/learn.css?v=77"><link rel="stylesheet" href="css/workspace.css?v=80"></head>
 <body class="sand">
 <script>
 /* إقلاع الثيم وحجم الخط المتزامن — قبل أول رسم (لا وميض): كاش localStorage يُكتب مع كل تغيير،
@@ -50,7 +50,7 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
         <button data-transfer="out" title="تصدير" aria-label="تصدير"><svg viewBox="0 0 24 24"><path d="M4 13v6h16v-6M12 14V3m-5 5 5-5 5 5"/></svg><span>تصدير</span></button></div>
       <div class="side-account">
         <button id="sideProfile" title="تعديل الملف الشخصي"><span id="sideLetter">ز</span><bdi id="sideName">زائر</bdi></button>
-        <a href="https://7amzalam.github.io/flashki/" target="_blank" rel="noopener noreferrer" id="sideDownload" aria-label="تحميل التطبيق" title="تحميل التطبيق"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="13" rx="2"/><path d="M8 21h8m-4-5v5M12 6v6m-3-3 3 3 3-3"/></svg></a>
+        <button type="button" id="sideDownload" title="شارك Flashki" data-i18n-title="shareFlashki" aria-label="شارك Flashki"><img src="assets/app-icon-btn.png" alt=""><span data-i18n="shareFlashki">شارك Flashki</span></button>
       </div>
     </footer>
   </aside>
@@ -423,7 +423,7 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
 
         </div>
         <div id="stats-panel-weakness" role="tabpanel" aria-labelledby="stats-tab-weakness" hidden>
-          <div id="lrWeakness" class="lr-strip"></div>
+          <div id="lrWeakness" class="lr-strip"></div><div id="lrWeaknessContent" class="lr-inline-content"></div>
         <!-- (+23) التشخيص: الأداء لكل مهارة + مواطن الضعف والمقترحات — محلي بلا شبكة -->
         <div class="chart-card" id="diagPerfCard">
           <div class="chart-header"><h3 data-i18n="diagPerfTitle">الأداء لكل مهارة</h3></div>
@@ -438,7 +438,7 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
 
         </div>
         <div id="stats-panel-training" role="tabpanel" aria-labelledby="stats-tab-training" hidden>
-          <div id="lrTraining" class="lr-strip"></div>
+          <div id="lrTraining" class="lr-strip"></div><div id="lrTrainingContent" class="lr-inline-content"></div>
         </div>
       </section>
 
@@ -816,8 +816,11 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
         <div class="settings-block">
           <h3><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg> <span data-i18n="appearance">المظهر</span></h3>
           <div class="settings-row fluid">
-            <label for="germanColors" data-i18n="germanColors">ألوان القواعد الألمانية</label>
-            <input id="germanColors" type="checkbox" checked>
+            <label id="germanColorsLabel" for="germanColors" data-i18n="germanColors">ألوان القواعد الألمانية</label>
+            <label class="de-switch">
+              <input id="germanColors" type="checkbox" role="switch" aria-labelledby="germanColorsLabel" checked>
+              <span class="de-switch-track" aria-hidden="true"></span>
+            </label>
             <div class="de-legend" aria-label="Deutsch">
               <span class="de-der" lang="de">der</span><span class="de-die" lang="de">die (Sg.)</span>
               <span class="de-das" lang="de">das</span><span class="de-plural" lang="de">die (Pl.)</span>
@@ -825,6 +828,29 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
               <span class="de-reflexive" lang="de"><b>sich</b> freuen</span>
               <span class="de-preposition" lang="de">warten <b>auf</b></span>
             </div>
+          </div>
+          <div class="settings-row fluid grammar-options">
+            <label for="grammarMode" data-i18n="grammarMode">وضع التلميحات النحوية</label>
+            <select id="grammarMode" class="select-style">
+              <option value="normal" data-i18n="grammarNormal">العادي</option>
+              <option value="learning" data-i18n="grammarLearning">التعلّم</option>
+              <option value="test" data-i18n="grammarTest">الاختبار</option>
+              <option value="progressive" data-i18n="grammarProgressive">التدريجي</option>
+            </select>
+            <details class="grammar-feature-options">
+              <summary data-i18n="grammarPreferences">خصّص التلميحات</summary>
+              <div class="grammar-feature-grid">
+                <label><input type="checkbox" data-de-setting="article" checked><span data-i18n="grammarArticle"></span></label>
+                <label><input type="checkbox" data-de-setting="prefix" checked><span data-i18n="grammarPrefix"></span></label>
+                <label><input type="checkbox" data-de-setting="reflexive" checked><span data-i18n="grammarReflexive"></span></label>
+                <label><input type="checkbox" data-de-setting="preposition" checked><span data-i18n="grammarPreposition"></span></label>
+                <label><input type="checkbox" data-de-setting="modal" checked><span data-i18n="grammarModal"></span></label>
+                <label><input type="checkbox" data-de-setting="auxiliary" checked><span data-i18n="grammarAuxiliary"></span></label>
+                <label><input type="checkbox" data-de-setting="case" checked><span data-i18n="grammarCase"></span></label>
+                <label><input type="checkbox" data-de-setting="conjunction" checked><span data-i18n="grammarConjunction"></span></label>
+                <label><input type="checkbox" data-de-setting="details" checked><span data-i18n="grammarDetails"></span></label>
+              </div>
+            </details>
           </div>
           <div class="settings-row fluid"><div><div class="settings-row-label" data-i18n="themeLabel">السمة</div><div class="settings-row-sub" data-i18n="themeSub3">أبيض عاجي أو رملي أو أسود ليلي — للأزرار نفسها في الشريط العلوي</div></div>
             <div class="theme-chip-group" id="themeChipGroup"><button type="button" data-set-theme="sand" class="theme-chip"><span class="theme-dot sand"></span><span data-i18n="themeSand">سيبيا</span></button><button type="button" data-set-theme="stone" class="theme-chip"><span class="theme-dot stone"></span><span data-i18n="themeStone">حجري</span></button><button type="button" data-set-theme="dark" class="theme-chip"><span class="theme-dot dark"></span><span data-i18n="themeNight">رمادي</span></button><button type="button" data-set-theme="light" class="theme-chip"><span class="theme-dot light"></span><span data-i18n="themeIvory">مكسور</span></button><button type="button" data-set-theme="sage" class="theme-chip"><span class="theme-dot sage"></span><span data-i18n="themeSage">مريمي</span></button></div></div>
@@ -1144,14 +1170,25 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
     </div>
   </div>
 
-  <!-- ═══ المهمة 06: نافذة استيراد حزمة Anki (.apkg) عبر مركز النقل — معاينة وخسائر قبل الاعتماد ═══ -->
+  <section id="deVerbInfo" popover="manual" hidden role="dialog" aria-labelledby="deVerbTitle">
+    <header><h2 id="deVerbTitle" dir="ltr"></h2><button type="button" id="deVerbClose" class="btn-ghost btn-sm" aria-label="إغلاق" data-i18n-title="close">×</button></header>
+    <dl id="deVerbFields"></dl>
+    <button type="button" id="deVerbTranslate" class="btn-ghost btn-sm" data-i18n="grammarTranslateWord" hidden>ترجمة الكلمة</button>
+  </section>
   <dialog id="startupUpdate" aria-labelledby="startupUpdateTitle" aria-describedby="startupUpdateText">
     <img alt="" src="assets/app-icon-btn.png" width="64" height="64">
     <div dir="ltr" id="startupUpdateVersion"></div>
     <h2 id="startupUpdateTitle" data-i18n="updateAvailable">تحديث متاح</h2>
     <p id="startupUpdateText" data-i18n="updatePromptText"></p>
+    <div id="updatePackages" hidden>
+      <p id="updateDetected"></p>
+      <button type="button" class="btn-ghost" id="updateOther" aria-expanded="false" aria-controls="updateChoice" data-i18n="updateDifferentSystem">لدي نظام آخر</button>
+      <select id="updateChoice" class="select-style" hidden aria-labelledby="updateOther"></select>
+      <progress id="updateTransfer" hidden></progress>
+    </div>
     <div aria-live="polite" id="startupUpdateStatus"></div>
     <button type="button" class="btn-primary" id="startupInstall" data-i18n="updateInstallNow">حمّل وثبّت</button>
+    <a class="btn-ghost" href="https://7amzalam.github.io/flashki/#downloads" id="updateWebsite" target="_blank" rel="noopener noreferrer" data-i18n="updateWebsite">التحميل من الموقع</a>
     <button type="button" class="btn-ghost" id="startupLater" data-i18n="updatePromptLater">ذكّرني عند الفتح القادم</button>
   </dialog>
   <dialog id="transferHub" aria-labelledby="hubTitle">
@@ -1193,6 +1230,9 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
         </div>
         <div class="export-media-note" data-i18n="apkgTransferNote">نقل التقدم معطل افتراضياً — يبدأ محتوى الحزمة جديداً. عند التفعيل تُنقل حقول التكرار المتباعد الموثقة فقط (الموعد، الفاصل، معامل السهولة، المراجعات، التعثر) — حالات FSRS لا تُعادل بـ SM-2 قسراً ولا تُنقل.</div>
         </details>
+      </div>
+      <div class="field import-destination"><label for="apkgParent" data-i18n="importUnderDeck">استيراد تحت قسم موجود</label>
+        <select id="apkgParent" class="select-style"><option value="" data-i18n="importIndependent">شجرة مستقلة</option></select>
       </div>
       <div id="apkgFeedback" role="status"><span id="apkgStatus"></span><progress id="apkgMeter" max="100"></progress></div>
       <div class="modal-section" id="apkgSummarySection" style="display:none">
@@ -1243,6 +1283,9 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
           <div class="field field-check"><label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="colpkgTransferChk" style="width:auto;min-width:0" /><span data-i18n="colpkgTransferLbl">نقل الجدولة القابلة للتحويل (اختياري — موعد/فاصل/سهولة/مراجعات/تعثر/تعليق)</span></label></div>
         </div>
         <div class="export-media-note" data-i18n="colpkgTransferNote">نقل الجدولة معطل افتراضياً — الحقول الموثقة من SM-2 فقط. حالات FSRS لا تُعادل قسراً ولا تُنقل، وسجل المراجعات الكامل (revlog) لا يُنقل في أي اتجاه — لا يُدّعى نقل كامل للتاريخ.</div>
+      </div>
+      <div class="field import-destination"><label for="colpkgParent" data-i18n="importUnderDeck">استيراد تحت قسم موجود</label>
+        <select id="colpkgParent" class="select-style"><option value="" data-i18n="importIndependent">شجرة مستقلة</option></select>
       </div>
       <div class="modal-section" id="colpkgSummarySection" style="display:none">
         <div class="apkg-summary" id="colpkgSummary"></div>
@@ -1472,17 +1515,17 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
 <script src="js/lang.js?v=77"></script>
 <script src="js/lang/de.js?v=77"></script>
 <script src="js/local-disk.js?v=77"></script>
-<script src="js/db.js?v=77"></script>
+<script src="js/db.js?v=80"></script>
 <script src="js/migrate-legacy.js?v=77"></script>
 <script src="vendor/ts-fsrs.umd.js?v=1"></script>
 <script src="js/srs.js?v=77"></script>
 <script src="js/fsrs.js?v=77"></script>
-<script src="js/store.js?v=77"></script>
+<script src="js/store.js?v=80"></script>
 <script src="js/txio.js?v=77"></script>
-<script src="js/apkg.js?v=77"></script>
+<script src="js/apkg.js?v=79"></script>
 <script src="js/apkg-export.js?v=77"></script>
 <script src="js/xlsxio.js?v=77"></script>
-<script src="js/colpkg.js?v=77"></script>
+<script src="js/colpkg.js?v=79"></script>
 <script src="js/tts.js?v=77"></script>
 <script src="js/speech.js?v=77"></script>
 <script src="js/precache.js?v=77"></script>
@@ -1490,30 +1533,30 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
 <script src="js/ai-models.js?v=77"></script>
 <script src="js/ai.js?v=77"></script>
 <script src="js/md.js?v=77"></script>
-<script src="js/german-colors.js?v=78"></script>
+<script src="js/german-colors.js?v=80"></script>
 <script src="js/german-rules.js?v=77"></script>
 <script src="js/dictation.js?v=77"></script>
 <script src="js/diagnostics.js?v=77"></script>
 <script src="js/adaptive.js?v=77"></script>
 <script src="js/experiments.js?v=77"></script>
-<script src="js/render.js?v=77"></script>
+<script src="js/render.js?v=80"></script>
 <script src="js/handlers-decks.js?v=77"></script>
 <script src="js/handlers-stories.js?v=77"></script>
-<script src="js/handlers-import-export.js?v=77"></script>
-<script src="js/handlers-settings.js?v=77"></script>
-<script src="js/handlers-study.js?v=77"></script>
+<script src="js/handlers-import-export.js?v=79"></script>
+<script src="js/handlers-settings.js?v=79"></script>
+<script src="js/handlers-study.js?v=80"></script>
 <script src="js/handlers.js?v=77"></script>
 <script src="js/platform-android.js?v=77"></script>
 <script src="vendor/fzstd.js"></script>
-<script src="js/reading.js?v=77"></script>
-<script src="js/library.js?v=77"></script>
+<script src="js/reading.js?v=80"></script>
+<script src="js/library.js?v=79"></script>
 <script src="js/layout.js?v=77"></script>
 <script src="js/polish.js?v=77"></script>
-<script src="js/learn.js?v=77"></script>
+<script src="js/learn.js?v=79"></script>
 <script src="js/vault.js?v=77"></script>
 <script src="js/story-work.js?v=77"></script>
 <script src="js/deck-media.js?v=77"></script>
 <script src="js/shelf.js?v=77"></script>
-<script src="js/app.js?v=77"></script>
+<script src="js/app.js?v=80"></script>
 </body>
 </html>

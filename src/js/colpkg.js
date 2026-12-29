@@ -382,6 +382,7 @@
       transferProgress: !!opts.transferProgress,
       updateMode: 'skip', /* المسار المستقل لا يحدّث محتوى المكتبة الحالية */
       idTag: rep.idTag,
+      parentDeckId: rep.mode === 'separate' ? opts.parentDeckId : '',
       sourceTag: 'colpkg',lazyMedia:!!opts.lazyMedia,progress:opts.progress,
       isolateDecks: true, /* عزل دائماً — مكتبة منفصلة أو استبدال */
       fullPathNames: rep.mode === 'separate' /* أسماء المسار الكامل تحت الجذر في المكتبة المنفصلة */

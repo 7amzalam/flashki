@@ -823,6 +823,12 @@
           }else if(roots.length)roots[0].desc='Anki · '+opts.fileName;
           if(!rep.counts.new){deckPlan.length=0;rep.counts.decksNew=0;}
         }
+        if (opts.parentDeckId) {
+          const parent = knownDecks.find(deck => deck.id === opts.parentDeckId && !deck.deletedAt);
+          if (!parent || !opts.isolateDecks) throw Error(App.t('importParentUnavailable'));
+          for (const deck of deckPlan) if (deck.action === 'new' && !deck.parentId) deck.parentId = parent.id;
+          rep.parentDeckId = parent.id;
+        }
         rep.ok = true;
         return rep;
       });
@@ -973,7 +979,11 @@
       }
     });
     if (warnings.length) rep.warnings = (rep.warnings || []).concat(warnings);
-    return prep.then(function () {
+    return prep.then(async function () {
+      if (rep.parentDeckId) {
+        const parent = await App.db.get('decks', rep.parentDeckId);
+        if (!parent || parent.deletedAt) throw Error(App.t('importParentUnavailable'));
+      }
       return { statements: statements, snapshot: snapshot };
     });
   }

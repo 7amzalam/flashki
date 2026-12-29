@@ -1157,9 +1157,10 @@
     }
 
     const grammar = App.germanColors;
+    grammar.studyHints(card);
     const meaningRecord = App.state.meanings?.find(v => v.id === card.meaningId);
     const nounFields = grammar.nounFields(meaningRecord);
-    const headword = {headword:true, noun:nounFields, tags:card.tags};
+    const headword = {headword:true, noun:nounFields, tags:card.tags, interactive:true};
     const targetLang = card.lang || meaningRecord?.language;
     const targetOnPrompt = (card.direction !== 'n2t') !== !!card.displaySwapped;
     const promptLang = card.promptLang || (targetOnPrompt ? targetLang : '');
@@ -1221,10 +1222,10 @@
       const rows=(m?.examples||[]).slice(1).filter(x=>x.text&&x.text!==card.example);
       extra.hidden=!rows.length;
       extra.firstElementChild.textContent=m?.examples?.[0]?.source==='story-ai'?'الجملة الأصلية من القصة':'أمثلة إضافية · '+rows.length;
-      extra.lastElementChild.innerHTML=rows.map(x=>'<p dir="auto">'+grammar.html(x.text, x.lang || targetLang)+'</p>'+(x.translation?'<small dir="auto">'+U.esc(x.translation)+'</small>':'')).join('');
+      extra.lastElementChild.innerHTML=rows.map(x=>'<p dir="auto">'+grammar.html(x.text, x.lang || targetLang,{interactive:true})+'</p>'+(x.translation?'<small dir="auto">'+U.esc(x.translation)+'</small>':'')).join('');
     }
     if (card.example) {
-      U.getEl('exampleEl').innerHTML = grammar.html(card.example, targetLang);
+      U.getEl('exampleEl').innerHTML = grammar.html(card.example, targetLang,{interactive:true});
       if (card.exampleTranslation) {
         exTr.textContent = card.exampleTranslation;
         exTr.style.display = 'none'; /* ترجمة المثال قابلة للإخفاء — تُكشف بضغطة */
@@ -1783,7 +1784,7 @@
     var iub = U.getEl('installUpdateBtn');
     if (iub) {
       iub.style.display = upPending ? '' : 'none';
-      if(upPending)iub.textContent=App.t(App.updateUI.manual?.()?'downloadAppSub':'updateInstallNow');
+      if(upPending)iub.textContent=App.t('updateAvailable');
     }
     /* اللغات والمستوى */
     fillLangSelect(U.getEl('nativeLangSelect'), p.nativeLang || 'ar');

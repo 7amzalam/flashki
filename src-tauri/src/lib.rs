@@ -9,6 +9,7 @@ use tauri::Manager;
 
 mod gemini;
 mod local_objects;
+mod release_packages;
 mod edge_tts;
 mod rating_tx;
 mod backup_tx;
@@ -480,6 +481,7 @@ pub fn run() {
         )
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(release_packages::DownloadedPackage::default())
         .manage(RatingDb(Mutex::new(None)))
         .manage(RatingDbPath(Mutex::new(None)))
         .invoke_handler(tauri::generate_handler![
@@ -493,6 +495,10 @@ pub fn run() {
             save_export_file,
             purge_user_files,
             restart_app,
+            release_packages::release_package_options,
+            release_packages::manual_release_version,
+            release_packages::download_release_package,
+            release_packages::open_release_package,
             startup_metrics,
             rate_card_atomic,
             rate_question_atomic,

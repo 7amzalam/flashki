@@ -24,7 +24,10 @@
   const glyph=path=>'<svg viewBox="0 0 24 24"><path d="'+path+'"/></svg>';
   const images={import:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',story:'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14',ai:'M10 3q0 8 8 9-8 1-8 9-1-8-8-9 7-1 8-9M19 2v6m-3-3h6',manual:'M4 20l5-1L21 7l-4-4L5 15zM14 6l4 4'};
   const edit=glyph(images.manual),play=glyph('M6 4v16l13-8z'),down=glyph('M6 9l6 6 6-6');
+  let refreshTimer, schedulePending;
+  function stopRefresh(){ clearTimeout(refreshTimer); }
   function render(){
+    stopRefresh();
     const out=$('deckPicker');
     if(!out)return;
     refresh();
@@ -34,6 +37,12 @@
     const query=$('libQuery'),q=query.value.trim().toLowerCase();
     query.placeholder=ar?'بحث في الأقسام والجزر…':'Find a deck or branch…';
     query.oninput=render;
+    const preparing=A.engine.name()==='fsrs' && A.state.reviewsLoaded===false;
+    if(preparing&&!schedulePending){
+      schedulePending=A.store.ensureReviews().then(()=>{
+        if(A.state.lastView==='decks'&&A.state.reviewsLoaded!==false)render();
+      }).catch(()=>{}).finally(()=>{schedulePending=null;});
+    }
     const all=A.selectToday({deckId:'all',source:chosen});
     const banner=document.querySelector('[data-view="decks"].view .today-banner');
     banner.querySelector('[data-open-session]').dataset.source=chosen;
@@ -61,6 +70,23 @@
       const btn=e.target.closest('[data-fk-filter]');if(!btn)return;
       query.value="";A.state.deckSrcFilter=btn.dataset.fkFilter;render();
     };
+    const now=Date.now();
+    const midnight=new Date(now);
+    midnight.setHours(24,0,0,0);
+    let next=+midnight;
+    const available=new Map();
+    for(const card of A.state.cards){
+      if(card.deletedAt || card.srs?.status==='suspended' || (card.skill==='listening'&&!card.audioFront)) continue;
+      const state=A.engine.effectiveSrs(card);
+      const unlock=Math.max(card.suspendedUntil||0,card.holdUntil||0,
+        state.status==='new'?(all.remaining>0?0:+midnight):(state.due||0));
+      if(unlock>now){next=Math.min(next,unlock);continue;}
+      if(!available.has(card.deckId))available.set(card.deckId,new Set());
+      available.get(card.deckId).add(source(card));
+    }
+    if(A.state.lastView==='decks'){
+      refreshTimer=setTimeout(render,Math.max(50,next-Date.now()+30));
+    }
     let html='';
     const rootOf=d=>{
       const seen=new Set();
@@ -108,9 +134,14 @@
         const subLabel=ar?'إضافة قسم فرعي':'Add subdeck',cardLabel=ar?'إضافة بطاقة هنا':'Add card here';
         const tools=d?'<button type="button" class="fk-icon fk-add-here" data-action="add-here"'+attr+' title="'+cardLabel+'" aria-label="'+cardLabel+'">'+glyph('M3 5h18v14H3z M9 12h6 M12 9v6')+'</button>'+
           '<button type="button" class="fk-icon fk-child" data-action="new-deck" data-parent="'+esc(d.id)+'" title="'+subLabel+'" aria-label="'+subLabel+'">'+glyph('M2 6h7l2 3h11v11H2z M9 14h6m-3-3v6')+'</button>':'';
-        const action='<div class="fk-row"><button data-browse-tree data-ids="'+ids+'" class="fk-name"><bdi>'+esc(n.name)+'</bdi>'+(k==='import'&&!depth?'<small dir="auto">'+esc(d?.desc?.startsWith('Anki · ')?d.desc.slice(7):'Anki')+(n.kids.size?' · '+n.kids.size+(ar?' قسم':' decks'):'')+'</small>':'')+'</button><span class="fk-count">'+n.count+'</span>'+own+tools+
+        const waiting=!preparing&&!n.kids.size&&!hasKids.has(d?.id)&&n.count>0 && ![...n.ids].some(id=>{
+          const origins=available.get(id);
+          return k==='all'?origins?.size:origins?.has(k);
+        });
+        const status=waiting?'<small class="fk-wait-label">'+esc(A.t('deckReviewWaiting'))+'</small>':'';
+        const action='<div class="fk-row'+(waiting?' fk-review-waiting':'')+'"><button data-browse-tree data-ids="'+ids+'" class="fk-name"><bdi>'+esc(n.name)+'</bdi>'+(k==='import'&&!depth?'<small dir="auto">'+esc(d?.desc?.startsWith('Anki · ')?d.desc.slice(7):'Anki')+(n.kids.size?' · '+n.kids.size+(ar?' قسم':' decks'):'')+'</small>':'')+status+'</button><span class="fk-count">'+n.count+'</span>'+own+tools+
           (d?'<button class="fk-icon" data-action="edit-deck"'+attr+' title="'+esc(A.t('editDeckTitle'))+'">'+edit+'</button>':'')+
-          (n.count?'<button class="fk-icon fk-play" data-source="'+k+'" data-ids="'+ids+'" data-deck="'+esc(d?.id||'all')+'" data-open-session title="'+esc(A.t('startReview'))+'">'+play+'</button>':'')+'</div>';
+          (n.count?'<button class="fk-icon fk-play" data-source="'+k+'" data-ids="'+ids+'" data-deck="'+esc(d?.id||'all')+'" data-open-session '+(waiting?'disabled ':'')+'title="'+esc(A.t(waiting?'deckReviewWaiting':'startReview'))+'">'+play+'</button>':'')+'</div>';
         if(!n.kids.size)return '<div class="fk-leaf">'+action+'</div>';
         const opened=!!q||states.get(n.key)===true;
         return '<details data-key="'+esc(n.key)+'" '+(opened?'open':'')+'><summary>'+down+action+'</summary><div class="fk-branches" tabindex="0">'+[...n.kids.values()].map(child=>row(child,depth+1)).join('')+'</div></details>';
@@ -166,5 +197,8 @@
     for(let n=target.parentElement;n;n=n.parentElement)if(n.tagName==='DETAILS')n.open=true;
     target.scrollIntoView({block:'nearest'});
   }
-  A.library={source,render,reveal};
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden&&A.state?.lastView==='decks')render();
+  });
+  A.library={source,render,reveal,stopRefresh};
 })(window.App);

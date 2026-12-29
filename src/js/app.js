@@ -71,7 +71,9 @@
     }
     if (CARDS_GROUP[view]) App.state.cardsTab = view;
     if(view!=='add')App.state.lessonDestination=null;
+    App.germanColors?.closePopover?.();
     App.state.lastView = view;
+    if(view!=='decks')App.library?.stopRefresh?.();
     try {
       if (['study', 'session-end'].indexOf(view) < 0) {
         localStorage.setItem('flashki_last_view', view);
@@ -210,6 +212,7 @@
       else if(effective.due<=now)due.push(c);
     }
     var ni = App.state.newIntro || { count: 0 };
+    if (ni.date && ni.date !== U.todayKey(now)) ni = {count:0};
     var rawQuota = Number(App.state.settings.dailyNew);
     var quota = (isFinite(rawQuota) && rawQuota >= 0) ? rawQuota : 20;
     var remaining = Math.max(0, quota - (ni.count || 0));

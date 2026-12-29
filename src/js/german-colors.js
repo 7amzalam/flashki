@@ -2,9 +2,17 @@
 (function (App) {
   'use strict';
   const verbs = new Map();
-  function add(forms, {prefix, reflexive, cases = {}} = {}) {
-    const verb = {prefix, reflexive, cases};
-    forms.split(' ').forEach(form => verbs.set(form, verb));
+  const lemmas = new Map(), splitForms = new Map();
+  function add(forms, {prefix, reflexive, cases = {}, category} = {}) {
+    const [lemma, ...conjugations] = forms.split(' ');
+    const verb = {lemma, prefix, reflexive, cases, category};
+    lemmas.set(lemma, verb);
+    for(const form of [lemma,...conjugations]){
+      if(prefix && !form.startsWith(prefix)){
+        if(!splitForms.has(form))splitForms.set(form,new Map());
+        splitForms.get(form).set(prefix,verb);
+      }else verbs.set(form,verb);
+    }
   }
   const acc = 'Akkusativ', dat = 'Dativ';
   add('aufstehen aufstehe aufstehst aufsteht aufstand aufstanden aufzustehen aufgestanden stehe stehst steht stehen stand standest standen', {prefix:'auf'});
@@ -45,6 +53,84 @@
   add('leiden leide leidest leidet litt litten gelitten', {cases:{an:dat, unter:dat}});
   add('helfen helfe hilfst hilft half halfen geholfen', {cases:{'':dat}});
 
+  add('denken denke denkst denkt dachte dachtest dachten gedacht', {cases:{an:acc}});
+  add('arbeiten arbeite arbeitest arbeitet arbeitete arbeiteten gearbeitet');
+  add('lernen lerne lernst lernt lernte lernten gelernt');
+  add('lesen lese liest lest las lasen gelesen');
+  add('machen mache machst macht machte machten gemacht');
+  add('gehen gehe gehst geht ging gingst gingen gegangen');
+  add('kommen komme kommst kommt kam kamst kamen gekommen');
+  add('essen esse isst esst aß aßen gegessen');
+  add('sehen sehe siehst sieht seht sah sahen gesehen');
+  add('schreiben schreibe schreibst schreibt schrieb schrieben geschrieben');
+  add('besuchen besuche besuchst besucht besuchte besuchten', {cases:{'':acc}});
+  add('brauchen brauche brauchst braucht brauchte brauchten gebraucht', {cases:{'':acc}});
+  add('können kann kannst könnt konnte konntest konnten gekonnt', {category:'modal'});
+  add('müssen muss musst müsst musste musstest mussten gemusst', {category:'modal'});
+  add('dürfen darf darfst dürft durfte durftest durften gedurft', {category:'modal'});
+  add('sollen soll sollst sollt sollte solltest sollten gesollt', {category:'modal'});
+  add('wollen will willst wollt wollte wolltest wollten gewollt', {category:'modal'});
+  add('mögen mag magst mögt mochte mochtest mochten gemocht möchte möchtest möchten möchtet', {category:'modal'});
+  add('bringen bringe bringst bringt brachte brachten gebracht');
+  add('bleiben bleibe bleibst bleibt blieb blieben geblieben');
+  add('kaufen kaufe kaufst kauft kaufte kauften gekauft');
+  add('trinken trinke trinkst trinkt trank tranken getrunken');
+  add('spielen spiele spielst spielt spielte spielten gespielt');
+  add('wohnen wohne wohnst wohnt wohnte wohnten gewohnt');
+  add('schlafen schlafe schläfst schläft schlief schliefen geschlafen');
+  add('regnen regnet regnete geregnet');
+  add('sagen sage sagst sagt sagte sagten gesagt');
+  add('wissen weiß weißt wisst wusste wussten gewusst');
+  add('haben habe hast hat habt hatte hattest hatten hattet gehabt', {category:'auxiliary'});
+  add('sein bin bist ist sind seid war warst waren wart gewesen', {category:'auxiliary'});
+  add('werden werde wirst wird werdet wurde wurdest wurden geworden worden würde würdest würden würdet', {category:'auxiliary'});
+
+  // Third-person singular, simple past, participle, Perfekt auxiliary, Arabic gloss.
+  const principal = {
+    aufstehen:['steht auf','stand auf','aufgestanden','sein','ينهض'], anrufen:['ruft an','rief an','angerufen','haben','يتصل هاتفيًا'],
+    einkaufen:['kauft ein','kaufte ein','eingekauft','haben','يتسوّق'], teilnehmen:['nimmt teil','nahm teil','teilgenommen','haben','يشارك'],
+    nachdenken:['denkt nach','dachte nach','nachgedacht','haben','يفكّر مليًا'], anfangen:['fängt an','fing an','angefangen','haben','يبدأ'],
+    aufhören:['hört auf','hörte auf','aufgehört','haben','يتوقّف'], mitkommen:['kommt mit','kam mit','mitgekommen','sein','يأتي مع شخص'],
+    zurückfahren:['fährt zurück','fuhr zurück','zurückgefahren','sein','يعود بالمركبة'], ausgehen:['geht aus','ging aus','ausgegangen','sein','يخرج'],
+    vorbereiten:['bereitet vor','bereitete vor','vorbereitet','haben','يُحضّر'], einladen:['lädt ein','lud ein','eingeladen','haben','يدعو'],
+    freuen:['freut sich','freute sich','gefreut','haben','يفرح'], interessieren:['interessiert sich','interessierte sich','interessiert','haben','يهتمّ'],
+    beschäftigen:['beschäftigt sich','beschäftigte sich','beschäftigt','haben','ينشغل بـ'], erinnern:['erinnert sich','erinnerte sich','erinnert','haben','يتذكّر'],
+    entschuldigen:['entschuldigt sich','entschuldigte sich','entschuldigt','haben','يعتذر'], bedanken:['bedankt sich','bedankte sich','bedankt','haben','يشكر'],
+    beschweren:['beschwert sich','beschwerte sich','beschwert','haben','يشتكي'], bewerben:['bewirbt sich','bewarb sich','beworben','haben','يتقدّم بطلب'],
+    gewöhnen:['gewöhnt sich','gewöhnte sich','gewöhnt','haben','يعتاد'], kümmern:['kümmert sich','kümmerte sich','gekümmert','haben','يعتني بـ'],
+    entscheiden:['entscheidet sich','entschied sich','entschieden','haben','يقرّر'], unterhalten:['unterhält sich','unterhielt sich','unterhalten','haben','يتحدّث'],
+    wünschen:['wünscht sich','wünschte sich','gewünscht','haben','يتمنّى'], warten:['wartet','wartete','gewartet','haben','ينتظر'],
+    sprechen:['spricht','sprach','gesprochen','haben','يتكلّم'], träumen:['träumt','träumte','geträumt','haben','يحلم'],
+    verzichten:['verzichtet','verzichtete','verzichtet','haben','يتخلّى عن'], hoffen:['hofft','hoffte','gehofft','haben','يأمل'],
+    antworten:['antwortet','antwortete','geantwortet','haben','يجيب'], bitten:['bittet','bat','gebeten','haben','يطلب'],
+    gehören:['gehört','gehörte','gehört','haben','ينتمي'], abhängen:['hängt ab','hing ab','abgehangen','haben','يعتمد على'],
+    zweifeln:['zweifelt','zweifelte','gezweifelt','haben','يشكّ'], leiden:['leidet','litt','gelitten','haben','يعاني'],
+    helfen:['hilft','half','geholfen','haben','يساعد'], denken:['denkt','dachte','gedacht','haben','يفكّر'], arbeiten:['arbeitet','arbeitete','gearbeitet','haben','يعمل'],
+    lernen:['lernt','lernte','gelernt','haben','يتعلّم'], lesen:['liest','las','gelesen','haben','يقرأ'],
+    machen:['macht','machte','gemacht','haben','يفعل'], gehen:['geht','ging','gegangen','sein','يذهب'],
+    kommen:['kommt','kam','gekommen','sein','يأتي'], essen:['isst','aß','gegessen','haben','يأكل'],
+    sehen:['sieht','sah','gesehen','haben','يرى'], schreiben:['schreibt','schrieb','geschrieben','haben','يكتب'],
+    besuchen:['besucht','besuchte','besucht','haben','يزور'], brauchen:['braucht','brauchte','gebraucht','haben','يحتاج'],
+    können:['kann','konnte','gekonnt','haben','يستطيع'], müssen:['muss','musste','gemusst','haben','يجب عليه'],
+    dürfen:['darf','durfte','gedurft','haben','يُسمح له'], sollen:['soll','sollte','gesollt','haben','يُفترض أن'],
+    wollen:['will','wollte','gewollt','haben','يريد'], mögen:['mag','mochte','gemocht','haben','يحبّ'],
+    bringen:['bringt','brachte','gebracht','haben','يجلب'], bleiben:['bleibt','blieb','geblieben','sein','يبقى'],
+    kaufen:['kauft','kaufte','gekauft','haben','يشتري'], trinken:['trinkt','trank','getrunken','haben','يشرب'],
+    spielen:['spielt','spielte','gespielt','haben','يلعب'], wohnen:['wohnt','wohnte','gewohnt','haben','يسكن'],
+    schlafen:['schläft','schlief','geschlafen','haben','ينام'], regnen:['regnet','regnete','geregnet','haben','تمطر'],
+    sagen:['sagt','sagte','gesagt','haben','يقول'], wissen:['weiß','wusste','gewusst','haben','يعلم'],
+    haben:['hat','hatte','gehabt','haben','يملك'], sein:['ist','war','gewesen','sein','يكون'],
+    werden:['wird','wurde','geworden','sein','يصبح']
+  };
+  const participles = new Set(Object.values(principal).map(forms=>forms[2]).concat('worden'));
+  const subordinate = new Set('weil dass obwohl wenn ob bevor nachdem sobald falls seitdem damit während'.split(' '));
+  const coordinate = new Set('und oder aber denn sondern doch'.split(' '));
+  const inversion = new Set('deshalb deswegen darum trotzdem dann danach sonst dennoch'.split(' '));
+  const commonInfinitives = new Set(['sein','haben','bleiben','fahren','trinken','schlafen','spielen','wohnen','aufmachen','mitbringen','kaufen']);
+  const infinitive = word => !!word && (lemmas.has(word) || commonInfinitives.has(word));
+  const finite = (word,subject) => verbs.has(word) && !/^(?:gewesen|worden|geworden)$/.test(word) &&
+    (!infinitive(word) || ['wir','sie'].includes(subject));
+
   const masculine = new Set('Arbeitsvertrag Arbeitsmarkt Vertrag Beruf Tisch Bus Zug Mann Vater Sohn Freund Lehrer Tag Monat Bahnhof Kurs Deutschkurs'.split(' '));
   const neuter = new Set('Arbeitslosengeld Buch Haus Kind Mädchen Auto Beispiel Problem Fenster Wort Zimmer Jahr Telefon'.split(' '));
   const feminine = new Set('Bewerbung Arbeit Ausbildung Wohnung Schule Sprache Straße Frage Antwort Reise Woche Zeit Stadt Universität Prüfung Rechnung Erfahrung Lösung Einladung Entscheidung Möglichkeit Nachricht Zeitung Bibliothek Information Freiheit Gesundheit Sicherheit Übung Geschichte Frau Mutter Tochter Schwester Freundin Lehrerin Verkäuferin Ärztin'.split(' '));
@@ -69,10 +155,17 @@
 
   function analyze(input, options = {}) {
     const text = String(input || '');
-    const spans = [], cases = new Set();
-    if (text.length > 12000) return {spans, cases: []};
+    const spans = [], cases = new Set(), subjectsAt = new Map(), linksAt = new Map();
+    if (text.length > 12000) return {spans, cases: [], subjectsAt, linksAt};
+    const verbAt = (word,verb) => {
+      if(!subjectsAt.has(word.index))subjectsAt.set(word.index,{verb,government:new Map()});
+      return subjectsAt.get(word.index);
+    };
+    const marked=new Set();
     const mark = (token, kind, length = token[0].length) => {
-      if (!spans.some(span => span.start === token.index)) spans.push({start:token.index,end:token.index+length,kind});
+      if(marked.has(token.index))return;
+      marked.add(token.index);
+      spans.push({start:token.index,end:token.index+length,kind});
     };
     const clauses = Array.from(text.matchAll(/[^.!?;,:()\n]+/g));
     const headword = /^\s*(?:der|die|das)\s+\p{Lu}[\p{L}\p{M}-]*(?:\s*\([^)]*\))?\s*[.!]?\s*$/iu.test(text);
@@ -106,9 +199,31 @@
       }
 
       const subjects = lower.map((word, i) => Object.hasOwn(pronouns, word) ? i : -1).filter(i => i >= 0);
+      const hasSubjectNear = index => lower.slice(Math.max(0,index-2),index+3).some(word=>Object.hasOwn(pronouns,word)) ||
+        [words[index-1],words[index+1]].some(word=>word && /^\p{Lu}/u.test(word[0]) &&
+          !Object.hasOwn(pronouns,word[0].toLowerCase()));
+      function markLink(connector,verbIndex,subject,type) {
+        if(!finite(lower[verbIndex],subject))return;
+        if(!linksAt.has(words[connector].index)&&!linksAt.has(words[verbIndex].index)){
+          mark(words[connector],type);
+          linksAt.set(words[connector].index,type);
+          linksAt.set(words[verbIndex].index,type);
+          verbAt(words[verbIndex],verbs.get(lower[verbIndex]));
+        }
+      }
+      for(let connector=0;connector<words.length-2;connector++){
+        const form=lower[connector],next=lower[connector+1],after=lower[connector+2];
+        if(coordinate.has(form)&&
+          Object.hasOwn(pronouns,next))markLink(connector,connector+2,next,'coordinate');
+        else if(connector===0&&subordinate.has(form)&&Object.hasOwn(pronouns,next))
+          markLink(connector,words.length-1,next,'subordinate');
+        else if(connector===0&&inversion.has(form)&&Object.hasOwn(pronouns,after))
+          markLink(connector,connector+1,after,'inversion');
+      }
       for (let i=0; i<words.length; i++) {
         const form = lower[i];
-        const verb = verbs.get(form);
+        const splitVerb = i<words.length-1 ? splitForms.get(form)?.get(lower[words.length-1]) : null;
+        const verb = splitVerb || verbs.get(form);
         if (!verb || (i > 0 && /^\p{Lu}/u.test(words[i][0]))) continue;
         const prefix = verb.prefix;
         const joined = prefix && form.startsWith(prefix);
@@ -121,6 +236,24 @@
           lower[words.length-1] === prefix;
         if (joined && (simplePhrase || confidentSubject)) mark(words[i], 'prefix', prefix.length);
         if (split) mark(words[words.length-1], 'prefix');
+        const complement=lower.slice(i+1);
+        const clauseBoundary=complement.findIndex((word,j)=>j>0&&coordinate.has(word)&&verbs.has(complement[j+1]));
+        if(clauseBoundary>=0)complement.length=clauseBoundary;
+        const preceding = lower.slice(0,i);
+        const finalSubordinateVerb = i===words.length-1 && subordinate.has(lower[0]) &&
+          Object.hasOwn(pronouns,lower[1]);
+        const modalInfinitive = complement.some(infinitive) ||
+          (finalSubordinateVerb && infinitive(lower[i-1]));
+        const modalUse = modalInfinitive && (hasSubjectNear(i) || finalSubordinateVerb);
+        const auxiliaryUse = hasSubjectNear(i) && (complement.some(word=>participles.has(word)) ||
+          (verb.lemma==='werden' && complement.some(infinitive))) ||
+          (i===words.length-1 && subordinate.has(lower[0]) &&
+            preceding.some(word=>participles.has(word)));
+        if(verb.category==='modal' && (modalUse || simplePhrase&&words.length===1))mark(words[i],'modal');
+        if(verb.category==='auxiliary' && (auxiliaryUse || simplePhrase&&words.length===1))mark(words[i],'auxiliary');
+        const confirmedLexical = confidentSubject || joined || split || hasSubjectNear(i) ||
+          (infinitive(form) && preceding.some(word=>verbs.get(word)?.category==='modal'));
+
         let reflex;
         if (verb.reflexive) {
           const expected = simplePhrase ? 'sich' : confidentSubject && pronouns[lower[subject]][verb.reflexive === dat ? 1 : 0];
@@ -132,17 +265,18 @@
           reflex = near[0];
           mark(words[reflex], 'reflexive');
           cases.add(verb.reflexive);
+          verbAt(words[i],verb).government.set('',verb.reflexive);
         }
-        if (!simplePhrase && !confidentSubject) continue;
-        const government = prefix && !joined && !split
-          ? (prefix === 'nach' ? {an:acc} : {}) : verb.cases;
+        if((simplePhrase||confirmedLexical) && (!prefix||joined||split))verbAt(words[i],verb);
+        if (!simplePhrase && !confidentSubject && !hasSubjectNear(i)) continue;
+        const government = prefix && !joined && !split ? {} : verb.cases;
         for (const [prep, grammarCase] of Object.entries(government)) {
-          if (!prep) { cases.add(grammarCase); continue; }
+          if (!prep) { cases.add(grammarCase); verbAt(words[i],verb).government.set('',grammarCase); continue; }
           const candidates = lower.map((word,j) => word === prep ? j : -1).filter(j => j >= 0 && j !== i);
           if (candidates.length !== 1) continue;
           const j = candidates[0];
           if (simplePhrase && j === words.length-1 && j === Math.max(i, reflex ?? -1)+1) {
-            mark(words[j], 'preposition'); cases.add(prep+' + '+grammarCase); continue;
+            mark(words[j], 'preposition'); cases.add(prep+' + '+grammarCase); verbAt(words[i],verb).government.set(prep,grammarCase); continue;
           }
           if (simplePhrase || j === words.length-1 || (reflex != null && j < reflex) || lower[words.length-1] === prep) continue;
           const next = lower[j+1];
@@ -157,53 +291,258 @@
           if (prep === 'an' && prefix === 'teil' && !isDative && !/^(einer|der)$/.test(next)) continue;
           mark(words[j], 'preposition');
           cases.add(prep+' + '+grammarCase);
+          verbAt(words[i],verb).government.set(prep,grammarCase);
         }
       }
     }
     const labels = [...cases];
     const governed = new Set(labels.filter(label => label.includes(' + ')).map(label => label.split(' + ')[1]));
-    return {spans:spans.sort((a,b) => a.start-b.start), cases:labels.filter(label => !governed.has(label))};
+    return {spans:spans.sort((a,b) => a.start-b.start), cases:labels.filter(label => !governed.has(label)), subjectsAt, linksAt};
   }
 
+  function presentation(text, options){
+    const analysis=analyze(text,options);
+    return {...analysis, colorsAt:new Map(analysis.spans.map(hint=>[hint.start,hint]))};
+  }
+
+  function tokenMarkup(token, offset, analysis, interactive=false, badges=false){
+    const esc=App.util.esc;
+    const hint=analysis.colorsAt.get(offset);
+    const detail=analysis.subjectsAt.get(offset);
+    const link=analysis.linksAt.get(offset);
+    const classes=[];
+    let markup=esc(token);
+    if(hint){
+      const size=hint.end-hint.start;
+      const style='de-'+hint.kind+' de-hint de-feature-'+featureFor(hint.kind);
+      if(size<token.length)markup='<span class="'+style+'">'+esc(token.slice(0,size))+'</span>'+esc(token.slice(size));
+      else classes.push(style);
+    }
+    if(link)classes.push('de-feature-conjunction','de-link','de-link-'+link);
+    if(!detail&&!classes.length&&!hint)return markup;
+    let attrs='';
+    if(detail){
+      classes.push('de-verb');
+      if(interactive)attrs=(featureVisible('details')?' role="button" tabindex="0"':' tabindex="-1"')+' data-de-verb="'+esc(detail.verb.lemma)+'"';
+      const cases=[...new Set(detail.government.values())];
+      const preps=[...detail.government.keys()].filter(Boolean);
+      if(preps.length)attrs+=' data-de-preps="'+esc(preps.join(' '))+'"';
+      if(cases.length&&badges)attrs+=' data-de-case="'+cases.join(' · ')+'"';
+    }
+    return '<span class="'+classes.join(' ')+'"'+attrs+'>'+markup+'</span>';
+  }
   function html(text, lang, options) {
     text = String(text || '');
     const escape = App.util.esc;
-    if (lang !== 'de') return escape(text);
+    if (lang !== 'de' || text.length>12000) return escape(text);
+    const analysis=presentation(text,options);
     let cursor = 0, out = '';
-    for (const hint of analyze(text, options).spans) {
-      out += escape(text.slice(cursor, hint.start)) + '<span class="de-' + hint.kind + ' de-hint">' +
-        escape(text.slice(hint.start, hint.end)) + '</span>';
-      cursor = hint.end;
+    for (const word of text.matchAll(/[\p{L}\p{M}]+/gu)){
+      out+=escape(text.slice(cursor,word.index))+tokenMarkup(word[0],word.index,analysis,options?.interactive,options?.interactive);
+      cursor=word.index+word[0].length;
     }
-    return out + escape(text.slice(cursor));
+    return out+escape(text.slice(cursor));
   }
 
   function badges(labels) {
     return [...new Set(labels)].map(label => '<span class="de-case" lang="de" dir="ltr">' + App.util.esc(label) + '</span>').join('');
   }
 
-  function sync() {
-    const enabled = App.state.settings.germanColors !== false;
-    document.body.classList.toggle('de-colors-off', !enabled);
-    document.getElementById('deToggle').setAttribute('aria-pressed', String(enabled));
-    document.getElementById('germanColors').checked = enabled;
+  const features=['article','prefix','reflexive','preposition','modal','auxiliary','case','conjunction','details'];
+  const modes=['normal','learning','test','progressive'];
+  const formKeys=['grammarPresent','grammarPast','grammarParticiple','grammarAuxiliary'];
+  const prepForms={
+    auf:['worauf','darauf'],an:['woran','daran'], über:['worüber','darüber'], für:['wofür','dafür'],
+    mit:['womit','damit'], bei:['wobei','dabei'], von:['wovon','davon'], um:['worum','darum'],
+    gegen:['wogegen','dagegen'], zu:['wozu','dazu'], unter:['worunter','darunter']
+  };
+  function featureFor(kind){
+    if(['der','die','das','plural'].includes(kind))return 'article';
+    if(['subordinate','coordinate','inversion'].includes(kind))return 'conjunction';
+    return kind;
+  }
+  function grammarMode(){
+    const value=App.state?.settings?.grammarMode;
+    return modes.includes(value)?value:'learning';
+  }
+  function featureVisible(name,element){
+    const settings=App.state?.settings;
+    const mode=grammarMode();
+    if(settings?.germanColors===false||mode==='test'||settings?.grammarFeatures?.[name]===false)return false;
+    if(mode==='normal')return name==='article';
+    const stage=element?.closest?.('#flashCard')?.dataset.deStage;
+    return stage!=='3' && !(stage==='2'&&['case','conjunction','modal','auxiliary','details'].includes(name));
   }
 
+  function syncInteractivity(root){
+    root?.querySelectorAll('[data-de-verb]').forEach(node=>{
+      const enabled=featureVisible('details',node);
+      node.tabIndex=enabled?0:-1;
+      if(enabled)node.setAttribute('role','button');else node.removeAttribute('role');
+    });
+  }
+
+  let readGeneration=0;
+  function studyHints(card){
+    const generation=++readGeneration, root=document.getElementById('flashCard');
+    closePopover();
+    if(!root)return;
+    root.removeAttribute('data-de-stage');
+    if(grammarMode()!=='progressive'||!card?.id||!App.db?.latestGrammarRatings)return;
+    root.dataset.deStage='3';
+    App.db.latestGrammarRatings(card.id).then(rows=>{
+      if(generation!==readGeneration||App.state.lastView!=='study')return;
+      root.dataset.deStage=streakStage(rows);
+      syncInteractivity(root);
+    }).catch(()=>{if(generation===readGeneration){root.dataset.deStage='1';syncInteractivity(root);}});
+  }
+  function streakStage(rows){
+    let streak=0;
+    for(const rating of rows){
+      if(![2,3,4,'hard','good','easy'].includes(rating))break;
+      streak++;
+    }
+    return streak>=5?'3':streak>=3?'2':'1';
+  }
+
+  let lastAnchor;
+  function closePopover(restoreFocus=false){
+    const pop=document.getElementById('deVerbInfo');
+    if(!pop||pop.hidden||!lastAnchor)return;
+    if(pop._topLayer)pop.hidePopover();
+    pop._topLayer=false;
+    pop.hidden=true;
+    if(restoreFocus&&lastAnchor?.isConnected)lastAnchor.focus({preventScroll:true});
+    lastAnchor=null;
+  }
+
+  function openPopover(anchor){
+    const verb=lemmas.get(anchor.dataset.deVerb);
+    if(!verb||!featureVisible('details',anchor))return;
+    if(lastAnchor===anchor){closePopover(true);return;}
+    closePopover();
+    const pop=document.getElementById('deVerbInfo');
+    const title=document.getElementById('deVerbTitle');
+    const list=document.getElementById('deVerbFields');
+    const forms=principal[verb.lemma];
+    title.textContent=(verb.reflexive?'sich ':'')+verb.lemma;
+    list.replaceChildren();
+    function row(name,value,dir='ltr'){
+      if(!value)return;
+      const label=document.createElement('dt'), data=document.createElement('dd');
+      label.textContent=App.t(name);data.textContent=value;data.dir=dir;
+      list.append(label,data);
+    }
+    formKeys.forEach((key,i)=>row(key,forms?.[i]));
+    const relevant=anchor.dataset.dePreps?.split(' ')||[];
+    if(verb.reflexive)row('grammarReflexive',verb.reflexive);
+    const government=Object.entries(verb.cases).filter(([prep])=>!relevant.length||relevant.includes(prep));
+    for(const [prep,grammarCase] of government){
+      if(prep)row('grammarPreposition',prep+' + '+grammarCase);
+      else row('grammarCase',grammarCase);
+      if(prepForms[prep]){
+        row('grammarQuestionWord',prepForms[prep][0]);
+        row('grammarPronominal',prepForms[prep][1]);
+      }
+    }
+    row('grammarMeaning',forms?.[4],'rtl');
+    const translation=document.getElementById('deVerbTranslate');
+    translation.hidden=!anchor.closest('.rx-token');
+    translation.onclick=()=>{
+      const token=anchor.closest('.rx-token');
+      closePopover();
+      token?.dispatchEvent(new MouseEvent('click',{bubbles:true,altKey:true}));
+    };
+    lastAnchor=anchor;
+    pop.hidden=false;
+    pop._topLayer=typeof pop.showPopover==='function';
+    if(pop._topLayer)pop.showPopover();
+    const rect=anchor.getBoundingClientRect();
+    const width=pop.offsetWidth;
+    const height=pop.offsetHeight;
+    pop.style.left=Math.max(8,Math.min(innerWidth-width-8,rect.left+(rect.width-width)/2))+'px';
+    pop.style.top=(rect.bottom+8+height<=innerHeight
+      ? rect.bottom+8
+      : Math.max(8,rect.top-height-8))+'px';
+    document.getElementById('deVerbClose').focus({preventScroll:true});
+  }
+
+  function sync() {
+    const settings=App.state.settings;
+    const enabled = settings.germanColors !== false;
+    document.body.classList.toggle('de-colors-off', !enabled);
+    document.body.dataset.grammarMode=grammarMode();
+    const toggle=document.getElementById('deToggle');
+    toggle.setAttribute('aria-pressed',String(enabled&&grammarMode()!=='test'));
+    document.getElementById('germanColors').checked=enabled;
+    const mode=document.getElementById('grammarMode');
+    if(mode)mode.value=grammarMode();
+    for(const name of features){
+      const on=settings.grammarFeatures?.[name]!==false;
+      document.body.classList.toggle('de-disable-'+name,!on);
+      const input=document.querySelector('[data-de-setting="'+name+'"]');
+      if(input)input.checked=on;
+    }
+    syncInteractivity(document);
+    closePopover();
+  }
+
+  function saveSettings(){
+    sync();
+    return App.store.saveSettings(App.state.settings).catch(()=>App.util.toast(App.t('saveFailed'),'error'));
+  }
   function setEnabled(enabled) {
     App.state.settings.germanColors = enabled;
-    sync();
-    return App.store.saveSettings(App.state.settings);
+    return saveSettings();
   }
 
   function bind() {
     const toggle = document.getElementById('deToggle');
     const setting = document.getElementById('germanColors');
-    toggle.onclick = () => setEnabled(App.state.settings.germanColors === false)
-      .catch(() => App.util.toast(App.t('saveFailed'), 'error'));
-    setting.onchange = () => setEnabled(setting.checked)
-      .catch(() => App.util.toast(App.t('saveFailed'), 'error'));
+    toggle.onclick = () => {
+      if(grammarMode()==='test'){
+        App.state.settings.grammarMode='learning';
+        setEnabled(true);
+      }else setEnabled(App.state.settings.germanColors===false);
+    };
+    setting.onchange = () => setEnabled(setting.checked);
+    document.getElementById('grammarMode').onchange=e=>{
+      App.state.settings.grammarMode=e.target.value;
+      saveSettings();
+    };
+    document.querySelectorAll('[data-de-setting]').forEach(input=>{
+      input.onchange=()=>{
+        App.state.settings.grammarFeatures={...App.state.settings.grammarFeatures,[input.dataset.deSetting]:input.checked};
+        saveSettings();
+      };
+    });
+    document.getElementById('deVerbClose').onclick=()=>closePopover(true);
+    document.getElementById('deVerbInfo').onkeydown=event=>event.stopPropagation();
+    document.addEventListener('click',event=>{
+      const anchor=event.target.closest?.('[data-de-verb]');
+      if(!event.altKey&&anchor&&featureVisible('details',anchor)&&window.getSelection()?.isCollapsed!==false){
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        openPopover(anchor);
+      }else if(!event.target.closest?.('#deVerbInfo'))closePopover();
+    },true);
+    document.addEventListener('keydown',event=>{
+      const pop=document.getElementById('deVerbInfo');
+      if(!pop.hidden&&event.key==='Escape'){
+        event.preventDefault();event.stopImmediatePropagation();closePopover(true);return;
+      }
+      const anchor=event.target.closest?.('[data-de-verb]');
+      if(anchor&&featureVisible('details',anchor)&&['Enter',' '].includes(event.key)){
+        event.preventDefault();event.stopImmediatePropagation();openPopover(anchor);
+      }
+    },true);
+    window.addEventListener('resize',()=>closePopover());
+    document.addEventListener('scroll',event=>{
+      if(!event.target.closest?.('#deVerbInfo'))closePopover();
+    },true);
   }
   document.addEventListener('DOMContentLoaded', bind);
 
-  App.germanColors = {analyze, html, badges, nounFields, sync, setEnabled};
+  App.germanColors = {analyze, html, badges, nounFields, sync, setEnabled, presentation, tokenMarkup,
+    closePopover, studyHints, streakStage};
 })(window.App);

@@ -3,6 +3,7 @@ package com.flashki.app;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.DownloadManager;
 import android.app.AlarmManager;
 import android.app.AlertDialog;
 import android.app.Notification;
@@ -14,10 +15,12 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.database.Cursor;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
+import android.provider.Settings;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.speech.tts.Voice;
@@ -612,6 +615,77 @@ public class MainActivity extends Activity {
                 ed.apply();
             } catch (Exception e) {
                 android.util.Log.w("Flashki", "saveReminderTexts failed", e);
+            }
+        }
+
+        private long releaseDownloadId = -1;
+        private String releaseFile;
+
+        @JavascriptInterface
+        public synchronized boolean downloadReleaseApk(String version) {
+            if (version == null || !version.matches("[0-9]{1,8}\\.[0-9]{1,8}\\.[0-9]{1,8}")) return false;
+            DownloadManager manager = getSystemService(DownloadManager.class);
+            if (manager == null) return false;
+            try {
+                if (releaseDownloadId >= 0) manager.remove(releaseDownloadId);
+                releaseDownloadId = -1;
+                String asset = "flashki-android-v" + version + ".apk";
+                releaseFile = "update-" + System.currentTimeMillis() + "-" + asset;
+                Uri url = Uri.parse("https://github.com/7amzalam/flashki/releases/download/v" + version + "/" + asset);
+                releaseDownloadId = manager.enqueue(new DownloadManager.Request(url)
+                        .setTitle(asset)
+                        .setDestinationInExternalFilesDir(MainActivity.this, Environment.DIRECTORY_DOWNLOADS, releaseFile)
+                        .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE));
+                return true;
+            } catch (RuntimeException error) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public synchronized String releaseApkProgress() {
+            DownloadManager manager = getSystemService(DownloadManager.class);
+            if (manager == null || releaseDownloadId < 0) return "{}";
+            try (Cursor cursor = manager.query(new DownloadManager.Query().setFilterById(releaseDownloadId))) {
+                if (cursor == null || !cursor.moveToFirst()) return "{}";
+                return new org.json.JSONObject()
+                        .put("status", cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)))
+                        .put("received", cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)))
+                        .put("total", cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)))
+                        .toString();
+            } catch (Exception error) {
+                return "{}";
+            }
+        }
+
+        @JavascriptInterface
+        public synchronized String openReleaseApk(String expectedSha256) {
+            DownloadManager manager = getSystemService(DownloadManager.class);
+            if (manager == null || releaseDownloadId < 0 || releaseFile == null ||
+                    expectedSha256 == null || !expectedSha256.matches("[0-9a-fA-F]{64}")) return "error";
+            File folder = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+            if (folder == null) return "error";
+            File file = new File(folder, releaseFile);
+            if (file.length() <= 0 || file.length() > 400L * 1024 * 1024) return "error";
+            try (InputStream stream = new FileInputStream(file)) {
+                MessageDigest digest = MessageDigest.getInstance("SHA-256");
+                byte[] buffer = new byte[32768];
+                for (int count; (count = stream.read(buffer)) != -1;) digest.update(buffer, 0, count);
+                StringBuilder hash = new StringBuilder();
+                for (byte value : digest.digest()) hash.append(String.format(Locale.ROOT, "%02x", value & 0xff));
+                if (!expectedSha256.equalsIgnoreCase(hash.toString())) return "error";
+                Uri uri = manager.getUriForDownloadedFile(releaseDownloadId);
+                if (uri == null) return "error";
+                if (!getPackageManager().canRequestPackageInstalls()) {
+                    startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
+                    return "permission";
+                }
+                startActivity(new Intent(Intent.ACTION_VIEW)
+                        .setDataAndType(uri, "application/vnd.android.package-archive")
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+                return "opened";
+            } catch (Exception error) {
+                return "error";
             }
         }
 

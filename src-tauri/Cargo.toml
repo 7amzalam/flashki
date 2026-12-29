@@ -1,6 +1,6 @@
 [package]
 name = "flashki"
-version = "1.19.5"
+version = "1.19.6"
 description = "Flashki — Smart flashcards with spaced repetition (fully local + Gemini AI)"
 authors = ["Flashki"]
 edition = "2021"
@@ -24,6 +24,9 @@ tokio-tungstenite = { version = "0.23", features = ["rustls-tls-webpki-roots"] }
 tokio = { version = "1", features = ["time", "sync", "rt"] }
 futures-util = "0.3"
 base64 = "0.22"
+sha2 = "0.10"
+tempfile = "3"
+minisign-verify = "0.3"
 rusqlite = { version = "0.32", features = ["bundled"] }  # المهمة 01: معاملة التقييم الذري على اتصال واحد ثابت
 
 [profile.release]

@@ -239,17 +239,40 @@
     if((c.direction!=='n2t'&&c.audioFront)||A.tts?.supported?.())out.push({mode:7,prompt:'',answer:w});
     return out;
   }
-  function practice(items,preferred,custom){
+  function inline(host, title, back) {
+    const panel=document.createElement('section');
+    panel.className='lr-inline-panel';
+    const heading=document.createElement('header');
+    const label=document.createElement('h2');
+    label.textContent=title;
+    heading.append(label);
+    const box=document.createElement('div');
+    box.textContent=A.t('statsLoading');
+    if(back){
+      const button=document.createElement('button');
+      button.type='button';
+      button.className='btn-ghost btn-sm';
+      button.textContent=A.t('statsGoBack');
+      button.onclick=back;
+      heading.append(button);
+    }
+    panel.append(heading,box);
+    host.replaceChildren(panel);
+    return box;
+  }
+  function practice(host,back,items,preferred,custom){
     const q=custom||items.flatMap(c=>tasks(c).map(task=>({...task,c})));
     if(!q.length){A.util.toast(t('أضف بطاقة بمعنى أولاً','Add a card with a meaning'));return;}
     if(preferred!=null)q.sort((a,b)=>Number(b.mode===preferred)-Number(a.mode===preferred));
-    const {d,box}=dialog(t('تدريب حر · لا يغيّر مواعيد المراجعة','Practice · no scheduling changes'));
+    const previous=host.firstElementChild;
+    const returnToList=()=>previous?host.replaceChildren(previous):back();
+    const box=inline(host,t('تدريب حر','Practice'),returnToList);
     let index=0,correct=0;
     const labels=categories();
     function draw(){
       if(index===q.length){
         box.innerHTML='<h2>'+t('انتهى التدريب','Finished')+'</h2><p>'+correct+' / '+q.length+' '+t('إجابات صحيحة','correct')+'</p>'+btn('end',t('تم','Done'),true);
-        lookup(box,'end',()=>d.close());return;
+        lookup(box,'end',returnToList);return;
       }
       const a=q[index],self=a.self;
       box.innerHTML='<div class="lr-tools"><strong>'+labels[a.mode]+'</strong><small>'+(index+1)+' / '+q.length+'</small></div><progress max="'+q.length+'" value="'+index+'"></progress>'+
@@ -282,12 +305,12 @@
       });
       lookup(box,'check',check);lookup(box,'skip',()=>submit(false,input?.value));
       a.choices?.forEach((choice,i)=>lookup(box,'pick'+i,()=>submit(choice===a.answer,choice)));
-      if(input){input.focus();input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)check();};}
+      if(input){input.focus({preventScroll:true});input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)check();};}
     }
     draw();
   }
-  async function picker(mode){
-    const {box}=dialog(t('درّب بطاقة','Practice a card'));
+  async function picker(host,mode){
+    const box=inline(host,A.t(mode==null?'statsPracticeCard':'statsWriting'));
     const items=langCards().filter(c=>meaning(c)),data=await load(),score=new Map();
     for(const a of data.log)if(a.cardId){
       if(!score.has(a.cardId))score.set(a.cardId,new Map());
@@ -300,9 +323,9 @@
       list.innerHTML=found.map((c,i)=>'<div><button data-lr="p'+i+'"><bdi>'+esc(term(c))+'</bdi></button><small>'+tasks(c).map(a=>{
         const s=score.get(c.id)?.get(a.mode);return categories()[a.mode]+(s?' '+s.join('/'):'');
       }).join(' · ')+'</small></div>').join('')||'<p>'+t('لا بطاقات مطابقة للغة التعلّم','No matching cards in the study language')+'</p>';
-      found.forEach((c,i)=>lookup(list,'p'+i,()=>mode==null?practice([c]):practice([],null,tasks(c).filter(task=>task.mode===mode).map(task=>({...task,c})))));
+      found.forEach((c,i)=>lookup(list,'p'+i,()=>mode==null?practice(host,()=>picker(host,mode),[c]):practice(host,()=>picker(host,mode),[],null,tasks(c).filter(task=>task.mode===mode).map(task=>({...task,c})))));
     }
-    input.oninput=draw;input.focus();draw();
+    input.oninput=draw;draw();
   }
   async function errors(){
     await chain.catch(()=>{});
@@ -322,8 +345,9 @@
       return [{...r,uid,cat,c,answer}];
     });
   }
-  async function notebook(){
-    const {box}=dialog(t('دفتر الأخطاء','Mistake notebook'));
+  async function notebook(host){
+    const box=inline(host,A.t('statsMistakes'));
+
     const rows=await errors(),labels=categories();
     if(!rows.length){box.textContent=t('ستجد هنا البطاقات المنسيّة وأخطاء الكتابة والتدريب.','Forgotten cards and practice mistakes will appear here.');return;}
     box.innerHTML='<div class="lr-tools"><select aria-label="'+t('تصفية','Filter')+'"><option value="">'+t('كل الأخطاء','All mistakes')+'</option>'+labels.map((l,i)=>'<option value="'+i+'">'+l+'</option>').join('')+'</select>'+btn('drill',t('تدرّب على الأخطاء','Practice mistakes'),true)+'</div><div class="lr-list"></div>';
@@ -335,12 +359,12 @@
       chunk.forEach((r,i)=>{
         const select=list.children[i].querySelector('select');
         select.onchange=()=>{r.cat=+select.value;change(x=>x.notes[r.uid]=r.cat);draw();};
-        lookup(list,'r'+i,()=>r.c?practice([r.c],r.cat):pairs());
+        lookup(list,'r'+i,()=>r.c?practice(host,()=>notebook(host),[r.c],r.cat):pairs(host));
       });
       lookup(list,'more',()=>{shown+=50;draw();});
       lookup(box,'drill',()=>{
         const set=[...new Set(filtered.map(r=>r.c).filter(Boolean))].slice(0,10);
-        if(set.length)practice(set,filter.value===''?null:+filter.value);else if(filtered.length)pairs();
+        if(set.length)practice(host,()=>notebook(host),set,filter.value===''?null:+filter.value);else if(filtered.length)pairs(host);
       }).disabled=!filtered.length;
     }
     filter.onchange=draw;draw();
@@ -354,10 +378,11 @@
     ['aufhören','aufgeben','Kannst du bitte mit dem Lärm _____?','Trotz der Schwierigkeiten will ich meinen Traum nicht _____.','aufhören يتوقف، وaufgeben يتخلى عن شيء.'],
     ['lernen','lehren','Ich möchte Spanisch _____.','Die Professorin wird an der Universität _____.','lernen يتعلّم، وlehren يدرّس.']
   ];
-  async function pairs(){
+  async function pairs(host){
+    const box=inline(host,A.t('statsSimilar'));
     const rows=await errors();
     const seen=new Set(rows.flatMap(r=>[key(r.text),key(r.answer),r.c?bare(term(r.c)):'']));
-    const {box}=dialog(t('كلمات يكثر الخلط بينها','Common German contrasts'));
+
     box.innerHTML='<p>'+t('تظهر أولاً الأزواج المرتبطة بأخطائك.','Pairs found in your mistakes appear first.')+'</p><div class="lr-list"></div>';
     const vocab=new Map(langCards().filter(c=>meaning(c)).map(c=>[bare(term(c)),c])),auto=new Set();
     for(const row of rows){
@@ -367,19 +392,20 @@
       if(auto.has(uid)||auto.size>=8)continue;
       auto.add(uid);
       const b=document.createElement('button');b.dir='auto';b.textContent=pair.join(' / ')+t(' · من أخطائك',' · Your mistakes');
-      b.onclick=()=>practice([],null,A.util.shuffle([c,other]).map(item=>({mode:5,prompt:meaning(item),answer:term(item),choices:A.util.shuffle(pair),c:item})));
+      b.onclick=()=>practice(host,()=>pairs(host),[],null,A.util.shuffle([c,other]).map(item=>({mode:5,prompt:meaning(item),answer:term(item),choices:A.util.shuffle(pair),c:item})));
       box.lastChild.append(b);
     }
     contrasts.slice().sort((a,b)=>Number(b.slice(0,2).some(k=>seen.has(k)))-Number(a.slice(0,2).some(k=>seen.has(k)))).forEach(pair=>{
       const b=document.createElement('button');b.dir='ltr';b.textContent=pair.slice(0,2).join('  /  ')+(pair.slice(0,2).some(x=>seen.has(x))?' •':'');
-      b.onclick=()=>practice([],null,A.util.shuffle([0,1]).map(i=>({mode:5,prompt:pair[i+2],answer:pair[i],choices:A.util.shuffle(pair.slice(0,2)),explain:t(pair[4],'')})));
+      b.onclick=()=>practice(host,()=>pairs(host),[],null,A.util.shuffle([0,1]).map(i=>({mode:5,prompt:pair[i+2],answer:pair[i],choices:A.util.shuffle(pair.slice(0,2)),explain:t(pair[4],'')})));
       box.lastChild.append(b);
     });
   }
-  async function risks(){
+  async function risks(host){
+    const box=inline(host,A.t('statsAtRisk'));
     /* المهمة 33: تقدير FSRS يقرأ السجل الكامل — يُحمَّل قبل الحساب */
     await A.store.ensureReviews();
-    const {box}=dialog(t('كلمات يُحتمل نسيانها','At risk of forgetting'));
+
     box.innerHTML='<p>'+t('تقدير FSRS من المراجعات المسجّلة فقط. لا يغيّر مواعيدك.','FSRS estimates from logged reviews only. Scheduling unchanged.')+'</p><div class="lr-list"></div>';
     const list=box.lastChild,h=history(),now=Date.now();
     const limit=Number(A.state.settings.fsrsRetention)||0.90;
@@ -387,10 +413,10 @@
       .filter(x=>x.p!==null&&x.p<=limit).sort((a,b)=>a.p-b.p).slice(0,30);
     if(entries.length){
       box.insertAdjacentHTML('beforeend','<div class="lr-tools">'+btn('drill',esc(A.t('statsPracticeAtRisk')),true)+'</div>');
-      lookup(box,'drill',()=>practice(entries.slice(0,10).map(({c})=>c)));
+      lookup(box,'drill',()=>practice(host,()=>risks(host),entries.slice(0,10).map(({c})=>c)));
     }
     list.innerHTML=entries.map(({c,p},i)=>btn('f'+i,'<bdi>'+esc(term(c))+'</bdi> · '+Math.round(p*100)+'%')).join('')||'<p>'+t('لا توجد كلمات بسجل كافٍ تحت حد التذكّر المحدد حالياً.','No reviewed words below the current retention target.')+'</p>';
-    entries.forEach(({c},i)=>lookup(list,'f'+i,()=>practice([c])));
+    entries.forEach(({c},i)=>lookup(list,'f'+i,()=>practice(host,()=>risks(host),[c])));
   }
   async function report(){
     const el=$('lrReport'),start=today(-6);
@@ -404,21 +430,34 @@
     el.innerHTML='<strong>'+esc(A.t('statsLastWeek'))+'</strong><div class="lr-totals">'+stats.map(([n,x])=>'<span><b>'+n+'</b>'+esc(A.t(x))+'</span>').join('')+'</div>';
   }
 
-  async function difficult(){
-    const {box}=dialog(A.t('statsDifficult'));
+  async function difficult(host){
+    const box=inline(host,A.t('statsDifficult'));
+
     await A.store.ensureReviews();
     const entries=weak();
     if(!entries.length){box.textContent=A.t('statsNoDifficult');return;}
     box.innerHTML=btn('drill',esc(A.t('statsPracticeDifficult')),true)+'<div class="lr-list">'+
       entries.map((c,i)=>btn('d'+i,'<bdi>'+esc(term(c))+'</bdi>')).join('')+'</div>';
-    lookup(box,'drill',()=>practice(entries));
-    entries.forEach((c,i)=>lookup(box,'d'+i,()=>practice([c])));
+    lookup(box,'drill',()=>practice(host,()=>difficult(host),entries));
+    entries.forEach((c,i)=>lookup(box,'d'+i,()=>practice(host,()=>difficult(host),[c])));
   }
 
   function tools(el, entries){
-    el.innerHTML='<div class="lr-tools">'+entries.map(([id,label,,primary])=>btn(id,esc(A.t(label)),primary)).join('')+'</div>';
-    for(const [id,,action] of entries)lookup(el,id,()=>Promise.resolve().then(action)
-      .catch(()=>A.util.toast(A.t('statsUnavailable'),'error')));
+    const host=$(el.id+'Content');
+    el.innerHTML='<div class="lr-tools">'+entries.map(([id,label])=>btn(id,esc(A.t(label)))).join('')+'</div>';
+    for(const [id,,action] of entries){
+      const button=lookup(el,id,()=>{
+        for(const candidate of el.querySelectorAll('button')){
+          const selected=candidate===button;
+          candidate.setAttribute('aria-pressed',String(selected));
+          candidate.classList.toggle('lr-main',selected);
+        }
+        Promise.resolve(action(host)).catch(()=>A.util.toast(A.t('statsUnavailable'),'error'));
+      });
+      button.setAttribute('aria-controls',host.id);
+      button.setAttribute('aria-pressed','false');
+    }
+    el.querySelector('button')?.click();
   }
 
   function statsTab(tab){
@@ -443,7 +482,7 @@
     if(tab==='training'){
       tools($('lrTraining'),[
         ['pick','statsPracticeCard',picker,true],
-        ['write','statsWriting',()=>picker(1)],
+        ['write','statsWriting',host=>picker(host,1)],
         ['practice-difficult','statsPracticeDifficult',difficult],
         ...(german()?[['practice-pairs','statsSimilar',pairs]]:[])
       ]);

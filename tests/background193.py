@@ -63,14 +63,18 @@ with ThreadingHTTPServer(('127.0.0.1',0),functools.partial(StaticFiles,directory
     boot()
     p.wait_for_function("async()=> (await App.store.getStory('broken')).meta.work.state==='complete'&&(await App.store.getStory('crash')).meta.work.state==='complete'")
     ev("App.storyWork.recover()")
-    assert ev("calls.length===2&&calls.every(c=>c[1].join(',')==='2'&&c[2].join(',')==='lese')")
+    assert ev("calls.length===2&&calls.every(c=>c[1].join(',')==='2'&&c[2].join(',')==='lese')"),ev('calls')
     assert ev("async()=> (await App.store.getStory('broken')).meta.sentences[0].native==='كتاب'")
     print('PASS relaunch from home, previous failure, crash, skip paused/cancelled/exhausted, gaps only',flush=True)
     ev("""()=>{
       App.switchView('settings');
       window.apiLog=[];App.ai.storyDelta=delta;
-      window.__TAURI__={core:{invoke:async(cmd,payload)=>{
+      window.__TAURI__={app:{getBundleType:async()=>'appimage'},core:{Channel:class {},invoke:async(cmd,payload)=>{
         if(cmd==='plugin:updater|check')return window.noUpdate?null:{version:'9.0.0',rid:12};
+        if(cmd==='release_package_options')return ['appimage','deb','rpm'];
+        if(cmd==='plugin:updater|download'){events.push('download');return 42;}
+        if(cmd==='plugin:updater|install'&&payload.bytesRid===42){events.push('install');return;}
+        if(cmd==='restart_app'){events.push('restart');return;}
         if(cmd==='gemini_generate'){
           apiLog.push(payload.model);
           if(apiLog.length===1)throw Error('HTTP 404: model not found');
@@ -95,23 +99,23 @@ with ThreadingHTTPServer(('127.0.0.1',0),functools.partial(StaticFiles,directory
     assert '9.0.0' in p.inner_text('#startupUpdate')
     ev("""()=>{window.events=[];App.vault.before=async()=>{events.push('backup');throw Error('Storage')};}""")
     p.click('#startupInstall')
-    p.wait_for_function("document.querySelector('#startupUpdateStatus').textContent==='Storage'")
-    assert ev('events')==['backup']
+    p.wait_for_function("document.querySelector('#startupInstall').textContent===App.t('updateOpenInstaller')")
+    assert ev('events')==['download']
+    p.click('#startupInstall')
+    p.wait_for_function("document.querySelector('#startupUpdateStatus').textContent.endsWith('Storage')")
+    assert ev('events')==['download','backup']
     p.click('#startupLater')
     ev('App.handlers._internal.checkAppUpdate(true)')
     p.wait_for_function("!document.querySelector('#checkUpdateBtn').disabled")
     assert not p.is_visible('#startupUpdate')
     ev("""()=>{
       App.vault.before=async()=>events.push('backup');
-      window.__TAURI__.core.Channel=class {};
-      window.__TAURI__.core.invoke=async(cmd,p)=>{
-        if(cmd==='plugin:updater|download_and_install')events.push('install');
-        else if(cmd==='restart_app')events.push('restart');
-      };
       document.querySelector('#installUpdateBtn').click();
     }""")
+    p.wait_for_selector('#startupUpdate[open]')
+    p.click('#startupInstall')
     p.wait_for_function("events.includes('restart')")
-    assert ev("events.join(',')")=='backup,backup,install,restart'
+    assert ev("events.join(',')")=='download,backup,backup,install,restart'
     assert not errors,errors
     print('PASS dedicated model, fallback, no update, modal, backup failure, dismiss, single alert, settings install')
     for platform in ('deb','rpm','android'):
@@ -120,27 +124,47 @@ with ThreadingHTTPServer(('127.0.0.1',0),functools.partial(StaticFiles,directory
         ev("""type=>{
           window.events=[];
           if(type==='android'){
-            window.FlashkiAndroid={getAppInfo:()=>JSON.stringify({version:'1.19.9'})};
-            App.androidHttp={get:async url=>({status:200,body:JSON.stringify({version:'1.19.10'})})};
+            window.FlashkiAndroid={
+              getAppInfo:()=>JSON.stringify({version:'1.19.9'}),
+              downloadReleaseApk:v=>{events.push(['download',v]);return true},
+              releaseApkProgress:()=>JSON.stringify({status:8,received:10,total:10}),
+              openReleaseApk:hash=>{events.push(['open',hash]);return 'opened'}
+            };
+            App.androidHttp={get:async url=>({status:200,body:url.endsWith('SHA256SUMS')
+              ?'a'.repeat(64)+'  flashki-android-v1.19.10.apk':JSON.stringify({version:'1.19.10'})})};
           }else{
-            window.__TAURI__={app:{getBundleType:async()=>type},core:{invoke:async(cmd,p)=>{
+            window.__TAURI__={app:{getBundleType:async()=>type},core:{Channel:class {},invoke:async(cmd,p)=>{
               if(cmd==='plugin:updater|check')return {version:'1.19.10'};
-              events.push([cmd,p.url]);
+              if(cmd==='release_package_options')return ['deb','rpm','apk'];
+              if(cmd==='download_release_package')events.push(['download',p.kind]);
+              if(cmd==='open_release_package'){events.push(['open',p.kind,p.handoff]);return true;}
+              if(cmd==='plugin:opener|open_url')events.push(['website',p.url]);
             }}};
           }
           App.render.renderSettings();
           App.handlers._internal.checkAppUpdate(true)
         }""",platform)
         p.wait_for_selector('#startupUpdate[open]')
-        assert ev("App.updateUI.manual() && document.querySelector('#startupInstall').textContent===App.t('downloadAppSub')")
+        p.wait_for_function("!document.querySelector('#startupInstall').disabled")
+        assert ev("App.updateUI.manual() && document.querySelector('#startupInstall').textContent===App.t('updateDownloadPackage')")
+        assert ev("""(()=>{const box=document.querySelector('#startupUpdate').getBoundingClientRect();
+            return Math.abs(box.left+box.width/2-innerWidth/2)<3&&Math.abs(box.top+box.height/2-innerHeight/2)<3})()""")
         if platform!='android':
-            p.click('#startupInstall')
-            assert ev('events')==[['plugin:opener|open_url','https://github.com/7amzalam/flashki/releases/tag/v1.19.10']]
+            p.click('#updateOther')
+            assert p.locator('#updateChoice').is_visible()
+            p.click('#updateWebsite')
+            assert ev('events[0][1]')=='https://7amzalam.github.io/flashki/#downloads'
+        p.click('#startupInstall')
+        p.wait_for_function("document.querySelector('#startupInstall').textContent===App.t('updateOpenInstaller')")
+        p.click('#startupInstall')
+        p.wait_for_function("events.some(x=>x[0]==='open')")
+        assert ev('events.slice(-2)')==([['download',platform],['open',platform,True]] if platform!='android'
+                                      else [['download','1.19.10'],['open','a'*64]])
         p.click('#startupLater')
         if platform=='android':
             ev("""()=>{App.androidHttp.get=async()=>({status:200,body:'{"version":"1.19.8"}'});App.handlers._internal.checkAppUpdate(true)}""")
             p.wait_for_function("!document.querySelector('#checkUpdateBtn').disabled")
             assert not ev('App.updateUI.pending()')
     assert not errors,errors
-    print('PASS package link DEB / RPM, Android newer-only notice')
+    print('PASS centered update dialog, DEB/RPM/Android download and open, live-site link and newer-only notice')
     b.close()

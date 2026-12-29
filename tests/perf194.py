@@ -34,7 +34,8 @@ def package(folder, size):
     with sqlite3.connect(data) as db:
         db.executescript('''CREATE TABLE col(crt,ver,conf,models,decks);
           CREATE TABLE notes(id,guid,mid,tags,flds);
-          CREATE TABLE cards(id,nid,did,ord,type,queue,due,ivl,factor,reps,lapses);''')
+          CREATE TABLE cards(id,nid,did,ord,type,queue,due,ivl,factor,reps,lapses);
+          CREATE TABLE revlog(id INTEGER PRIMARY KEY);''')
         db.execute('INSERT INTO col VALUES (?,11,?,?,?)', (now,'{}',json.dumps({1:model}),json.dumps(branches)))
         db.executemany('INSERT INTO notes VALUES (?,?,1,?,?)',
             ((i, f'bench{i}', ' benchmark ', f'der Arbeitsvertrag {i}<img src="p{i%128}.png">[sound:a{i%128}.wav]\x1fcontract {i}\x1fIch habe den Arbeitsvertrag gelesen.')

@@ -54,65 +54,230 @@ var pendingUpdate = null;
       return delta>0?{version,manual:true}:null;
     }
     const T=window.__TAURI__;
-    const update=await (api?api.check({timeout:15000}):T.core.invoke('plugin:updater|check',{timeout:15000}));
-    if(!update)return null;
-    // The Linux updater asset is an AppImage. System packages are managed by the OS.
     let type='';
     try{type=String(await T.app?.getBundleType?.()).toLowerCase();}catch(_){}
-    if(['deb','rpm'].includes(type)){
+    try{
+      const update=await (api?api.check({timeout:15000}):T.core.invoke('plugin:updater|check',{timeout:15000}));
+      if(!update)return null;
+      if(!['deb','rpm'].includes(type))return update;
       if(typeof update.close==='function')await update.close().catch(()=>{});
-      return {version:update.version,manual:true};
+      return {version:update.version,manual:true,bundle:type};
+    }catch(error){
+      if(type!=='app' && !/Mac/i.test(navigator.userAgent))throw error;
+      const version=await T.core.invoke('manual_release_version');
+      return version?{version,manual:true,bundle:'app'}:null;
     }
-    return update;
   }
-  async function openRelease(update){
-    if(!/^\d+\.\d+\.\d+$/.test(update.version))throw Error('Version');
-    const url=releases+'tag/v'+update.version;
-    if(androidUpdates())window.location.assign(url);
-    else if(window.__TAURI__.opener?.openUrl)await window.__TAURI__.opener.openUrl(url);
-    else await window.__TAURI__.core.invoke('plugin:opener|open_url',{url});
+
+  const packageLabels={
+    deb:'Linux · DEB (amd64)',rpm:'Linux · RPM (x86_64)',appimage:'Linux · AppImage (x86_64)',
+    exe:'Windows · EXE (x64)',msi:'Windows · MSI (x64)',dmg:'macOS · DMG',
+    preview:'macOS · DMG',apk:'Android · APK'
+  };
+  const website='https://7amzalam.github.io/flashki/#downloads';
+  let updateDialogState;
+  function openUpdateUrl(url){
+    if(androidUpdates()){window.location.assign(url);return;}
+    const T=window.__TAURI__;
+    if(T?.opener?.openUrl)return T.opener.openUrl(url);
+    if(T?.core?.invoke)return T.core.invoke('plugin:opener|open_url',{url});
+    window.open(url,'_blank','noopener,noreferrer');
   }
-  function showUpdateDialog(update){
+  function androidAssetNames(version){
+    return {apk:'flashki-android-v'+version+'.apk',deb:'Flashki_'+version+'_amd64.deb',
+      rpm:'Flashki-'+version+'-1.x86_64.rpm',appimage:'Flashki_'+version+'_amd64.AppImage',
+      exe:'Flashki_'+version+'_x64-setup.exe',msi:'Flashki_'+version+'_x64_en-US.msi',
+      dmg:'Flashki_'+version+'_universal.dmg',preview:'Flashki_'+version+'_universal_preview.dmg'};
+  }
+  async function androidPackages(state){
+    const response=await App.androidHttp.get(releases+'download/v'+state.version+'/SHA256SUMS',15000);
+    if(response?.status!==200)return [];
+    const named=androidAssetNames(state.version);
+    state.hashes={};
+    for(const line of String(response.body||'').split(/\r?\n/)){
+      const match=/^([0-9a-f]{64})  (.+)$/i.exec(line);
+      if(!match)continue;
+      const kind=Object.keys(named).find(id=>named[id]===match[2]);
+      if(kind)state.hashes[kind]=match[1];
+    }
+    return Object.keys(state.hashes);
+  }
+
+  async function recommendedPackage(update){
+    if(androidUpdates())return 'apk';
+    const T=window.__TAURI__;
+    let type=update.bundle;
+    if(!type){try{type=String(await T.app?.getBundleType?.()).toLowerCase();}catch(_){}}
+    if(type==='app')return 'dmg';
+    if(type==='nsis')return 'exe';
+    if(Object.hasOwn(packageLabels,type))return type;
+    const platform=navigator.userAgent;
+    if(/ARM|aarch64/i.test(platform)||(/Linux/i.test(platform)&&!/x86_64|x64/i.test(platform)))return '';
+    if(/Win/i.test(platform))return 'exe';
+    if(/Mac/i.test(platform))return 'dmg';
+    if(/Linux/i.test(platform))return 'appimage';
+    return '';
+  }
+  function showUpdateDialog(update,fromSettings=false){
     const box=getEl('startupUpdate');
-    if(!box||box.open||startupShown||installing||!box.showModal)return;
+    if(!box||box.open||(!fromSettings&&startupShown)||installing||!box.showModal)return;
     const later=getEl('startupLater'), install=getEl('startupInstall');
+    const choices=getEl('updateChoice'), other=getEl('updateOther'), panel=getEl('updatePackages');
+    const state=updateDialogState?.version===update.version?updateDialogState:{version:update.version};
+    updateDialogState=state;
     getEl('startupUpdateVersion').textContent='Flashki   v'+update.version;
     getEl('startupUpdateStatus').textContent='';
-    if(update.manual){
-      install.textContent=App.t('downloadAppSub');
-      getEl('startupUpdateText').textContent=App.t('downloadApp');
-    }
+    getEl('startupUpdateText').textContent=App.t('updatePromptText');
+    getEl('updateTransfer').hidden=true;
+    install.hidden=false;
+    install.disabled=true;
+    panel.hidden=false;
+    other.hidden=true;
+    choices.hidden=true;
+    choices.replaceChildren();
+    other.setAttribute('aria-expanded','false');
+    getEl('updateDetected').textContent=App.t('updateDetectingSystem');
+    getEl('updateWebsite').onclick=e=>{e.preventDefault();Promise.resolve(openUpdateUrl(website)).catch(()=>U.toast(App.t('updateInstallFailed'),'error'));};
     later.onclick=()=>box.close();
-    install.onclick=()=>startUpdate();
+    install.onclick=()=>performUpdateAction(update,state);
+    other.onclick=()=>{
+      choices.hidden=!choices.hidden;
+      other.setAttribute('aria-expanded',String(!choices.hidden));
+      if(!choices.hidden)choices.focus();
+    };
+    choices.onchange=()=>{
+      state.kind=choices.value;
+      renderUpdateAction(state);
+    };
     box.onkeydown=e=>e.stopPropagation();
+    box.oncancel=e=>{if(installing)e.preventDefault();};
     box.showModal();
-    startupShown=true;
+    if(!fromSettings)startupShown=true;
     later.focus({preventScroll:true});
+    const invoke=window.__TAURI__?.core?.invoke;
+    Promise.all([
+      recommendedPackage(update),
+      androidUpdates()?androidPackages(state).catch(()=>[]):invoke('release_package_options',{version:update.version}).catch(()=>[]),
+    ]).then(([kind,available])=>{
+      if(updateDialogState!==state||!box.open)return;
+      if(kind==='dmg'&&!available.includes('dmg')&&available.includes('preview'))kind='preview';
+      // A checked updater resource already identifies a signed installer.
+      if(!update.manual && kind && !available.includes(kind))available.unshift(kind);
+      state.recommended=kind;
+      state.kind=available.includes(state.kind)?state.kind:(available.includes(kind)?kind:'');
+      choices.append(new Option(App.t('updateChoosePackage'),''));
+      for(const id of available){
+        if(!Object.hasOwn(packageLabels,id))continue;
+        choices.add(new Option(packageLabels[id]+(id==='preview'?' · '+App.t('updateMacPreview'):''),id));
+      }
+      choices.value=state.kind;
+      other.hidden=available.length<=1 && !!state.kind;
+      choices.hidden=!!state.kind||!available.length;
+      getEl('updateDetected').textContent=kind&&available.includes(kind)
+        ?App.tf('updateDetectedSystem',{system:packageLabels[kind]})
+        :App.t('updateChoosePackage');
+      renderUpdateAction(state);
+    }).catch(()=>{getEl('updateDetected').textContent=App.t('updateCheckFailed');});
   }
+
+  function renderUpdateAction(state){
+    const install=getEl('startupInstall');
+    install.disabled=installing||!state.kind;
+    install.textContent=App.t(state.ready===state.kind?'updateOpenInstaller':'updateDownloadPackage');
+  }
+
   async function startUpdate(){
-    if(installing||!S.pendingUpdate)return;
-    if(S.pendingUpdate.manual){
-      try{await openRelease(S.pendingUpdate);}catch(_){U.toast(App.t('updateInstallFailed'),'error');}
-      return;
-    }
-    if(!S.isTauri())return;
-    const prompt=getEl('startupUpdateStatus'), st=getEl('updateStatus');
-    const buttons=['startupInstall','installUpdateBtn','checkUpdateBtn'].map(getEl).filter(Boolean);
+    if(!installing&&S.pendingUpdate)showUpdateDialog(S.pendingUpdate,true);
+  }
+
+  async function performUpdateAction(update,state){
+    if(installing||!state.kind)return;
+    const kind=state.kind, ready=state.ready===kind;
+    const signed=!update.manual&&kind===state.recommended;
+    const T=window.__TAURI__;
+    const prompt=getEl('startupUpdateStatus'), meter=getEl('updateTransfer');
+    const controls=['startupLater','updateOther','updateChoice','checkUpdateBtn','installUpdateBtn'].map(getEl);
     installing=true;
-    buttons.forEach(b=>b.disabled=true);
+    controls.forEach(button=>button.disabled=true);
+    renderUpdateAction(state);
     try{
-      if(prompt)prompt.textContent=App.t('updateBackupNow');
-      if(st)st.textContent=App.t('updateBackupNow');
-      if(App.vault)await App.vault.before('update');
-      await S.installPendingUpdate();
+      if(!ready){
+        let downloaded=0,total=0;
+        meter.hidden=false;
+        meter.removeAttribute('value');
+        const progress=(received,size)=>{
+          if(size>0){meter.max=size;meter.value=received;}
+          prompt.textContent=App.t('updateDownloading')+' '+(received/1048576).toFixed(1)+' MB';
+        };
+        prompt.textContent=App.t('updateDownloading');
+        if(androidUpdates()){
+          const bridge=window.FlashkiAndroid;
+          if(kind!=='apk'||typeof bridge.downloadReleaseApk!=='function'){
+            await openUpdateUrl(releases+'download/v'+update.version+'/'+androidAssetNames(update.version)[kind]);
+            return;
+          }
+          if(!state.hashes?.apk||!bridge.downloadReleaseApk(update.version))throw Error(App.t('updateInstallFailed'));
+          const deadline=Date.now()+300000;
+          while(Date.now()<deadline){
+            const info=JSON.parse(bridge.releaseApkProgress());
+            if(info.status===8)break;
+            if(!info.status||info.status===16)throw Error(App.t('updateInstallFailed'));
+            progress(info.received||0,info.total);
+            await new Promise(resolve=>setTimeout(resolve,300));
+          }
+          if(JSON.parse(bridge.releaseApkProgress()).status!==8)throw Error(App.t('updateInstallFailed'));
+        }else if(signed){
+          const onEvent=ev=>{
+            if(ev.event==='Started')total=ev.data?.contentLength||0;
+            if(ev.event==='Progress'){downloaded+=ev.data?.chunkLength||0;progress(downloaded,total);}
+          };
+          if(typeof update.download==='function')await update.download(onEvent);
+          else{
+            const channel=new T.core.Channel();
+            channel.onmessage=onEvent;
+            state.bytesRid=await T.core.invoke('plugin:updater|download',{rid:update.rid,onEvent:channel});
+          }
+          state.signedUpdate=update;
+        }else{
+          const channel=new T.core.Channel();
+          channel.onmessage=event=>progress(event.received,event.total);
+          await T.core.invoke('download_release_package',{version:update.version,kind,progress:channel});
+        }
+        state.ready=kind;
+        prompt.textContent=App.t('updatePackageReady');
+      }else{
+        const handoff=kind===state.recommended ||
+          (['exe','msi'].includes(kind)&&['exe','msi'].includes(state.recommended));
+        if(handoff){
+          prompt.textContent=App.t('updateBackupNow');
+          if(App.vault)await App.vault.before('update');
+          await App.db.flush();
+        }
+        if(androidUpdates()){
+          const result=window.FlashkiAndroid.openReleaseApk(state.hashes.apk);
+          if(result==='permission')prompt.textContent=App.t('updateAndroidPermission');
+          else if(result!=='opened')throw Error(App.t('updateInstallFailed'));
+        }else if(signed){
+          const downloadedUpdate=state.signedUpdate||update;
+          if(typeof downloadedUpdate.install==='function')await downloadedUpdate.install();
+          else await T.core.invoke('plugin:updater|install',{updateRid:downloadedUpdate.rid,bytesRid:state.bytesRid});
+          S.pendingUpdate=null;
+          getEl('versionNotice').hidden=true;
+          getEl('installUpdateBtn').style.display='none';
+          prompt.textContent=App.t('updateInstalled');
+          await T.core.invoke('restart_app');
+        }else{
+          const opened=await T.core.invoke('open_release_package',{version:update.version,kind,handoff});
+          if(!opened)prompt.textContent=App.t('updatePackageLocation');
+        }
+      }
     }catch(error){
-      const message=String(error?.message||App.t('updateInstallFailed'));
-      if(prompt)prompt.textContent=message;
-      if(st)st.textContent=message;
-      U.toast(message,'error');
+      prompt.textContent=App.t('updateInstallFailed')+' — '+String(error?.message||error);
     }finally{
       installing=false;
-      buttons.forEach(b=>b.disabled=false);
+      meter.hidden=true;
+      controls.forEach(button=>button.disabled=false);
+      renderUpdateAction(state);
     }
   }
   S.startUpdate=startUpdate;
@@ -136,7 +301,7 @@ var pendingUpdate = null;
         S.pendingUpdate = update;
         var msg = App.t('updateAvailable') + ' — v' + update.version;
         if (st) st.textContent = msg;
-        if (ib) { ib.style.display = ''; ib.textContent=App.t(update.manual?'downloadAppSub':'updateInstallNow'); }
+        if (ib) { ib.style.display = ''; ib.textContent=App.t('updateAvailable'); }
         if(silent)showUpdateDialog(update);else U.toast(msg, 'success', 7000);
         const notice=getEl('versionNotice');
         if(notice){notice.hidden=false;notice.textContent=msg;notice.onclick=()=>{
@@ -163,58 +328,6 @@ var pendingUpdate = null;
  S.checkAppUpdate = checkAppUpdate;
 
 
-  /* التثبيت: قنوات تقدم (Started/Progress/Finished) ثم إعادة تشغيل عبر restart_app */
-  function installPendingUpdate() {
-    var st = getEl('updateStatus');
-    var ib = getEl('installUpdateBtn'), cb = getEl('checkUpdateBtn');
-    if (!S.pendingUpdate || S.pendingUpdate.manual || !ib || !S.isTauri()) return;
-    ib.disabled = true;
-    if (cb) cb.disabled = true;
-    var setSt = function (s) { if (st) st.textContent = s; const prompt=getEl('startupUpdateStatus');if(prompt)prompt.textContent=s; };
-    setSt(App.t('updateDownloading'));
-    var dlTotal = 0, dlDone = 0;
-    var onEvent = function (ev) {
-      if (!ev || !ev.event) return;
-      if (ev.event === 'Started') {
-        dlTotal = (ev.data && ev.data.contentLength) || 0;
-        dlDone = 0;
-      } else if (ev.event === 'Progress') {
-        dlDone += (ev.data && ev.data.chunkLength) || 0;
-        if (dlTotal > 0) setSt(App.t('updateDownloading') + ' ' + Math.min(100, Math.round((dlDone * 100) / dlTotal)) + '%');
-        else setSt(App.t('updateDownloading') + ' ' + (dlDone / 1048576).toFixed(1) + ' MB');
-      } else if (ev.event === 'Finished') {
-        setSt(App.t('updateInstalling'));
-      }
-    };
-    var jsApi = S.updaterJsApi();
-    var p;
-    if (jsApi && typeof S.pendingUpdate.downloadAndInstall === 'function') {
-      p = S.pendingUpdate.downloadAndInstall(onEvent);
-    } else {
-      var ch = new window.__TAURI__.core.Channel();
-      ch.onmessage = onEvent;
-      p = window.__TAURI__.core.invoke('plugin:updater|download_and_install', { rid:S.pendingUpdate.rid,onEvent: ch });
-    }
-    return p.then(function () {
-      S.pendingUpdate = null;
-      if(getEl('versionNotice'))getEl('versionNotice').hidden=true;
-      getEl('startupInstall').hidden=true;
-      ib.style.display = 'none';
-      setSt(App.t('updateInstalled'));
-      U.toast(App.t('updateInstalled'), 'success', 6000);
-      return window.__TAURI__.core.invoke('restart_app').catch(()=>{
-        getEl('startupUpdate')?.close();
-        U.toast(App.state.lang==='ar'?'تم التثبيت. أعد فتح التطبيق يدويًا.':'Installed. Please restart Flashki manually.','success');
-      });
-    }).catch(function (e) {
-      var msg = (e && (e.message || e)) || '';
-      setSt(App.t('updateInstallFailed') + (msg ? ' — ' + msg : ''));
-      U.toast(App.t('updateInstallFailed'), 'error', 7000);
-      ib.disabled = false;
-      if (cb) cb.disabled = false;
-    });
-  }
- S.installPendingUpdate = installPendingUpdate;
 function aiTypeOf(text) {
     var manual = App.state.aiInputType || 'auto';
     if (manual && manual !== 'auto') return manual;

@@ -16,7 +16,7 @@
   var DAY = 86400000, MIN = 60000;
 
   var DEFAULT_SETTINGS = {
-    lang: 'ar', theme: 'sand', fontSize: 0, animations: true, germanColors: true,
+    lang: 'ar', theme: 'sand', fontSize: 0, animations: true, germanColors: true, grammarMode: 'learning', grammarFeatures: {},
     fontAr: 'readex', fontLatin: 'inter',
     apiKey: '', model: 'gemini-3.6-flash', keyStatus: 'unchecked',
     /* المهمة 10: اختيار النموذج — auto: ترشيح وترتيب لكل مهمة من سجل النماذج؛

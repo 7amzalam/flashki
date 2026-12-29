@@ -1446,6 +1446,9 @@
       }
       return rows;
     },
+    latestGrammarRatings: id => sqlAll(
+      'SELECT rating FROM reviews WHERE card_id = ? ORDER BY reviewed_at DESC, id DESC LIMIT 5', [id]
+    ).then(rows=>rows.map(row=>Number(row.rating))),
     reviewSample:()=>sqlAll('SELECT * FROM reviews ORDER BY id DESC LIMIT 512').then(rows=>rows.reverse().map(TABLES.reviews.from)),
     recentStories:()=>sqlAll('SELECT * FROM stories ORDER BY updated_at DESC LIMIT 10').then(rows=>rows.map(TABLES.stories.from)),
     getAll: getAll, get: get, put: put, add: add, del: del, clear: clear, flush: flush,

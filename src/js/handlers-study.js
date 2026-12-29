@@ -528,7 +528,7 @@ var _manualSaving = false;
       ? edited.direction === 'n2t' : App.lang.directionFromSides(front, back) === 'n2t';
     const frontLang = edited?.promptLang || (reversed ? '' : lang);
     const backLang = edited?.answerLang || (reversed ? lang : '');
-    const opts = {headword:true, tags:S.parseTags(getEl('tagsInput')?.value || '')};
+    const opts = {headword:true, interactive:true, tags:S.parseTags(getEl('tagsInput')?.value || '')};
     getEl('pvArticleEl').style.display = 'none';
     getEl('pvWordEl').innerHTML = grammar.html(front || App.t('qPreview'), frontLang, opts);
     getEl('pvWordH2').setAttribute('dir', m.dir);
@@ -540,7 +540,7 @@ var _manualSaving = false;
     var exBlock = getEl('pvExampleBlock');
     if (exBlock) {
       if (example) {
-        getEl('pvExampleEl').innerHTML = grammar.html(example, lang);
+        getEl('pvExampleEl').innerHTML = grammar.html(example, lang,{interactive:true});
         var trEl = getEl('pvExampleTr');
         if (trEl) { if (exTr) { trEl.textContent = exTr; trEl.style.display = ''; } else trEl.style.display = 'none'; }
         exBlock.style.display = '';
@@ -671,7 +671,7 @@ function updateStoriesToggleUi() {
     }, 120));
 
     /* رابط Google AI Studio + زر تحميل التطبيق: في Tauri يفتحان بالمتصفح الخارجي */
-    ['aiStudioLink', 'downloadAppBtn', 'sideDownload'].forEach(function (id) {
+    ['aiStudioLink', 'downloadAppBtn'].forEach(function (id) {
       var el = getEl(id);
       if (el) {
         el.addEventListener('click', function (e) {
@@ -685,6 +685,34 @@ function updateStoriesToggleUi() {
             }
           } catch (err) { /* المتصفح: سلوك الرابط الطبيعي */ }
         });
+      }
+    });
+
+    getEl('sideDownload')?.addEventListener('click',async ()=>{
+      const url='https://7amzalam.github.io/flashki/';
+      if(navigator.share){
+        try{await navigator.share({title:'Flashki',text:App.t('shareFlashkiMessage'),url});return;}
+        catch(error){if(error.name==='AbortError')return;}
+      }
+      try{
+        await navigator.clipboard.writeText(url);
+        U.toast(App.t('shareFlashkiCopied'),'success');
+      }catch(_){
+        const field=document.createElement('textarea');
+        field.value=url;
+        field.style.cssText='position:fixed;inset:0 auto auto 0;opacity:0';
+        field.readOnly=true;
+        document.body.append(field);
+        field.select();
+        let copied=false;
+        try{copied=document.execCommand('copy');}catch(_){}
+        field.remove();
+        getEl('sideDownload').focus();
+        if(copied)U.toast(App.t('shareFlashkiCopied'),'success');
+        else{
+          const link=document.createElement('a');
+          link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.click();
+        }
       }
     });
 
@@ -719,6 +747,7 @@ function updateStoriesToggleUi() {
       /* 1) session opener — دخول مباشر للجلسة (بدون نافذة إعداد)
          ⚠️ استثناء الأزرار ذات data-action (مثل زر تعديل القسم داخل بطاقة القسم) */
       var opener = t.closest('[data-open-session]');
+      if (opener?.disabled) return;
       if (opener && !t.closest('[data-action]')) {
         e.preventDefault();
         /* (+32) بدء الجلسة من داخل نافذة (اختيار قسم تحت الملف الأم) يغلق النافذة أولاً */

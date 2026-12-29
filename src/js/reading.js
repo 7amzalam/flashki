@@ -106,6 +106,7 @@
     const blocks=[...root.querySelectorAll('p,li,h1,h2,h3,h4,h5,h6')];
     const nativeDir=/^(ar|ur|fa|he)/.test(st.meta?.nativeLang||A.state.profile.nativeLang)?'rtl':'ltr';
     const list=[];
+    const german=(st.meta?.targetLang||st.targetLang||A.state.profile.targetLang)==='de';
     let cursor=0;
     for(const block of blocks){
       const walker=document.createTreeWalker(block,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);
@@ -127,6 +128,7 @@
           hit=row.ids[row.i]??-1;
         }
         const part={start,end:pos,target:text,overrides:pairs[hit]?.overrides,native:hit<0?'':pairs[hit].native||'',id:list.length,block};
+        if(german && A.germanColors)part.grammar=A.germanColors.presentation(text);
         if(hit>=0)cursor=hit+1;
         list.push(part);return part;
       });
@@ -143,7 +145,9 @@
           let offset=0;
           for(const match of text.matchAll(/[\p{L}\p{M}\p{N}]+(?:[-’'][\p{L}\p{M}\p{N}]+)*/gu)){
             span.append(text.slice(offset,match.index));
-            const token=document.createElement('span');token.className='rx-token';token.textContent=match[0];
+            const token=document.createElement('span');token.className='rx-token';
+            if(part.grammar)token.innerHTML=A.germanColors.tokenMarkup(match[0],row.start+l+match.index-part.start,part.grammar,true,true);
+            else token.textContent=match[0];
             part.position=(part.position||0)+1;
             token.dataset.position=part.position;
             span.append(token);offset=match.index+match[0].length;
@@ -213,7 +217,9 @@
         }
         return;
       }
-      if(mode==='click')reveal([part],part.last);
+      const token=e.target.closest('.rx-token');
+      if(e.altKey&&token)word(st,token.textContent,part,token.dataset.position);
+      else if(mode==='click')reveal([part],part.last);
       else if(mode==='paragraph')reveal(part.block._parts,part.block);
       else if(e.target.closest('.rx-token')) word(st,e.target.closest('.rx-token').textContent,part,e.target.closest('.rx-token').dataset.position);
     };

@@ -339,8 +339,8 @@ async function startSession(t, deckId) {
     await startSession(t, 'dk1');
     const g = id => t.doc.getElementById(id);
     const inner = g('exampleEl').innerHTML;
-    const fullToken = inner === card.example;
-    const plainAdjective = !inner.includes('<span');
+    const fullToken = inner.replace(/<[^>]*>/g, '') === card.example;
+    const plainAdjective = !/>überzeugendes<\/span>/.test(inner);
     const wordTop = g('backWordEl').innerHTML === 'überzeugend';
     const meaningUnder = g('translationEl').innerHTML === 'مقنع';
     const dirWord = g('backWordEl').getAttribute('dir') === 'ltr';
