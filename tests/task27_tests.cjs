@@ -149,9 +149,9 @@ section('T27.6 — المعاينة الحية تعرض الصورة على ال
 {
   const pvMarkup = indexHtml.indexOf('id="pvBackImageEl"') >= 0 && indexHtml.indexOf('id="pvCardBg"') >= 0;
   const pvLogic = handlersSrc.indexOf('function applyPvImage(src)') >= 0
-    && handlersSrc.indexOf('pvImageSeq') >= 0
+    && handlersSrc.includes('if (pvSeq !== pvImageSeq) return')
     && handlersSrc.indexOf('if (pendingImage) applyPvImage(pendingImage.dataUrl)') >= 0
-    && handlersSrc.indexOf("imagePathToSrc(_pvCard.imagePath).then(function (s) { applyPvImage(s || ''); })") >= 0;
+    && handlersSrc.includes("if (edited?.imagePath) imagePathToSrc(edited.imagePath).then(src => applyPvImage(src || ''))");
   const refreshOnPick = handlersSrc.indexOf("if (typeof updatePreview === 'function') updatePreview(); /* (+27) المعاينة تعرض الصورة فوراً */") >= 0;
   const refreshOnReset = handlersSrc.indexOf("if (typeof updatePreview === 'function') updatePreview(); /* (+27) المعاينة تفقد الصورة فوراً */") >= 0;
   report('T27.6a', 'معاينة الإضافة: خلفية أمامية + صورة خلفية في البنية', pvMarkup, 'markup=' + pvMarkup);

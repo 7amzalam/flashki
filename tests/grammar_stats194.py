@@ -78,6 +78,23 @@ with ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(StaticFiles, direct
     assert not page.locator('#wordEl .de-hint').count()
     assert page.locator('#backWordEl .de-reflexive').text_content() == 'sich'
     assert page.evaluate("App.state.cards.find(c=>c.id==='grammar-card').front") == 'sich interessieren für'
+    page.evaluate('''() => {
+      App.study._stopTimer();
+      App.state.session=null;
+      App.switchView('add');
+      App.state.editingCardId='grammar-card';
+      const card=App.state.cards.find(c=>c.id==='grammar-card');
+      card.imagePath='images/test.png';
+      window.finishOldPreview=null;
+      App._hScope.imagePathToSrc=()=>new Promise(resolve=>window.finishOldPreview=resolve);
+      document.getElementById('frontInput').value=card.front;
+      App._hScope.updatePreview();
+      App._hScope.pendingImage={dataUrl:'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="12" height="12"%3E%3C/svg%3E'};
+      App._hScope.updatePreview();
+      finishOldPreview('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="42" height="42"%3E%3C/svg%3E');
+    }''')
+    page.wait_for_function("document.getElementById('pvFrontImageEl').naturalWidth===12 && document.getElementById('pvBackImageEl').naturalWidth===12")
+    assert page.locator('#pvWordEl .de-reflexive').text_content() == 'sich'
     assert not errors, errors
     print('PASS German review, extra examples, reverse, flip/translation/audio invariants, persisted toggle, stats tabs, locales and responsive layout')
     browser.close()
