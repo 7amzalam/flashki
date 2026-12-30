@@ -1316,9 +1316,13 @@
  "guidePractice": "Répondez à voix haute avant de voir la solution. Sélectionnez les mots, complétez les traductions et enregistrez les cartes.",
  "suggestVocabulary": "Suggérer des mots",
  "selectVocabulary": "Sélectionnez un mot avec sa traduction.",
- "whatsNew": "Nouveautés de Flashki 1.19.7",
- "newsReview": "Les cartes attendent votre évaluation avant de revenir. Le son précédent s’arrête au retournement, au changement de carte ou à la sortie.",
- "newsBudget": "Révisions puis nouvelles cartes aléatoires de la sélection avec une limite commune.",
- "newsReader": "Enregistrez les infinitifs, choisissez des mots de vos histoires et réglez les couleurs du lecteur.",
- "newsStats": "Points faibles plus lisibles et recherche de cartes d’entraînement."
+ "importHere": "Importer un fichier Anki ici",
+ "flattenDuplicate": "Remonter les sous-paquets et retirer le doublon",
+ "flattenConfirm": "Remonter les sous-paquets et mettre le doublon vide à la corbeille ? Les cartes et leur historique seront conservés.",
+ "repeatCollection": "Cette collection a déjà été importée. Un nouvel import peut créer des doublons.",
+ "whatsNew": "Nouveautés de Flashki 1.19.8",
+ "newsReview": "Sélectionnez un paquet par son nom ou dépliez-le pour choisir un sous-paquet.",
+ "newsBudget": "Importez un fichier Anki avec le bouton à côté de chaque paquet.",
+ "newsReader": "Si la racine correspond à la destination, les sous-paquets y sont ajoutés directement.",
+ "newsStats": "Pour corriger un doublon, modifiez le paquet intérieur et remontez ses sous-paquets."
 }

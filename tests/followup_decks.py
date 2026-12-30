@@ -35,7 +35,8 @@ with TemporaryDirectory() as tmp, ThreadingHTTPServer(('127.0.0.1',0),functools.
     p.wait_for_function("!document.querySelector('.personal-trees .fk-leaf [data-deck=completed]').disabled")
     assert p.locator('.personal-trees details').first.get_attribute('open') is not None
     p.evaluate('App._hScope.openApkgModal()')
-    p.select_option('#apkgParent','series')
+    p.click('#apkgParentButton')
+    p.click('#apkgParentTree [data-destination="series"]')
     p.locator('#apkgFileInput').set_input_files(str(package(Path(tmp),12)))
     p.wait_for_function("App._hScope._apkg.phase==='preview'")
     assert p.evaluate("App._hScope._apkg.rep.decksPlan.some(d=>d.parentId==='series')")
@@ -44,21 +45,30 @@ with TemporaryDirectory() as tmp, ThreadingHTTPServer(('127.0.0.1',0),functools.
     assert p.evaluate("App.state.decks.some(d=>d.id!=='completed'&&d.parentId==='series')")
     assert p.evaluate("App.state.decks.some(d=>d.id==='completed'&&d.parentId==='series')")
     p.evaluate("App._hScope.apkgCancel();App._hScope.openColpkgModal()")
-    p.select_option('#colpkgParent','series')
+    p.click('#colpkgParentButton')
+    p.click('#colpkgParentTree [data-destination="series"]')
     archive=package(Path(tmp),10)
     p.locator('#colpkgFileInput').set_input_files(dict(name='Folge 02.colpkg',
         mimeType='application/zip',buffer=archive.read_bytes()))
     p.click('#colpkgInspectBtn')
     p.wait_for_function("App._hScope._colpkg.crep?.parentDeckId==='series'")
     assert p.evaluate("App._hScope._colpkg.crep.decksPlan.some(d=>d.parentId==='series')")
-    p.select_option('#colpkgParent','')
+    p.click('#colpkgParentButton')
+    p.click('#colpkgParentTree [data-destination=""]')
     assert not p.locator('#colpkgCommitBtn').is_visible()
-    p.select_option('#colpkgParent','series')
+    p.click('#colpkgParentButton')
+    p.click('#colpkgParentTree [data-destination="series"]')
     p.click('#colpkgInspectBtn')
     p.wait_for_function("App._hScope._colpkg.crep?.parentDeckId==='series'")
     p.click('#colpkgCommitBtn')
     p.wait_for_function("!App._hScope._colpkg.saving && !!App._hScope._colpkg.snapshot")
-    assert p.evaluate("""App._hScope._colpkg.snapshot.createdDeckIds
-        .some(id=>App.state.decks.some(deck=>deck.id===id&&deck.parentId==='series'))""")
+    # This second archive contains the same ten paths as the first.
+    assert p.evaluate("""()=>{
+      const snapshot=App._hScope._colpkg.snapshot;
+      const branch=App.store.deckBranch(App.state.decks,'series');
+      return !snapshot.createdDeckIds.length && snapshot.createdQuestionIds.length===10 &&
+        snapshot.createdQuestionIds.every(id=>App.state.cards.some(c=>c.id===id&&branch.has(c.deckId))) &&
+        App.state.decks.filter(d=>d.name==='Sprache' && d.parentId==='series').length===1;
+    }""")
     print('PASS due leaf, enabled parent, automatic unlock, and APKG/COLPKG placement')
     browser.close()

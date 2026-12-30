@@ -1316,9 +1316,13 @@
  "guidePractice": "Yanıtı görmeden önce sesli cevaplayın. Kelimeleri seçin, eksik çevirileri yazın ve kartları kaydedin.",
  "suggestVocabulary": "Kelime öner",
  "selectVocabulary": "Çevirisi olan bir kelime seçin.",
- "whatsNew": "Flashki 1.19.7 yenilikleri",
- "newsReview": "Geri dönen kartlar mevcut kartın değerlendirilmesini bekler. Kartı çevirirken, değiştirirken veya çıkarken önceki ses durur.",
- "newsBudget": "Önce tekrarlar, sonra ortak günlük limite göre seçimden rastgele yeni kartlar.",
- "newsReader": "Fiilleri mastar olarak kaydedin, kendi hikâyelerinizden kelimeler seçin ve renkleri ayarlayın.",
- "newsStats": "Daha net zayıf noktalar ve aranabilir alıştırma kartları."
+ "importHere": "Anki dosyasını buraya aktar",
+ "flattenDuplicate": "Alt desteleri üst düzeye taşı ve kopyayı kaldır",
+ "flattenConfirm": "Alt desteler üst desteye taşınıp boş kopya çöpe gönderilsin mi? Kartlar ve tekrar geçmişi korunur.",
+ "repeatCollection": "Bu koleksiyon daha önce aktarıldı. Yeniden aktarmak kartları çoğaltabilir.",
+ "whatsNew": "Flashki 1.19.8 yenilikleri",
+ "newsReview": "Hedef için deste adına dokunun veya alt desteleri görmek için oku açın.",
+ "newsBudget": "Her destenin yanındaki düğmeyle Anki dosyası aktarın.",
+ "newsReader": "Kök ve hedef aynıysa alt desteler doğrudan hedefe eklenir.",
+ "newsStats": "Eski bir kopyayı düzeltmek için içteki desteyi düzenleyip alt desteleri yukarı taşıyın."
 }

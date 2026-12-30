@@ -356,17 +356,18 @@
       var pkg = r[0], batches = r[1];
       /* العزل دائماً في المسار المستقل — مكتبة منفصلة أو استبدال (الاستبدال يمسح الكل على أي حال):
          بادئة الجذر على مسارات Anki كاملة + بلا مطابقة بأقسام/ملاحظات المكتبة الحالية */
-      var root = batchRootName(fileName);
+      const targeted = mode==='separate' && opts.parentDeckId;
+      var root = targeted ? null : batchRootName(fileName);
       Object.keys(pkg.decks).forEach(function (did) {
         var orig = pkg.decks[did].name;
-        pkg.decks[did].name = orig === 'Default' ? root : (root + '::' + orig);
+        if (!targeted) pkg.decks[did].name = orig === 'Default' ? root : (root + '::' + orig);
         pkg.decks[did]._origName = orig;
       });
       var rep = { mode: mode, rootName: mode === 'separate' ? root : null, fileName: fileName, idTag: 'colpkg-' + Date.now().toString(36) };
       /* التنبيه عند إعادة استيراد الملف نفسه — دفعة جديدة معزولة، لا دمج */
       var prev = batches.find(function (b) { return b.fileName === fileName; });
       if (prev) {
-        warnings.push('هذا الملف استُورد سابقاً بتاريخ ' + new Date(prev.ts).toLocaleDateString() + ' — سيُنشأ جذر مستقل جديد ولا يُدمج مع الدفعة السابقة (يمكنك إزالة الدفعة السابقة من قائمة الدفعات)');
+        warnings.push(targeted ? App.t('repeatCollection') : 'هذا الملف استُورد سابقاً بتاريخ ' + new Date(prev.ts).toLocaleDateString() + ' — سيُنشأ جذر مستقل جديد ولا يُدمج مع الدفعة السابقة (يمكنك إزالة الدفعة السابقة من قائمة الدفعات)');
         rep.reimportOf = prev.id;
       }
       return { pkg: pkg, rep: rep };
@@ -385,7 +386,7 @@
       parentDeckId: rep.mode === 'separate' ? opts.parentDeckId : '',
       sourceTag: 'colpkg',lazyMedia:!!opts.lazyMedia,progress:opts.progress,
       isolateDecks: true, /* عزل دائماً — مكتبة منفصلة أو استبدال */
-      fullPathNames: rep.mode === 'separate' /* أسماء المسار الكامل تحت الجذر في المكتبة المنفصلة */
+      fullPathNames: rep.mode === 'separate' && !opts.parentDeckId /* أسماء المسار الكامل تحت الجذر في المكتبة المنفصلة */
     };
     return App.apkg.convertPackage(pkg, cOpts, EMPTY_INDEX, losses, warnings).then(function (crep) {
       crep.colpkg = rep;

@@ -67,10 +67,56 @@ function parentChoices(exclude){
   }
  S.validPlacement = validPlacement;
 
+  function duplicateParent(decks,deck) {
+    if(!deck?.parentId || !/^(?:Anki · |مسار Anki: )/.test(deck.desc||''))return;
+    const key=d=>d.name.trim().normalize('NFC').replace(/\s+/g,' ').toLowerCase();
+    const parent=decks.find(d=>d.id===deck.parentId && !d.deletedAt);
+    if(!parent || key(parent)!==key(deck) || parent.id===deck.id)return;
+    const children=decks.filter(d=>d.parentId===deck.id);
+    if(!children.length || children.some(d=>d.deletedAt) || App.store.deckBranch(decks,deck.id).has(parent.id))return;
+    const siblings=new Set(decks.filter(d=>d.parentId===parent.id && !d.deletedAt).map(key));
+    if(!children.some(d=>siblings.has(key(d))))return parent;
+  }
+
+  async function flattenDuplicate(deck,button) {
+    if(button.disabled || !confirm(App.t('flattenConfirm')))return;
+    button.disabled=true;
+    try {
+      if(App.vault)await App.vault.before('import');
+      const decks=await D.getAll('decks');
+      const current=decks.find(d=>d.id===deck.id && !d.deletedAt);
+      const parent=duplicateParent(decks,current);
+      if(!parent || parent.id!==deck.parentId)throw Error(App.t('importParentUnavailable'));
+      // Move only children. Keep every card, review and deck ID intact. Trash only an empty wrapper.
+      const now=Date.now();
+      await D.runAtomic([
+        {sql:`UPDATE decks SET deleted_at=?,updated_at=? WHERE id=? AND parent_id=? AND deleted_at IS NULL
+              AND NOT EXISTS(SELECT 1 FROM cards WHERE deck_id=?)
+              AND NOT EXISTS(SELECT 1 FROM meanings WHERE deck_id=?)
+              AND NOT EXISTS(SELECT 1 FROM questions WHERE deck_id=?)
+              AND NOT EXISTS(SELECT 1 FROM decks WHERE parent_id=? AND deleted_at IS NOT NULL)`,
+         params:[now,now,deck.id,parent.id,deck.id,deck.id,deck.id,deck.id]},
+        {sql:'UPDATE decks SET parent_id=?,updated_at=? WHERE parent_id=? AND EXISTS(SELECT 1 FROM decks WHERE id=? AND deleted_at=?)',
+         params:[parent.id,now,deck.id,deck.id,now]}
+      ]);
+      App.state.decks=await App.store.getDecks();
+      if(App.state.decks.some(d=>d.id===deck.id))throw Error(App.t('saveFailed'));
+      closeModal('editDeckModal');
+      getEl('libQuery').value='';
+      App.render.renderAll();
+      App.library.reveal(parent.id);
+      U.toast(App.t('deckSaved'),'success');
+    }catch(error){U.toast(error.message,'error');}
+    finally{button.disabled=false;}
+  }
+
   function openEditDeck(id) {
     var d = App.render.deckById(id);
     if (!d) return;
     App.state.editingDeckId = id;
+    const repair=getEl('flattenDuplicateDeck');
+    repair.hidden=!duplicateParent(App.state.decks,d) || App.state.cards.some(c=>c.deckId===id);
+    repair.onclick=()=>flattenDuplicate(d,repair);
     S.populateParents('edit',id,d.parentId);
     getEl('editDeckName').value = d.name;
     getEl('editDeckDesc').value = d.desc || '';

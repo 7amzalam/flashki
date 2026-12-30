@@ -1,6 +1,6 @@
 {
   "name": "flashki",
-  "version": "1.19.7",
+  "version": "1.19.8",
   "private": true,
   "description": "Flashki — smart flashcards (Tauri 2 desktop app)",
   "scripts": {

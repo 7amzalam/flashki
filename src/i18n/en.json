@@ -1331,9 +1331,13 @@
  "guidePractice": "Try answering story questions aloud before revealing the answer. Select vocabulary, fill missing translations and save the cards.",
  "suggestVocabulary": "Suggest words from the story",
  "selectVocabulary": "Select at least one word with a translation.",
- "whatsNew": "What’s new in Flashki 1.19.7",
- "newsReview": "Returning cards wait until you grade the current card. Old audio stops when you flip, move on or leave.",
- "newsBudget": "Reviews come first, then random new cards from your selection within a shared daily limit.",
- "newsReader": "Save German infinitives, pick words from manual stories and adjust colors in the reader.",
- "newsStats": "Clearer weak points and searchable practice cards."
+ "importHere": "Import Anki file here",
+ "flattenDuplicate": "Move subdecks up and remove duplicate",
+ "flattenConfirm": "Move subdecks to the parent and send the empty duplicate to trash? Cards and review history will stay intact.",
+ "repeatCollection": "This collection was imported before. Importing it again may duplicate cards.",
+ "whatsNew": "What’s new in Flashki 1.19.8",
+ "newsReview": "Choose a tree by name or expand it to select a subdeck.",
+ "newsBudget": "Import Anki files from the button beside any deck.",
+ "newsReader": "When the root matches the destination, subdecks go directly into it.",
+ "newsStats": "To fix a past duplicate, edit the inner deck and move its subdecks up."
 }

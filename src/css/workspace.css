@@ -277,6 +277,31 @@ body .session-end{gap:16px;box-sizing:border-box;min-height:100%;height:auto;pad
 .fk-wait-label { display: block; color: var(--text-2); font-weight: 400; }
 .fk-review-waiting .fk-play { cursor: default; opacity: .48; }
 .import-destination { margin: 0 16px 12px; }
+.import-destination [hidden], #flattenDuplicateDeck[hidden] { display:none!important }
+.dest-picker { min-inline-size:0; margin:4px 0 0; padding:0; border:1px solid var(--border-2); border-radius:12px; background:var(--sheet); }
+.dest-picker:disabled { opacity:.6 }
+.dest-picker button { display:flex; align-items:center; gap:8px; padding:8px 12px; min-height:40px;
+  color:var(--text); font:inherit; font-size:14px; text-align:start; border-radius:9px; background:transparent; border:none; }
+.dest-picker button:focus-visible { outline:2px solid var(--primary); outline-offset:-2px; }
+.dest-picker button:enabled:hover { background:var(--surface-2) }
+.dest-picker bdi { overflow-wrap:anywhere; flex:1; text-align:match-parent }
+[dir=rtl] .dest-picker bdi { text-align:right }
+.dest-row .dest-arrow:only-child { flex:1; padding-inline:10px; font-weight:600 }
+#apkgSummary .dest-preview { grid-column:1/-1; overflow-wrap:anywhere }
+.dest-picker>button { width:100%; min-height:46px; font-weight:600 }
+.dest-picker>button::after,.dest-arrow::before { content:""; width:7px; height:7px; margin:0 4px; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg) }
+.dest-picker>button[aria-expanded=true]::after { transform:rotate(225deg) }
+.dest-list { padding:5px; border-top:1px solid var(--border); max-height:min(34vh,300px); overflow:auto; overscroll-behavior:contain }
+.dest-row { display:flex; align-items:center; gap:3px }
+.dest-children { margin-inline-start:clamp(8px,3vw,20px); border-inline-start:1px solid var(--border-2); padding-inline-start:4px }
+.dest-row .dest-arrow { color:var(--primary); justify-content:center; width:38px; padding:0; flex:none }
+.dest-arrow[aria-expanded=false]::before { transform:rotate(-45deg) }
+[dir=rtl] .dest-arrow[aria-expanded=false]::before { transform:rotate(135deg) }
+.dest-row [data-destination] { flex:1; min-width:0 }
+.dest-row [data-destination]:first-child:not([data-destination=""]) { margin-inline-start:41px }
+.dest-row [aria-pressed=true] { background:color-mix(in srgb,var(--primary) 10%,transparent); color:var(--primary); font-weight:700 }
+.dest-row [aria-pressed=true]::after { content:"✓" }
+#flattenDuplicateDeck { white-space:normal; margin-bottom:12px; color:var(--primary) }
 .de-switch { display: inline-flex; cursor: pointer; position: relative; }
 .de-switch input { position: absolute; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
 .de-switch-track { pointer-events: none; position: relative; inline-size: 3rem; block-size: 1.65rem; border-radius: 999px;

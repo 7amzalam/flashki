@@ -483,6 +483,10 @@
 
     /* الأقسام: مسار Anki الكامل (بـ ::) → أقسام Flashki، إعادة استخدام القسم المحلي بنفس الاسم */
     var deckByDid = {}, knownDecks = [];
+    let destination;
+    const matchesDestination = new Set(), children = new Map();
+    const key = name => name.trim().normalize('NFC').replace(/\s+/g,' ').toLowerCase();
+    const childKey = (parent,name) => JSON.stringify([parent,key(name)]);
     var deckIdByPath = Object.create(null); /* تفريق بالمسار الكامل — الأب المشترك لا يُنشأ مرتين */
     var deckPlan = [];
     var deckPathToPlan = Object.create(null);
@@ -492,6 +496,12 @@
       if (deckIdByPath[pathStr] != null) {
         if (did != null) deckByDid[did] = deckIdByPath[pathStr];
         return Promise.resolve(deckIdByPath[pathStr]);
+      }
+      // Resolve before assigning note and question IDs, including cards on the root itself.
+      if (destination && matchesDestination.has(key(pathStr))) {
+        deckIdByPath[pathStr] = destination.id;
+        if (did != null) deckByDid[did] = destination.id;
+        return Promise.resolve(destination.id);
       }
       /* المهمة 08 — المكتبة المنفصلة بأسماء المسار الكامل: قسم واحد لكل مسار Anki
        (بلا سلسلة آباء وبلا أوراق قد تتشابه مع أقسام المستخدم)، والاسم يبدأ بجذر
@@ -513,9 +523,9 @@
       var leaf = parts[parts.length - 1];
       return chain.then(function () {
         /* (+31) معرف الأب المباشر — الأب يُنشأ دائماً في المسار العادي (سلوك 06/08 الأصلي) */
-        var parentId = (parts.length > 1) ? (deckIdByPath[parts.slice(0, parts.length - 1).join('::')] || null) : null;
+        var parentId = (parts.length > 1) ? (deckIdByPath[parts.slice(0, parts.length - 1).join('::')] || null) : (destination?.id || null);
         /* المهمة 08 — عزل المكتبة المنفصلة: لا مطابقة أقسام المجموعة بأقسام المكتبة الحالية */
-        var lookup = opts.isolateDecks
+        var lookup = destination ? Promise.resolve(children.get(childKey(parentId,leaf))) : opts.isolateDecks
           ? Promise.resolve(null)
           : Promise.resolve(knownDecks).then(function (decks) {
               var existing = null;
@@ -529,7 +539,7 @@
             /* قسم مستخدم معاد استخدامه: لا نلمس parent_id الخاص به…
                (+31) إلا لو أُعيد استيراد حزمة قديمة سبق استيرادها بلا تسلسل —
                حينها يُرفع قسم المطابقة إلى أبيه المحسوم (ترقية بيانات قديمة بلا مضاعفة) */
-            var entry = { ankiPath: pathStr, flashkiId: existing.id, flashkiName: existing.name, action: 'reuse' };
+            var entry = { ankiPath: pathStr, flashkiId: existing.id, flashkiName: existing.name, parentId, action: 'reuse' };
             if (parentId && existing.parentId !== parentId) {
               entry.reparentTo = parentId;
               entry.deckRow = existing;
@@ -569,6 +579,20 @@
     });
     return App.store.getDecks().then(function (existingDecks) {
       knownDecks=existingDecks;
+      if (opts.parentDeckId) {
+        destination = knownDecks.find(d=>d.id===opts.parentDeckId && !d.deletedAt);
+        if (!destination || !opts.isolateDecks) throw Error(App.t('importParentUnavailable'));
+        rep.parentDeckId = destination.id;
+        const path = App.fullDeckPaths(knownDecks).find(d=>d.id===destination.id).name.split('::');
+        // A branch export can start at the selected branch or include its ancestors.
+        for (let i=0;i<path.length;i++) matchesDestination.add(key(path.slice(i).join('::')));
+        for (const deck of knownDecks) {
+          if (!deck.parentId || deck.deletedAt) continue;
+          const k=childKey(deck.parentId,deck.name);
+          // Never merge into an ambiguous sibling.
+          children.set(k,children.has(k) ? null : deck);
+        }
+      }
       var chain = Promise.resolve();
       Object.keys(deckPathToPlan).forEach(function (p) {
         chain = chain.then(function () { return deckFor(didOfPath(pkg, p), p); });
@@ -808,26 +832,21 @@
         });
         /* عينات للعرض */
         var deckNameByFlashkiId = {};
+        if(destination) deckNameByFlashkiId[destination.id]=destination.name;
         deckPlan.forEach(function (d) { deckNameByFlashkiId[d.flashkiId] = d.ankiPath; });
         rep.samples = rep.notes.slice(0, 8).map(function (nr) {
           var m2 = nr.meaning || {};
           return { term: m2.lemma || '', translation: m2.translation || '', kind: nr.kind, questions: nr.questions.length, cardsAnki: nr.cardsAnki, deck: deckNameByFlashkiId[m2.deckId] || '' };
         });
         if(opts.fileName && opts.isolateDecks){
-          const roots=deckPlan.filter(d=>!d.parentId);
+          const roots=deckPlan.filter(d=>d.action==="new" && !d.parentId);
           if(roots.length>1){
             const id='dk-'+idTag+'-package',name=opts.fileName.replace(/\.apkg$/i,'');
             roots.forEach(d=>d.parentId=id);
             deckPlan.unshift({flashkiId:id,flashkiName:name,ankiPath:name,action:'new',parentId:null,desc:'Anki · '+opts.fileName});
             rep.counts.decksNew++;
           }else if(roots.length)roots[0].desc='Anki · '+opts.fileName;
-          if(!rep.counts.new){deckPlan.length=0;rep.counts.decksNew=0;}
-        }
-        if (opts.parentDeckId) {
-          const parent = knownDecks.find(deck => deck.id === opts.parentDeckId && !deck.deletedAt);
-          if (!parent || !opts.isolateDecks) throw Error(App.t('importParentUnavailable'));
-          for (const deck of deckPlan) if (deck.action === 'new' && !deck.parentId) deck.parentId = parent.id;
-          rep.parentDeckId = parent.id;
+          if(!rep.counts.new){deckPlan.length=0;rep.counts.decksNew=rep.counts.decksReused=0;}
         }
         rep.ok = true;
         return rep;
@@ -981,8 +1000,9 @@
     if (warnings.length) rep.warnings = (rep.warnings || []).concat(warnings);
     return prep.then(async function () {
       if (rep.parentDeckId) {
-        const parent = await App.db.get('decks', rep.parentDeckId);
-        if (!parent || parent.deletedAt) throw Error(App.t('importParentUnavailable'));
+        const active = new Map((await App.store.getDecks()).map(d=>[d.id,d]));
+        if (!active.has(rep.parentDeckId) || rep.decksPlan.some(d=>d.action==='reuse' &&
+            active.get(d.flashkiId)?.parentId !== d.parentId)) throw Error(App.t('importParentUnavailable'));
       }
       return { statements: statements, snapshot: snapshot };
     });

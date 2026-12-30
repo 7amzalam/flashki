@@ -16,7 +16,7 @@
 /* اختبار تطويري فقط: ?android=1 يحاكي جسر أندرويد في متصفح سطح المكتب (dev-android-stub.js) */
 if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/dev-android-stub.js"><\/script>');
 </script>
-<link rel="stylesheet" href="css/reading.css?v=77"><link rel="stylesheet" href="css/learn.css?v=77"><link rel="stylesheet" href="css/workspace.css?v=81"></head>
+<link rel="stylesheet" href="css/reading.css?v=77"><link rel="stylesheet" href="css/learn.css?v=77"><link rel="stylesheet" href="css/workspace.css?v=83"></head>
 <body class="sand">
 <script>
 /* إقلاع الثيم وحجم الخط المتزامن — قبل أول رسم (لا وميض): كاش localStorage يُكتب مع كل تغيير،
@@ -1048,6 +1048,7 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
       <div class="modal-header"><div class="modal-title" data-i18n="editDeckTitle">تعديل القسم</div><div class="modal-sub" data-i18n="editDeckSub">عدّل الاسم والوصف والأيقونة واللون</div></div>
       <div class="modal-section">
         <div class="field"><label data-i18n="deckName">اسم القسم</label><input id="editDeckName" type="text" data-i18n-placeholder="deckNamePh" /></div>
+        <button id="flattenDuplicateDeck" class="btn-ghost" type="button" hidden data-i18n="flattenDuplicate"></button>
         <div class="field"><label for="editDeckParent">القسم الأب</label><select class="select-style" id="editDeckParent" dir="auto"></select></div>
         <div class="field"><label data-i18n="deckDesc">وصف قصير (اختياري)</label><input id="editDeckDesc" type="text" data-i18n-placeholder="deckDescPh" /></div>
         <div class="field"><label data-i18n="deckIcon">الأيقونة</label><div class="emoji-row" id="emojiRow"></div></div>
@@ -1244,7 +1245,7 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
         <label id="apkgPick" tabindex="0">
           <svg viewBox="0 0 24 24"><path d="M3 8V5a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v11H3V8m9 2v6m-3-3 3 3 3-3"/></svg>
           <bdi id="apkgFileName"></bdi><span>اختيار ملف</span>
-          <input type="file" id="apkgFileInput" hidden>
+          <input type="file" id="apkgFileInput" accept=".apkg,.colpkg" hidden>
         </label>
         <label class="pack-media"><input id="apkgMedia" type="checkbox" checked> تضمين الصور والصوت <small>ألغِ التحديد لاستيراد النص فقط</small></label>
         <details id="apkgAdvanced"><summary>اللغة وخيارات الاستيراد</summary>
@@ -1260,8 +1261,12 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
         <div class="export-media-note" data-i18n="apkgTransferNote">نقل التقدم معطل افتراضياً — يبدأ محتوى الحزمة جديداً. عند التفعيل تُنقل حقول التكرار المتباعد الموثقة فقط (الموعد، الفاصل، معامل السهولة، المراجعات، التعثر) — حالات FSRS لا تُعادل بـ SM-2 قسراً ولا تُنقل.</div>
         </details>
       </div>
-      <div class="field import-destination"><label for="apkgParent" data-i18n="importUnderDeck">استيراد تحت قسم موجود</label>
-        <select id="apkgParent" class="select-style"><option value="" data-i18n="importIndependent">شجرة مستقلة</option></select>
+      <div class="field import-destination"><label for="apkgParentButton" data-i18n="importUnderDeck">استيراد تحت قسم موجود</label>
+        <select id="apkgParent" hidden></select>
+        <fieldset class="dest-picker">
+          <button type="button" id="apkgParentButton" aria-expanded="false" aria-controls="apkgParentTree"></button>
+          <div class="dest-list" id="apkgParentTree" hidden></div>
+        </fieldset>
       </div>
       <div id="apkgFeedback" role="status"><span id="apkgStatus"></span><progress id="apkgMeter" max="100"></progress></div>
       <div class="modal-section" id="apkgSummarySection" style="display:none">
@@ -1313,8 +1318,12 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
         </div>
         <div class="export-media-note" data-i18n="colpkgTransferNote">نقل الجدولة معطل افتراضياً — الحقول الموثقة من SM-2 فقط. حالات FSRS لا تُعادل قسراً ولا تُنقل، وسجل المراجعات الكامل (revlog) لا يُنقل في أي اتجاه — لا يُدّعى نقل كامل للتاريخ.</div>
       </div>
-      <div class="field import-destination"><label for="colpkgParent" data-i18n="importUnderDeck">استيراد تحت قسم موجود</label>
-        <select id="colpkgParent" class="select-style"><option value="" data-i18n="importIndependent">شجرة مستقلة</option></select>
+      <div class="field import-destination"><label for="colpkgParentButton" data-i18n="importUnderDeck">استيراد تحت قسم موجود</label>
+        <select id="colpkgParent" hidden></select>
+        <fieldset class="dest-picker">
+          <button type="button" id="colpkgParentButton" aria-expanded="false" aria-controls="colpkgParentTree"></button>
+          <div class="dest-list" id="colpkgParentTree" hidden></div>
+        </fieldset>
       </div>
       <div class="modal-section" id="colpkgSummarySection" style="display:none">
         <div class="apkg-summary" id="colpkgSummary"></div>
@@ -1540,7 +1549,7 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
 
 <script src="vendor/sql-wasm.js"></script>
 <script src="js/util.js?v=77"></script>
-<script src="js/i18n.js?v=81"></script>
+<script src="js/i18n.js?v=83"></script>
 <script src="js/lang.js?v=77"></script>
 <script src="js/lang/de.js?v=77"></script>
 <script src="js/local-disk.js?v=77"></script>
@@ -1551,10 +1560,10 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
 <script src="js/fsrs.js?v=77"></script>
 <script src="js/store.js?v=81"></script>
 <script src="js/txio.js?v=77"></script>
-<script src="js/apkg.js?v=79"></script>
+<script src="js/apkg.js?v=83"></script>
 <script src="js/apkg-export.js?v=77"></script>
 <script src="js/xlsxio.js?v=77"></script>
-<script src="js/colpkg.js?v=79"></script>
+<script src="js/colpkg.js?v=83"></script>
 <script src="js/tts.js?v=82"></script>
 <script src="js/speech.js?v=82"></script>
 <script src="js/precache.js?v=77"></script>
@@ -1569,16 +1578,16 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
 <script src="js/adaptive.js?v=77"></script>
 <script src="js/experiments.js?v=77"></script>
 <script src="js/render.js?v=82"></script>
-<script src="js/handlers-decks.js?v=77"></script>
+<script src="js/handlers-decks.js?v=83"></script>
 <script src="js/handlers-stories.js?v=81"></script>
-<script src="js/handlers-import-export.js?v=79"></script>
+<script src="js/handlers-import-export.js?v=83"></script>
 <script src="js/handlers-settings.js?v=81"></script>
 <script src="js/handlers-study.js?v=82"></script>
 <script src="js/handlers.js?v=77"></script>
 <script src="js/platform-android.js?v=77"></script>
 <script src="vendor/fzstd.js"></script>
 <script src="js/reading.js?v=81"></script>
-<script src="js/library.js?v=81"></script>
+<script src="js/library.js?v=83"></script>
 <script src="js/layout.js?v=77"></script>
 <script src="js/polish.js?v=77"></script>
 <script src="js/learn.js?v=81"></script>
@@ -1586,6 +1595,6 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
 <script src="js/story-work.js?v=77"></script>
 <script src="js/deck-media.js?v=82"></script>
 <script src="js/shelf.js?v=77"></script>
-<script src="js/app.js?v=82"></script>
+<script src="js/app.js?v=83"></script>
 </body>
 </html>

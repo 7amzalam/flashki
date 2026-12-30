@@ -133,7 +133,9 @@
         const ids=esc(JSON.stringify([...n.ids]));
         const own=n.kids.size && n.direct?'<button class="fk-icon" data-own="'+esc(d.id)+'" title="'+esc(A.t('cardsTabBrowse'))+'">'+glyph('M3 4h18v16H3z M7 9h10M7 14h6')+'</button>':'';
         const subLabel=ar?'إضافة قسم فرعي':'Add subdeck',cardLabel=ar?'إضافة بطاقة هنا':'Add card here';
+        const importLabel=d?esc(A.t('importHere')+' · '+d.name):'';
         const tools=d?'<button type="button" class="fk-icon fk-add-here" data-action="add-here"'+attr+' title="'+cardLabel+'" aria-label="'+cardLabel+'">'+glyph('M3 5h18v14H3z M9 12h6 M12 9v6')+'</button>'+
+          '<button type="button" class="fk-icon fk-import-here" data-action="import-here"'+attr+' title="'+importLabel+'" aria-label="'+importLabel+'">'+glyph('M12 3v12 M7 10l5 5 5-5 M3 15v5h18v-5')+'</button>'+
           '<button type="button" class="fk-icon fk-child" data-action="new-deck" data-parent="'+esc(d.id)+'" title="'+subLabel+'" aria-label="'+subLabel+'">'+glyph('M2 6h7l2 3h11v11H2z M9 14h6m-3-3v6')+'</button>':'';
         const waiting=!preparing&&!n.kids.size&&!hasKids.has(d?.id)&&n.count>0 && ![...n.ids].some(id=>{
           const origins=available.get(id);
@@ -177,6 +179,12 @@
       el.onscroll=()=>{if(!q&&el.isConnected)states.set(key,el.scrollTop);};
     });
     out.onclick=e=>{
+      const target=e.target.closest('[data-action="import-here"]');
+      if(target){
+        e.stopPropagation();e.preventDefault();
+        A._hScope.openApkgModal(target.dataset.id);
+        return;
+      }
       const own=e.target.closest('[data-own]');
       if(own){
         e.stopPropagation();e.preventDefault();
@@ -195,7 +203,10 @@
   function reveal(id){
     const target=[...$('deckPicker').querySelectorAll('[data-action="add-here"]')].find(el=>el.dataset.id===id);
     if(!target)return;
-    for(let n=target.parentElement;n;n=n.parentElement)if(n.tagName==='DETAILS')n.open=true;
+    for(let n=target.parentElement;n;n=n.parentElement)if(n.tagName==='DETAILS'){
+      if(n.dataset.key)states.set(n.dataset.key,true);
+      n.open=true;
+    }
     target.scrollIntoView({block:'nearest'});
   }
   document.addEventListener('visibilitychange',()=>{

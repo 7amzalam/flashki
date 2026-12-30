@@ -1316,9 +1316,13 @@
  "guidePractice": "Beantworte Fragen zuerst laut. Wähle Wörter aus, ergänze fehlende Übersetzungen und speichere die Karten.",
  "suggestVocabulary": "Wörter vorschlagen",
  "selectVocabulary": "Wähle mindestens ein Wort mit Übersetzung.",
- "whatsNew": "Neu in Flashki 1.19.7",
- "newsReview": "Fällige Karten warten auf deine Bewertung der aktuellen Karte. Beim Umdrehen, Wechseln oder Verlassen endet die vorherige Wiedergabe.",
- "newsBudget": "Erst Wiederholungen, dann zufällige neue Karten aus deiner Auswahl mit gemeinsamem Tageslimit.",
- "newsReader": "Speichere Infinitive, wähle Wörter aus eigenen Geschichten und passe die Farben im Lesemodus an.",
- "newsStats": "Übersichtlichere Schwächen und durchsuchbare Übungskarten."
+ "importHere": "Anki-Datei hier importieren",
+ "flattenDuplicate": "Unterstapel hochstufen und Duplikat entfernen",
+ "flattenConfirm": "Unterstapel eine Ebene höher verschieben und das leere Duplikat in den Papierkorb legen? Karten und Lernverlauf bleiben erhalten.",
+ "repeatCollection": "Diese Sammlung wurde bereits importiert. Erneutes Importieren kann Karten duplizieren.",
+ "whatsNew": "Neu in Flashki 1.19.8",
+ "newsReview": "Wähle einen Stapel über seinen Namen oder klappe ihn auf, um einen Unterstapel auszuwählen.",
+ "newsBudget": "Importiere Anki-Dateien direkt über die Schaltfläche neben jedem Stapel.",
+ "newsReader": "Wenn der Hauptstapel dem Ziel entspricht, landen die Unterstapel direkt darin.",
+ "newsStats": "Bearbeite den doppelten inneren Stapel und verschiebe seine Unterstapel eine Ebene höher."
 }

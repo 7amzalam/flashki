@@ -756,6 +756,8 @@ var _imp = { parsed: null, map: null, settings: null, preview: null, lib: null, 
     getEl('apkgCancelBtn').disabled=!!stop;
     getEl('apkgExit').disabled=busy;
     for(const id of ['apkgFileInput','apkgLang','apkgMode','apkgTransferChk','apkgMedia','apkgParent'])getEl(id).disabled=running;
+    getEl('apkgParentButton').parentElement.disabled=running;
+    getEl('apkgParent').parentElement.hidden=busy||phase==='done'||phase==='reverted';
     getEl('apkgInspectBtn').style.display=phase==='error'?'':'none';
     getEl('apkgOpenLibrary').hidden=phase!=='done';
     if(busy)getEl('apkgExit').title='انتظر اكتمال الحفظ';else getEl('apkgExit').title='إغلاق';
@@ -764,27 +766,91 @@ var _imp = { parsed: null, map: null, settings: null, preview: null, lib: null, 
   }
  S.importPhase = importPhase;
 
-  function fillImportParents(id) {
-    const select = getEl(id);
-    const decks = App.state.decks.filter(deck => !deck.deletedAt);
-    const byId = new Map(decks.map(deck => [deck.id, deck]));
-    select.replaceChildren(new Option(App.t('importIndependent'), ''));
-    for (const deck of decks) {
-      const path = [deck.name], seen = new Set([deck.id]);
-      for (let id = deck.parentId; byId.has(id) && !seen.has(id); id = byId.get(id).parentId) {
-        seen.add(id);
-        path.unshift(byId.get(id).name);
+  function fillImportParents(id, selected='') {
+    const select=getEl(id), toggle=getEl(id+'Button'), list=getEl(id+'Tree');
+    const decks=App.state.decks.filter(d=>!d.deletedAt);
+    const nodes=new Map(decks.map(d=>[d.id,{id:d.id,name:d.name.split('::').pop(),kids:[]}]));
+    const paths=App.fullDeckPaths(decks);
+    const byId=new Map(paths.map(d=>[d.id,d])), roots=[], groups=new Map();
+    const seen=new Set(), esc=U.esc;
+    select.replaceChildren(new Option(App.t('importIndependent'),''));
+    for (const deck of paths) {
+      select.add(new Option(deck.name.replaceAll('::',' › '),deck.id));
+      const parent=byId.get(deck.parentId);
+      let siblings=nodes.get(parent?.id)?.kids || roots;
+      // Older collection imports stored some ancestor names only in the Anki path.
+      const relative=parent && deck.name.startsWith(parent.name+'::') ? deck.name.slice(parent.name.length+2) : deck.name;
+      for(const name of relative.split('::').slice(0,-1)){
+        if(!groups.has(siblings))groups.set(siblings,new Map());
+        const level=groups.get(siblings);
+        if(!level.has(name)){
+          const group={name,kids:[]};
+          level.set(name,group);
+          siblings.push(group);
+        }
+        siblings=level.get(name).kids;
       }
-      select.add(new Option(path.join(' › '), deck.id));
+      siblings.push(nodes.get(deck.id));
     }
+    function row(node) {
+      if(seen.has(node))return '';
+      seen.add(node);
+      const name=esc(node.name), kids=node.kids.length;
+      const arrow=kids?'<button type="button" class="dest-arrow" aria-expanded="false" aria-label="'+name+'">'+
+        (node.id==null?'<bdi>'+name+'</bdi>':'')+'</button>':'';
+      const pick=node.id==null?'':'<button type="button" data-destination="'+esc(node.id)+'"><bdi>'+name+'</bdi></button>';
+      return '<div class="dest-row">'+arrow+pick+'</div>'+
+        (kids?'<div class="dest-children" hidden>'+node.kids.map(row).join('')+'</div>':'');
+    }
+    list.innerHTML=row({id:'',name:App.t('importIndependent'),kids:[]})+
+      roots.map(row).join('')+Array.from(nodes.values(),row).join('');
+    function show(open) {
+      list.hidden=!open;
+      toggle.setAttribute('aria-expanded',String(open));
+      if(open) {
+        const active=list.querySelector('[aria-pressed=true]');
+        for(let el=active?.parentElement.parentElement;el && el!==list;el=el.parentElement){
+          el.hidden=false;
+          el.previousElementSibling.querySelector('.dest-arrow').setAttribute('aria-expanded','true');
+        }
+        active?.scrollIntoView({block:'nearest'});
+      }
+    }
+    function sync(){
+      toggle.innerHTML='<bdi>'+esc(select.selectedOptions[0].textContent)+'</bdi>';
+      for(const btn of list.querySelectorAll('[data-destination]'))
+        btn.setAttribute('aria-pressed',String(btn.dataset.destination===select.value));
+      show(false);
+    }
+    toggle.onclick=()=>show(list.hidden);
+    list.onclick=e=>{
+      const btn=e.target.closest('button');
+      if (!btn || select.disabled) return;
+      if (btn.classList.contains('dest-arrow')) {
+        const sub=btn.parentElement.nextElementSibling;
+        sub.hidden=!sub.hidden;
+        btn.setAttribute('aria-expanded',String(!sub.hidden));
+        return;
+      }
+      if(select.value===btn.dataset.destination) show(false);
+      else {
+        select.value=btn.dataset.destination;
+        select.dispatchEvent(new Event('change',{bubbles:true}));
+      }
+      toggle.focus();
+    };
+    select.onchange=sync;
+    select.value=selected;
+    sync();
   }
 
-  function openApkgModal(){
-    if(['saving','undo'].includes(S._apkg.phase))return;
-    fillImportParents('apkgParent');
+  function openApkgModal(parentId=''){
+    if(['saving','scan','undo'].includes(S._apkg.phase))return;
+    if(parentId && !App.state.decks.some(d=>d.id===parentId && !d.deletedAt))return U.toast(App.t('importParentUnavailable'),'error');
+    fillImportParents('apkgParent',parentId);
     S.releasePackage(S._apkg);S._apkg={};
     getEl('apkgFileInput').value='';
-    getEl('apkgFileName').textContent='اختر ملف ‎.apkg من جهازك';
+    getEl('apkgFileName').textContent='اختر ملف ‎.apkg أو ‎.colpkg';
     S.setSelVal('apkgLang',App.state.profile?.targetLang||'de');
     S.setSelVal('apkgMode','skip');
     getEl('apkgTransferChk').checked=false;getEl('apkgMedia').checked=true;getEl('apkgMedia').disabled=false;
@@ -793,6 +859,11 @@ var _imp = { parsed: null, map: null, settings: null, preview: null, lib: null, 
     document.querySelectorAll('.fk-transfer[open]').forEach(x=>x.open=false);
     S.importPhase('pick');showModal('apkgModal');
     getEl('apkgPick').focus();
+    if(parentId){
+      const input=getEl('apkgFileInput');
+      input.oncancel=()=>{if(S._apkg.phase==='pick') S.apkgCancel();};
+      input.click();
+    }else getEl('apkgFileInput').oncancel=null;
   }
  S.openApkgModal = openApkgModal;
 
@@ -814,10 +885,9 @@ var _imp = { parsed: null, map: null, settings: null, preview: null, lib: null, 
     if(['saving','scan','undo','done','reverted'].includes(S._apkg.phase))return;
     const file=getEl('apkgFileInput').files[0]||S._apkg.pendingFile;
     if(!file)return;
-    if(/^collection\.apkg$/i.test(file.name)){
+    if(/^(?:collection\.apkg|.*\.colpkg)$/i.test(file.name)){
       const parent=getEl('apkgParent').value;
-      S.apkgCancel();S.openColpkgModal();S._colpkg.pendingFile=file;
-      getEl('colpkgParent').value=parent;
+      S.apkgCancel();S.openColpkgModal(parent);S._colpkg.pendingFile=file;
       getEl('colpkgFileName').textContent=file.name;
       return S.doColpkgInspect();
     }
@@ -852,10 +922,10 @@ var _imp = { parsed: null, map: null, settings: null, preview: null, lib: null, 
 
   function renderApkgSummary(pkg,rep){
     const c=rep.counts,esc=U.esc;
-    getEl('apkgSummary').innerHTML=[[c.ankiCards,'بطاقة'],[rep.decksPlan.length,'قسم للإضافة'],[S._apkg.skipMedia?0:Object.keys(pkg.mediaMap||{}).length,'ملف وسائط']].map(([n,name])=>'<div><strong>'+n+'</strong>'+name+'</div>').join('');
+    getEl('apkgSummary').innerHTML=[[c.ankiCards,'بطاقة'],[c.decksNew,'قسم للإضافة'],[S._apkg.skipMedia?0:Object.keys(pkg.mediaMap||{}).length,'ملف وسائط']].map(([n,name])=>'<div><strong>'+n+'</strong>'+name+'</div>').join('');
     if(rep.parentDeckId){
       const name=getEl('apkgParent').selectedOptions[0]?.textContent;
-      if(name)getEl('apkgSummary').insertAdjacentHTML('beforeend','<div><strong>↳</strong><bdi>'+esc(name)+'</bdi></div>');
+      if(name)getEl('apkgSummary').insertAdjacentHTML('beforeend','<div class="dest-preview"><bdi>'+esc(name)+'</bdi></div>');
     }
     getEl('apkgCounts').textContent='ملاحظات جديدة '+c.new+'   ·   تحديث '+c.update+'   ·   مكرّرة '+c.duplicate+'   ·   مستبعدة '+c.rejected;
     getEl('apkgSamples').innerHTML=rep.samples.map(s=>'<div><b dir="auto">'+esc(s.term.slice(0,200))+'</b><span dir="auto">'+esc(s.translation.slice(0,230))+'</span></div>').join('');
@@ -919,7 +989,9 @@ var _imp = { parsed: null, map: null, settings: null, preview: null, lib: null, 
   document.addEventListener('click',e=>{
     if(e.target.closest('#apkgPauseBtn')){S.togglePause();return;}
     if(e.target.closest('#apkgOpenLibrary')){
+      const parent=getEl('apkgParent').value;
       S.apkgCancel();App.state.deckSrcFilter='import';getEl('libQuery').value='';App.switchView('decks');
+      if(parent)App.library.reveal(parent);
     }else if(e.target.id==='apkgModal'||e.target.closest('#apkgExit')){e.stopPropagation();if(S._apkg.phase!=='saving')S.apkgCancel();}
   },true);
 
@@ -1108,14 +1180,15 @@ var _imp = { parsed: null, map: null, settings: null, preview: null, lib: null, 
  S._colpkgExp = _colpkgExp;
 
 
-  function openColpkgModal() {
+  function openColpkgModal(parentId='') {
     if (!App.colpkg||S._colpkg.saving) return;
     S._colpkg.pendingFile=null;
     S._colpkg.bytes = null; S._colpkg.name = ''; S._colpkg.pkg = null; S._colpkg.rep = null; S._colpkg.crep = null; S._colpkg.batch = null; S._colpkg.snapshot = null;
     getEl('colpkgFileInput').value = '';
     getEl('colpkgFileName').textContent = '';
     S.setSelVal('colpkgMode', 'separate');
-    fillImportParents('colpkgParent');
+    fillImportParents('colpkgParent',parentId);
+    getEl('colpkgParentButton').parentElement.disabled=false;
     getEl('colpkgParent').disabled=false;
     S.setSelVal('colpkgLang', (App.state.profile || {}).targetLang || 'de');
     getEl('colpkgTransferChk').checked = false;
@@ -1194,7 +1267,7 @@ var _imp = { parsed: null, map: null, settings: null, preview: null, lib: null, 
     var c = crep.counts;
     var kindLabel = pkg.kind === 'colpkg-modern' ? 'COLPKG حديث (zstd)' : (pkg.kind === 'collection-apkg' ? 'collection.apkg القديم (مجموعة كاملة)' : 'COLPKG توافقي');
     const parent=crep.parentDeckId && getEl('colpkgParent')?.selectedOptions?.[0]?.textContent;
-    const destination=parent ? parent+' › '+rep.rootName : App.t(rep.mode==='replace'?'colpkgModeRep':'colpkgModeSep')+' — «'+rep.rootName+'»';
+    const destination=parent || (rep.mode==='replace' ? App.t('colpkgModeRep') : App.t('colpkgModeSep')+' — «'+rep.rootName+'»');
     var summary =
       '<div class="apkg-kv"><b>' + App.t('colpkgKindLbl') + ':</b> ' + U.esc(kindLabel) +
       (pkg.fsrs ? ' — <span style="color:#ef4444">' + App.t('apkgFsrsWarn') + '</span>' : '') + '</div>' +
@@ -1241,6 +1314,7 @@ var _imp = { parsed: null, map: null, settings: null, preview: null, lib: null, 
     if(btn.disabled)return;
     const caption=btn.textContent;
     S._colpkg.saving=true;
+    getEl('colpkgParentButton').parentElement.disabled=getEl('colpkgMode').disabled=true;
     getEl('colpkgCancelBtn').disabled=true;
     btn.disabled = true;
     getEl('colpkgInspectBtn').disabled=true;
@@ -1264,7 +1338,7 @@ var _imp = { parsed: null, map: null, settings: null, preview: null, lib: null, 
       S._colpkg.crep=null;
       getEl('colpkgCommitBtn').style.display='none';
       U.toast(App.t('colpkgCommitFailed')+' · '+App.db.storageMessage(e)+' أعِد فحص الملف.', 'error', 9000);
-    }).then(function () { S._colpkg.saving=false;getEl('colpkgCancelBtn').disabled=false;btn.disabled = false;btn.textContent=caption;getEl('colpkgInspectBtn').disabled=false; });
+    }).then(function () { S._colpkg.saving=false;getEl('colpkgMode').disabled=false;getEl('colpkgParentButton').parentElement.disabled=mode==='replace';getEl('colpkgCancelBtn').disabled=false;btn.disabled = false;btn.textContent=caption;getEl('colpkgInspectBtn').disabled=false; });
   }
  S.doColpkgCommit = doColpkgCommit;
 
@@ -1310,7 +1384,7 @@ var _imp = { parsed: null, map: null, settings: null, preview: null, lib: null, 
     var t = e.target;
     if (t && ['colpkgMode','colpkgParent'].includes(t.id)) {
       colpkgInspectToken++;
-      getEl('colpkgParent').disabled = getEl('colpkgMode').value === 'replace';
+      getEl('colpkgParentButton').parentElement.disabled = getEl('colpkgParent').disabled = getEl('colpkgMode').value === 'replace';
       S._colpkg.crep=null;
       getEl('colpkgCommitBtn').style.display='none';
       getEl('colpkgSummarySection').style.display='none';

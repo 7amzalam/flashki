@@ -918,7 +918,7 @@
 
         // The previous client did not render release notes. Show them once after upgrading.
         try {
-          const key='flashki.whatsNew.1.19.7';
+          const key='flashki.whatsNew.1.19.8';
           const box=document.getElementById('whatsNew');
           if (!localStorage.getItem(key) && (window.__TAURI__ || window.FlashkiAndroid)) {
             if (App.state.profile.onboardingCompletedAt && box?.showModal && !document.querySelector('dialog[open]')) {
