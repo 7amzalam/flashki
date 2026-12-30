@@ -259,36 +259,41 @@
     if (decodedCache.size > DECODED_CAP) decodedCache.delete(decodedCache.keys().next().value);
     return p;
   }
+  let clipGeneration = 0;
   function stopClips() {
-    activeSources.forEach(function (s) { try { s.stop(); } catch (e) {} });
+    clipGeneration++;
+    for (const src of activeSources) {
+      src.onended = null;
+      try { src.stop(); } catch (_) {}
+      try { src.disconnect(); } catch (_) {}
+    }
     activeSources = [];
   }
-  function playClip(blob, batchKey, startSec, durSec, onStatus) {
-    return decodeBatch(batchKey, blob).then(function (buf) {
-      var ctx = getCtx();
+  async function playClip(blob, batchKey, startSec, durSec, onStatus) {
+    const generation = clipGeneration;
+    try {
+      const buf = await decodeBatch(batchKey, blob);
+      // A cancelled request is handled. Returning false would launch fallback speech.
+      if (generation !== clipGeneration) return true;
+      const ctx = getCtx();
       if (!ctx || !buf) return false;
-      if (ctx.state === 'suspended' && ctx.resume) { try { ctx.resume(); } catch (e) {} }
-      try {
-        var src = ctx.createBufferSource();
-        src.buffer = buf;
-        var dur = Math.max(0.15, durSec);
-        if (App.tts && typeof App.tts.cancel === 'function') App.tts.cancel();
-        activeSources.push(src);
-        if (activeSources.length > 8) activeSources = activeSources.slice(-8);
-        if (onStatus) { try { onStatus('play'); } catch (e2) {} }
-        src.onended = function () {
-          var i = activeSources.indexOf(src);
-          if (i >= 0) activeSources.splice(i, 1);
-          if (onStatus) { try { onStatus('end'); } catch (e3) {} }
-        };
-        src.connect(ctx.destination);
-        src.start(0, Math.max(0, startSec), Math.min(dur, Math.max(0.1, buf.duration - startSec)));
-        return true;
-      } catch (e) { return false; }
-    }).catch(function () { return false; });
+      if (ctx.state === 'suspended' && ctx.resume) await ctx.resume();
+      if (generation !== clipGeneration) return true;
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.onended = () => {
+        activeSources = activeSources.filter(other => other !== src);
+        src.disconnect();
+        if (generation === clipGeneration && onStatus) { try { onStatus('end'); } catch (_) {} }
+      };
+      src.connect(ctx.destination);
+      src.start(0, Math.max(0, startSec), Math.min(Math.max(0.15, durSec), Math.max(0.1, buf.duration - startSec)));
+      activeSources.push(src);
+      if (onStatus) { try { onStatus('play'); } catch (_) {} }
+      return true;
+    } catch (_) { return generation !== clipGeneration; }
   }
 
-  /* ═════════ تشغيل من سجل القصة: كلمة / جملة / القصة كاملة ═════════ */
   function pickOccurrence(entry, normWord, hint) {
     if (!entry || !entry.words) return null;
     var occ = entry.words[normWord];
@@ -312,7 +317,10 @@
     if (!occ) return Promise.resolve(false);
     var batchKey = entry.batches[occ.bi || 0];
     if (!batchKey) return Promise.resolve(false);
+    App.tts.cancel();
+    const generation = clipGeneration;
     return getBatchBlob(batchKey).then(function (blob) {
+      if (generation !== clipGeneration) return true;
       if (!blob) return false;
       return playClip(blob, batchKey, occ.s, occ.d, onStatus);
     });
@@ -329,7 +337,10 @@
     if (!srec) return Promise.resolve(false);
     var batchKey = entry.batches[srec.bi || 0];
     if (!batchKey) return Promise.resolve(false);
+    App.tts.cancel();
+    const generation = clipGeneration;
     return getBatchBlob(batchKey).then(function (blob) {
+      if (generation !== clipGeneration) return true;
       if (!blob) return false;
       return playClip(blob, batchKey, srec.s, srec.d, onStatus);
     });
@@ -339,9 +350,12 @@
   function playStoryFull(storyRef, onStatus) {
     var entry = mapGet(storyKeyOf(storyRef));
     if (!entry || !entry.batches || !entry.batches.length) return Promise.resolve(false);
+    App.tts.cancel();
+    const generation = clipGeneration;
     var keys = entry.batches.slice();
     if (keys.length === 1) {
       return getBatchBlob(keys[0]).then(function (blob) {
+        if (generation !== clipGeneration) return true;
         if (!blob) return false;
         if (App.tts && App.tts.playAudioBlob) { App.tts.playAudioBlob(blob, onStatus); return true; }
         return false;
@@ -350,9 +364,11 @@
     var i = 0;
     if (onStatus) { try { onStatus('partial'); } catch (e0) {} }
     function next() {
+      if (generation !== clipGeneration) return;
       if (i >= keys.length) { if (onStatus) { try { onStatus('end'); } catch (e) {} } return; }
       var idx = i++;
       getBatchBlob(keys[idx]).then(function (blob) {
+        if (generation !== clipGeneration) return;
         if (!blob) { if (onStatus) { try { onStatus('error'); } catch (e2) {} } return; }
         playClip(blob, keys[idx], 0, 3600, function (ev) {
           if (ev === 'end') next();

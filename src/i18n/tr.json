@@ -1317,7 +1317,7 @@
  "suggestVocabulary": "Kelime öner",
  "selectVocabulary": "Çevirisi olan bir kelime seçin.",
  "whatsNew": "Flashki 1.19.7 yenilikleri",
- "newsReview": "Geri dönen kartlar mevcut kartın değerlendirilmesini bekler.",
+ "newsReview": "Geri dönen kartlar mevcut kartın değerlendirilmesini bekler. Kartı çevirirken, değiştirirken veya çıkarken önceki ses durur.",
  "newsBudget": "Önce tekrarlar, sonra ortak günlük limite göre seçimden rastgele yeni kartlar.",
  "newsReader": "Fiilleri mastar olarak kaydedin, kendi hikâyelerinizden kelimeler seçin ve renkleri ayarlayın.",
  "newsStats": "Daha net zayıf noktalar ve aranabilir alıştırma kartları."

@@ -183,6 +183,7 @@
     var p = App.state.profile || {};
     var card = App.state.session && App.state.session.queue[App.state.session.idx];
     /* 1) حقل lang على البطاقة يفوز دائماً (إن كان محدداً) */
+    if (card && side === 'back' && p.nativeLang) return p.nativeLang;
     if (card && card.lang) return card.lang;
     /* 2) كشف Unicode من النص */
     var detected = U.detectTextLang(text);
@@ -204,6 +205,18 @@
 
   /* ═════════ محرك Edge TTS (WebSocket → MP3) ═════════ */
   var edgeAudio = null;
+  // Playback is exclusive. A stale synthesis may fill the cache, never start a player.
+  let playback = 0;
+  let objectUrl = null;
+  function stopPlayer() {
+    const player = edgeAudio;
+    edgeAudio = null;
+    if (player) {
+      player.onended = player.onerror = null;
+      try { player.pause(); player.removeAttribute('src'); player.load(); } catch (_) {}
+    }
+    if (objectUrl) { URL.revokeObjectURL(objectUrl); objectUrl = null; }
+  }
 
   /* ─── أندرويد: تفضيل أصوات الهاتف الحقيقية (أوفلاين) حسب إعداد المستخدم ─── */
   var IS_ANDROID = !!(window.FlashkiAndroid && typeof window.FlashkiAndroid.ttsSynthesize === 'function');
@@ -409,35 +422,21 @@
   }
 
   function playBlob(blob) {
+    stopPlayer();
     try {
-      if (edgeAudio) {
-        try {
-          edgeAudio.onended = null;
-          edgeAudio.onerror = null;
-          edgeAudio.pause();
-        } catch (e) {}
-      }
-      var url = URL.createObjectURL(blob);
-      edgeAudio = new Audio(url);
-      edgeAudio.onended = function () {
-        URL.revokeObjectURL(url);
-        notify('end');
+      objectUrl = URL.createObjectURL(blob);
+      const player = edgeAudio = new Audio(objectUrl);
+      const finish = event => {
+        if (player !== edgeAudio) return;
+        stopPlayer();
+        notify(event);
       };
-      edgeAudio.onerror = function () {
-        URL.revokeObjectURL(url);
-        notify('error');
-      };
-      var pr = edgeAudio.play();
-      if (pr && pr.then) {
-        pr.then(function () {
-          notify('play');
-        }).catch(function () {
-          notify('error');
-        });
-      } else {
-        notify('play');
-      }
-    } catch (e) { notify('error'); }
+      player.onended = () => finish('end');
+      player.onerror = () => finish('error');
+      Promise.resolve(player.play()).then(() => {
+        if (player === edgeAudio) notify('play');
+      }, () => finish('error'));
+    } catch (_) { stopPlayer(); notify('error'); }
   }
 
   /* ═════════ fallback: Web Speech + Google TTS ═════════ */
@@ -453,31 +452,20 @@
         var clean = String(text || '').slice(0, 190).trim();
         if (!clean) return reject(new Error('empty'));
         var url = 'https://translate.google.com/translate_tts?ie=UTF-8&tl=' + encodeURIComponent(langCode) + '&client=tw-ob&q=' + encodeURIComponent(clean);
-        if (edgeAudio) {
-          try {
-            edgeAudio.onended = null;
-            edgeAudio.onerror = null;
-            edgeAudio.pause();
-          } catch (e) {}
-        }
-        edgeAudio = new Audio(url);
-        edgeAudio.onended = function () { notify('end'); resolve(); };
-        edgeAudio.onerror = function () { notify('error'); reject(new Error('audio err')); };
-        var pr = edgeAudio.play();
-        if (pr && pr.then) {
-          pr.then(function () {
-            notify('play');
-          }).catch(function (e) {
-            notify('error'); reject(e);
-          });
-        } else {
-          notify('play');
-        }
+        stopPlayer();
+        const player = edgeAudio = new Audio(url);
+        player.onended = () => { if (player === edgeAudio) { stopPlayer(); notify('end'); } resolve(); };
+        player.onerror = () => reject(new Error('audio err'));
+        Promise.resolve(player.play()).then(() => {
+          if (player === edgeAudio) notify('play');
+        }, reject);
       } catch (e) { notify('error'); reject(e); }
     });
   }
 
   function webSpeak(text, langCode) {
+    const request = playback;
+    stopPlayer();
     try {
       window.speechSynthesis.cancel();
       var u = new SpeechSynthesisUtterance(String(text));
@@ -487,19 +475,20 @@
       var pref = voices.filter(function (v) { return v.lang.toLowerCase().indexOf(langCode) === 0; });
       if (pref[0]) u.voice = pref[0];
       u.rate = rateNum(langCode);
-      u.onstart = function () { webActive = true; notify('play'); };
-      u.onend = function () { webActive = false; notify('end'); };
-      u.onerror = function () { webActive = false; notify('error'); };
+      u.onstart = function () { if (request !== playback) return; webActive = true; notify('play'); };
+      u.onend = function () { if (request !== playback) return; webActive = false; notify('end'); };
+      u.onerror = function () { if (request !== playback) return; webActive = false; notify('error'); };
       window.speechSynthesis.speak(u);
     } catch (e) { notify('error'); }
   }
 
-  function fallbackSpeak(text, langCode) {
+  function fallbackSpeak(text, langCode, request) {
+    if (request !== playback) return;
     if (String(text || '').length > 180) {
       webSpeak(text, langCode);
     } else {
       speakGoogleTts(text, langCode).catch(function () {
-        webSpeak(text, langCode);
+        if (request === playback) webSpeak(text, langCode);
       });
     }
   }
@@ -566,13 +555,6 @@
     return App.tts.edgeSpeak(text, voice);
   }
 
-  /* سلسلة الشبكة عند فشل أصوات الهاتف تماماً: Edge → Google TTS → Web Speech */
-  function networkSpeak(text, voice, langCode) {
-    return App.tts.edgeSpeak(text, voice).catch(function () {
-      return fallbackSpeak(text, langCode);
-    });
-  }
-
   /* ─── المحرك الأصلي أندرويد: نداء غير حاجب + عودة عبر callback ─── */
   var nativePending = {};
   var nativeSeq = 0;
@@ -621,27 +603,26 @@
      الآن: أول طلب يفتح الاتصال والثاني ينتظر نفس الوعد — اتصال واحد،
      وفاتورة واحدة، وبلا سباق كتابة في الكاش. */
   var inFlight = {}; /* key → Promise<blob> */
-  function getOrMakeBlob(text, voice, kind, refId) {
+  function getOrMakeBlob(text, voice, kind, refId, cacheChecked = false) {
     var t = String(text || '').trim();
     if (!t) return Promise.reject(new Error('empty'));
     var rate = ratePct(voice);
     var key = cacheKeyOf(voice, rate, t);
     if (inFlight[key]) return inFlight[key];
-    var p;
-    if (!(App.db && App.db.audioCacheGet)) {
-      p = synthesizeBlobRaw(t, voice).then(function (blob) { memPut(key, blob); return blob; });
-    } else {
-      p = App.db.audioCacheGet(key).then(function (row) {
-        if (row && row.audio_b64) {
-          var b = b64ToBlob(row.audio_b64);
-          if (b) { memPut(key, b); return b; }
-        }
-        return synthesizeBlobRaw(t, voice).then(function (blob) {
-          memPut(key, blob);
-          return saveCacheRow(key, kind || 'card', refId || null, voice, rate, t, blob).then(function () { return blob; });
-        });
-      });
-    }
+    // A foreground request has already checked SQLite and the segment registry.
+    // Hand the player its result without waiting for the cache write.
+    var p = (async () => {
+      if (!cacheChecked && App.db?.audioCacheGet) {
+        const row = await App.db.audioCacheGet(key);
+        const cached = row?.audio_b64 && b64ToBlob(row.audio_b64);
+        if (cached) { memPut(key, cached); return cached; }
+      }
+      const blob = await synthesizeBlobRaw(t, voice);
+      memPut(key, blob);
+      const stored = saveCacheRow(key, kind || 'card', refId || null, voice, rate, t, blob);
+      if (!cacheChecked) await stored;
+      return blob;
+    })();
     p = p.then(function (blob) { delete inFlight[key]; return blob; }, function (e) { delete inFlight[key]; throw e; });
     inFlight[key] = p;
     return p;
@@ -660,12 +641,12 @@
 
   /* تشغيل من سجل التجميع (speech.js) إن وُجد — تشغيل مقطع من ملف مجمّع
      بلا أي اتصال جديد (نفس الملف يشغّل القصة والجملة والكلمة) */
-  function playFromRegistry(key, onStatus) {
+  function playFromRegistry(key, onStatus, request) {
     if (!(App.speech && App.speech.getSegmentClip)) return Promise.resolve(false);
     var clip = App.speech.getSegmentClip(key);
     if (!clip) return Promise.resolve(false);
     return App.speech.getBatchBlob(clip.b).then(function (blob) {
-      if (!blob) return false;
+      if (!blob || request !== playback) return false;
       return App.speech.playClip(blob, clip.b, clip.s, clip.d, onStatus);
     });
   }
@@ -675,74 +656,52 @@
   function speak(text, side, onStatus, onBlob) {
     if (!text) return;
     cancel();
+    const request = playback;
+    const current = () => request === playback;
     statusCallback = onStatus || null;
     notify('loading');
-    var lang = resolveLang(text, side || 'front');
-    var voice = voiceFor(lang);
-    App.tts.lastCall = { text: String(text).slice(0, 60), side: side || 'front', lang: lang, voice: voice, ts: Date.now() }; /* تشخيص */
+    if (!current()) return;
+    const lang = resolveLang(text, side || 'front');
+    const voice = voiceFor(lang);
+    const rate = ratePct(voice);
+    const key = cacheKeyOf(voice, rate, String(text).trim());
+    App.tts.lastCall = {text:String(text).slice(0,60),side:side||'front',lang,voice,ts:Date.now()};
     function deliver(blob) {
-      if (blob && typeof onBlob === 'function') { try { onBlob(blob); } catch (e) {} }
-      playBlob(blob);
+      if (!blob || !current()) return;
+      if (typeof onBlob === 'function') { try { onBlob(blob); } catch (_) {} }
+      if (current()) playBlob(blob);
     }
-    var rate = ratePct(voice);
-    var key = cacheKeyOf(voice, rate, String(text));
-    /* 1) الذاكرة — فوري تماماً */
-    var mem = memCache.get(key);
+    const mem = memCache.get(key);
     if (mem) { deliver(mem); return; }
 
-    /* 1.5) أندرويد — الإعداد 'phone' فقط يبدأ بأصوات الهاتف (أوفلاين وفوراً):
-            الافتراضي auto و'edge' يستخدمان صوت مايكروسوفت فقط (انظر synthesizeBlobRaw)،
-            وعند تعذره ينتقل إلى Google TTS ثم نطق المتصفح — نفس سلوك سطح المكتب تماماً. */
-    var eng = enginePref();
-    if (IS_ANDROID && eng === 'phone' && nativeCovers(lang)) {
-      nativeSynthesize(String(text), voice).then(function (blob) {
-        memPut(key, blob);
-        saveCacheRow(key, 'speak', null, voice, rate, String(text), blob);
-        deliver(blob);
-      }).catch(function () {
-        /* توليد الملف فشل (محرك/لغة/جهاز) — النطق المباشر أضمن على الجهاز */
-        nativeSpeakDirect(String(text), voice).catch(function () {
-          return networkSpeak(String(text), voice, lang).then(function (blob) {
+    async function playRequest() {
+      if (IS_ANDROID && enginePref() === 'phone' && nativeCovers(lang)) {
+        try {
+          const blob = await nativeSynthesize(String(text), voice);
+          memPut(key, blob);
+          saveCacheRow(key, 'speak', null, voice, rate, String(text), blob);
+          deliver(blob);
+        } catch (_) {
+          if (!current()) return;
+          try { await nativeSpeakDirect(String(text), voice); }
+          catch (_) {
+            if (!current()) return;
+            const blob = await App.tts.edgeSpeak(String(text), voice);
             memPut(key, blob);
             deliver(blob);
-          });
-        });
-      });
-      return;
-    }
-
-    /* عند تعذر توليد مايكروسوفت (بلا شبكة مثلاً) — نفس السلسلة على كل الأجهزة:
-       Google TTS → نطق المتصفح. أصوات الهاتف لا تدخل هنا إلا بإعداد 'phone' صراحة. */
-    function nativeFallback() {
-      return fallbackSpeak(text, lang);
-    }
-
-    /* 2) قاعدة البيانات (التحميل المسبق) — فوري بلا شبكة
-       2.5) المهمة 12: سجل التجميع — مقطع من ملف مجمّع (من التهيئة المسبقة)
-            بلا أي اتصال جديد: نفس ملف القصة يشغّل البطاقة/الكلمة المرتبطة */
-    var dbp = (App.db && App.db.audioCacheGet) ? App.db.audioCacheGet(key) : Promise.resolve(null);
-    dbp.then(function (row) {
-      if (row && row.audio_b64) {
-        var b = b64ToBlob(row.audio_b64);
-        if (b) { memPut(key, b); deliver(b); return; }
+          }
+        }
+        return;
       }
-      return playFromRegistry(key, onStatus).then(function (played) {
-        if (played) return;
-        /* 3) توليد الآن عبر الدمج الموحد (المهمة 12) — طلب متزامن مطابق = اتصال واحد */
-        return getOrMakeBlob(String(text), voice, 'speak', null).then(function (blob) {
-          if (typeof onBlob === 'function') { try { onBlob(blob); } catch (e) {} }
-          playBlob(blob);
-        }).catch(function () { nativeFallback(); });
-      });
-    }).catch(function () {
-      playFromRegistry(key, onStatus).then(function (played) {
-        if (played) return;
-        return getOrMakeBlob(String(text), voice, 'speak', null).then(function (blob) {
-          if (typeof onBlob === 'function') { try { onBlob(blob); } catch (e) {} }
-          playBlob(blob);
-        }).catch(function () { nativeFallback(); });
-      });
-    });
+      let row;
+      try { row = await App.db?.audioCacheGet?.(key); } catch (_) {}
+      if (!current()) return;
+      const cached = row?.audio_b64 && b64ToBlob(row.audio_b64);
+      if (cached) { memPut(key, cached); deliver(cached); return; }
+      if (await playFromRegistry(key, onStatus, request) || !current()) return;
+      deliver(await getOrMakeBlob(String(text), voice, 'speak', null, true));
+    }
+    playRequest().catch(() => fallbackSpeak(text, lang, request));
   }
 
   function b64ToBlob(b64) {
@@ -755,27 +714,23 @@
   }
 
   function cancel() {
+    playback++;
     statusCallback = null;
     webActive = false;
-    if (edgeAudio) {
-      try {
-        edgeAudio.onended = null;
-        edgeAudio.onerror = null;
-        edgeAudio.pause();
-      } catch (e) {}
-    }
+    stopPlayer();
+    App.audio?.stop?.();
     /* المهمة 12: قطع المقاطع المشغّلة من Web Audio (خريطة القصة المجمّعة) */
     if (App.speech && typeof App.speech.stopClips === 'function') {
       try { App.speech.stopClips(); } catch (e) {}
     }
-    if (IS_ANDROID) {
+    if (IS_ANDROID && Object.keys(directPending).length) {
       /* قطع النطق المباشر الجاري على المحرك الأصلي */
       try { if (typeof window.FlashkiAndroid.ttsStop === 'function') window.FlashkiAndroid.ttsStop(); } catch (e) {}
       var ids = Object.keys(directPending);
       for (var i = 0; i < ids.length; i++) {
         var p = directPending[ids[i]];
         delete directPending[ids[i]];
-        if (p && !p.started) { try { p.reject(new Error('cancelled')); } catch (e) {} }
+        if (p) p.resolve();
       }
     }
     if (webSpeechSupported()) {
@@ -791,9 +746,10 @@
   function playAudioBlob(blob, onStatus) {
     if (!blob) return;
     cancel();
+    const request = playback;
     statusCallback = onStatus || null;
     notify('loading');
-    playBlob(blob);
+    if (request === playback) playBlob(blob);
   }
 
   /* يُستدعى من boot — لم تعد تملأ قائمة صوت واحد؛ توافقية مع الكود القديم */

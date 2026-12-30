@@ -79,7 +79,7 @@ export function manifest(folder,publicKey,requireMac=false){
       platforms['darwin-'+arch+'-app']=mac;
     }
   }
-  return {version,notes:version==='1.19.7'?'ثبات البطاقة حتى التقييم، وأولوية للمستحق مع حصة يومية متوازنة وخلط الجديد. أضفنا مصدر الفعل ومفردات القصص اليدوية وإرشادات القراءة وحسّنّا التدريب ونقاط الضعف.':'Flashki '+version,pub_date:new Date().toISOString(),platforms};
+  return {version,notes:version==='1.19.7'?'إيقاف تداخل أصوات البطاقات والجمل. ثبات البطاقة حتى التقييم، وأولوية للمستحق مع حصة يومية متوازنة وخلط الجديد. أضفنا مصدر الفعل ومفردات القصص اليدوية وإرشادات القراءة وحسّنّا التدريب ونقاط الضعف.':'Flashki '+version,pub_date:new Date().toISOString(),platforms};
 }
 
 if (process.argv[1] && import.meta.url===pathToFileURL(resolve(process.argv[1])).href){

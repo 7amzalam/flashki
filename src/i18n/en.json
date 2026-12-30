@@ -1332,7 +1332,7 @@
  "suggestVocabulary": "Suggest words from the story",
  "selectVocabulary": "Select at least one word with a translation.",
  "whatsNew": "What’s new in Flashki 1.19.7",
- "newsReview": "Returning cards wait until you grade the current card.",
+ "newsReview": "Returning cards wait until you grade the current card. Old audio stops when you flip, move on or leave.",
  "newsBudget": "Reviews come first, then random new cards from your selection within a shared daily limit.",
  "newsReader": "Save German infinitives, pick words from manual stories and adjust colors in the reader.",
  "newsStats": "Clearer weak points and searchable practice cards."

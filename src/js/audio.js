@@ -140,40 +140,38 @@
 
   /* (+15) صوت واحد في كل لحظة: playSource يتتبع العنصر الحالي، وstop يوقفه —
      تُستدعى عند القلب والانتقال بين البطاقات كي لا يتداخل صوت قديم مع جديد */
-  var _currentSrc = null;
-  let mediaRequest=0;
+  let currentPlayer = null, mediaRequest = 0, ownedUrl = null;
   function stopSource() {
     mediaRequest++;
-    if (!_currentSrc) return;
-    try {
-      _currentSrc.pause();
-      try { _currentSrc.currentTime = 0; } catch (e2) {}
-    } catch (e) {}
-    _currentSrc = null;
+    const player = currentPlayer;
+    currentPlayer = null;
+    if (player) {
+      player.onended = player.onerror = null;
+      try { player.pause(); player.removeAttribute('src'); player.load(); } catch (_) {}
+    }
+    if (ownedUrl) { URL.revokeObjectURL(ownedUrl); ownedUrl = null; }
   }
 
-  function playSource(source) {
+  async function playSource(source, fallback) {
     if (!source) return;
-    try {
-      stopSource(); /* التشغيل الجديد يوقف القديم */
-      if(App.deckMedia?.ref(source)){
-        const request=mediaRequest;
-        return App.deckMedia.load(source).then(url=>{if(request===mediaRequest)playSource(url);}).catch(e=>App.util.toast(e.message,'error'));
-      }
-      if (typeof source === 'string') {
-        var a = new Audio(source);
-        _currentSrc = a;
-        a.play().catch(function (e) { console.warn('Audio play failed', e); });
-      } else if (source instanceof Blob) {
-        var url = URL.createObjectURL(source);
-        var a2 = new Audio(url);
-        a2.onended = function () { URL.revokeObjectURL(url); if (_currentSrc === a2) _currentSrc = null; };
-        _currentSrc = a2;
-        a2.play().catch(function (e) { console.warn('Audio play failed', e); });
-      }
-    } catch (e) {
-      console.warn('playSource error', e);
+    App.tts?.cancel?.();
+    stopSource();
+    const request = mediaRequest;
+    function failed(error) {
+      if (request !== mediaRequest) return;
+      stopSource();
+      if (fallback) fallback();
+      else App.util.toast(error.message, 'error');
     }
+    try {
+      if (App.deckMedia?.ref(source)) source = await App.deckMedia.load(source);
+      if (request !== mediaRequest) return;
+      if (source instanceof Blob) source = ownedUrl = URL.createObjectURL(source);
+      const player = currentPlayer = new Audio(source);
+      player.onended = () => { if (request === mediaRequest) stopSource(); };
+      player.onerror = () => failed(new Error(App.state.lang === 'ar' ? 'تعذّر تشغيل الصوت' : 'Audio unavailable'));
+      await player.play();
+    } catch (error) { failed(error); }
   }
 
   App.audio = { supported: supported, toggle: toggle, play: play, clear: clear, attach: attach, playSource: playSource, stop: stopSource };

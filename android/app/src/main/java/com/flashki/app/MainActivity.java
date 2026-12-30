@@ -98,6 +98,9 @@ public class MainActivity extends Activity {
     private CountDownLatch synthLatch;
     /* نطق مباشر: معرف النداء الجاري + هل بدأ فعلاً (يُبلَّغ لـJS) */
     private final Object speakCbLock = new Object();
+    // Independent of ttsLock, which may be waiting on a long synthesis to file.
+    private final Object playbackLock = new Object();
+    private long playbackGeneration;
     private String speakCbId;
     private volatile boolean speakStarted;
 
@@ -391,7 +394,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void ttsStop() {
-            try { if (tts != null) tts.stop(); } catch (Exception ignored) {}
+            stopPlayback();
         }
 
         /** HTTP POST أصلي بلا قيود CORS — طلبات Gemini تمر حتمية عبره لأن الويب
@@ -507,7 +510,9 @@ public class MainActivity extends Activity {
               فشل المحرك أو اللغة غير متوفرة. ── */
         @JavascriptInterface
         public void ttsSpeakDirect(final String text, final String localeHint, final String ratePct, final String callbackId) {
-            new Thread(() -> speakDirectNative(text, localeHint, ratePct, callbackId), "flashki-tts-direct").start();
+            final long request;
+            synchronized (playbackLock) { request = ++playbackGeneration; }
+            new Thread(() -> speakDirectNative(text, localeHint, ratePct, callbackId, request), "flashki-tts-direct").start();
         }
 
         /* حالة نطق الهاتف: جاهزية + عدد الأصوات + اللغات المغطاة فعلياً
@@ -743,7 +748,14 @@ public class MainActivity extends Activity {
 
     /* ── النطق المباشر: تشغيل عبر المحرك بدون توليد ملف ── */
 
-    private void speakDirectNative(String text, String localeHint, String ratePct, String cbId) {
+    private void stopPlayback() {
+        synchronized (playbackLock) {
+            playbackGeneration++;
+            try { if (tts != null) tts.stop(); } catch (Exception ignored) {}
+        }
+    }
+
+    private void speakDirectNative(String text, String localeHint, String ratePct, String cbId, long request) {
         ensureTts();
         boolean ok = false;
         synchronized (ttsLock) {
@@ -769,11 +781,14 @@ public class MainActivity extends Activity {
                 }
                 if (setRes != TextToSpeech.LANG_MISSING_DATA && setRes != TextToSpeech.LANG_NOT_SUPPORTED) {
                     tts.setSpeechRate(rateFromPct(ratePct));
-                    synchronized (speakCbLock) { speakCbId = cbId; speakStarted = false; }
-                    android.os.Bundle params = new android.os.Bundle();
-                    params.putCharSequence(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, cbId);
-                    int r = tts.speak(text, TextToSpeech.QUEUE_FLUSH, params, cbId);
-                    ok = (r == TextToSpeech.SUCCESS);
+                    synchronized (playbackLock) {
+                        if (request != playbackGeneration) return;
+                        synchronized (speakCbLock) { speakCbId = cbId; speakStarted = false; }
+                        android.os.Bundle params = new android.os.Bundle();
+                        params.putCharSequence(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, cbId);
+                        int r = tts.speak(text, TextToSpeech.QUEUE_FLUSH, params, cbId);
+                        ok = (r == TextToSpeech.SUCCESS);
+                    }
                 }
             }
         }
@@ -1112,7 +1127,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         /* وفر البطارية: إيقاف كل مؤقتات/رسم الويب فيو بالخلفية + قطع النطق */
-        try { if (tts != null) tts.stop(); } catch (Exception ignored) {}
+        stopPlayback();
         if (webView != null) {
             webView.onPause();
             webView.pauseTimers();

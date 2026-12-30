@@ -65,6 +65,7 @@
        والإحصائيات تُضاء عبر مجموعة «اليوم» كي يبقى شريط التنقل مختصراً وسليماً */
     var CARDS_GROUP = { decks: 1, browse: 1, search: 1 };
     if (view === 'cards') view = 'decks';
+    if (App.state.lastView === 'study' && view !== 'study') App.study.cancelAllAudio();
     if (App.state.session?.atSummary && view!=='session-end'){
       App.study._stopTimer();
       App.state.session=null;
@@ -477,27 +478,31 @@
       try { App.tts.cancel(); } catch (e) {}
       try { App.audio.stop(); } catch (e2) {}
     },
-    playWordAudio: function (card) {
+    playWordAudio: function (card, back = false, side = 'front') {
       if (!card) return;
-      if (card.audioFront) { App.audio.playSource(card.audioFront); return; }
-      if (App.tts.supported() && card.front) App.tts.speak(card.front, 'front');
+      const source = back ? card.audioBack : card.audioFront;
+      const text = back ? card.back : card.front;
+      const speak = () => { if (text && App.tts.supported()) App.tts.speak(text, side); };
+      if (source) App.audio.playSource(source, speak);
+      else speak();
     },
-    /* (+26) أُزيلت دالة نطق المعنى مع زرها المكرر من الواجهة (زر واحد فقط
-       على الخلف بطلب صاحب المشروع) — لا انطق تلقائي للمعنى/العربية أبداً كما كان */
     playExampleAudio: function (card) {
-      if(App.deckMedia?.example(card))return;
-      if (card && card.example && App.tts.supported()) App.tts.speak(card.example, 'front');
+      const speak = () => {
+        if (card?.example && App.tts.supported()) App.tts.speak(card.example, 'front');
+        else App.study.playWordAudio(card, (card.direction === 'n2t') !== !!card.displaySwapped);
+      };
+      if (!App.deckMedia?.example(card, speak)) speak();
     },
     flip: function () {
       var f = U.getEl('flashCard');
       var s = App.state.session;
-      if (!f || !s || s.atSummary || !s.queue[s.idx]) return;
+      if (!f || !s || s.rateBusy || s.dictation?.active || s.atSummary || !s.queue[s.idx]) return;
+      App.study.cancelAllAudio();
       /* قلب غير محدود في الاتجاهين: الوجه الخلفي ← الأمامي ← الخلفي... */
       if (f.classList.contains('flipped')) {
         f.classList.remove('flipped');
         U.getEl('rateRow').classList.remove('show');
         var fwBack = U.getEl('flipWrap'); if (fwBack) fwBack.style.display = '';
-        App.study.cancelAllAudio(); /* (+15) أوقف كل الصوت عند العودة للسؤال */
         requestAnimationFrame(App.render.fitFrontWord);
         return;
       }
@@ -505,12 +510,7 @@
       U.getEl('rateRow').classList.add('show');
       var fwShow = U.getEl('flipWrap'); if (fwShow) fwShow.style.display = 'none';
       var card = s.queue[s.idx];
-      if (App.state.settings.autoTts) {
-        /* (+15) عند الكشف: المثال الألماني مرة واحدة إن وُجد؛ إن لم يوجد والاتجاه
-           إنتاجي (وجه الكشف هو لغة الهدف) يُنطق اللفظ. المعنى لا يُنطق تلقائياً. */
-        if (card.example) App.study.playExampleAudio(card);
-        else if (s.dir === 'reverse') App.study.playWordAudio(card);
-      }
+      if (App.state.settings.autoTts) App.study.playExampleAudio(card);
     },
 
     rate: function (rating) {
@@ -652,6 +652,7 @@
       var u = s.lastUndo;
       if (u.pending) return; /* الكتابة لم تكتمل بعد */
       if (u.idx < 0 || s.idx !== u.idx + 1) return; /* آخر حدث فقط وبطابور لم يتغير */
+      App.study.cancelAllAudio();
       s.rateBusy = true;
       App.store.undoLastReview(u).then(function () {
         /* العدادات: الحدث الملغى يخرج من التدريب */
@@ -758,6 +759,10 @@
   };
 
   /* ---------- boot ---------- */
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && App.state.lastView === 'study') App.study.cancelAllAudio();
+  });
+
   /* بذور العرض التجريبي: تُحمَّل ديناميكياً فقط عند ?demo=1 — الإنتاج يبدأ فارغاً 100% */
   function maybeSeedDemo() {
     if (location.search.indexOf('demo=1') < 0) return Promise.resolve();

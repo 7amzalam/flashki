@@ -823,9 +823,8 @@ function updateStoriesToggleUi() {
         if (t.closest('#dictAudioBtn')) {
           e.preventDefault();
           d16.promptMode = (d16.promptMode === 'audio') ? 'meaning' : 'audio';
-          if (d16.promptMode === 'audio') App.dictation.playPromptAudio(d16);
-          else App.study.cancelAllAudio();
           App.render.renderDictation();
+          if (d16.promptMode === 'audio') App.dictation.playPromptAudio(d16);
           return;
         }
         if (t.closest('#dictSelfYes')) { e.preventDefault(); App.handlers.dictationSelf(true); return; }
@@ -846,14 +845,7 @@ function updateStoriesToggleUi() {
         if (s && s.queue[s.idx]) {
           var card = s.queue[s.idx];
           var blob = card.audioBack || card.audioFront;
-          if (blob) {
-            try {
-              var url = URL.createObjectURL(blob);
-              var a = new Audio(url);
-              a.onended = function () { URL.revokeObjectURL(url); };
-              a.play();
-            } catch (err) {}
-          }
+          if (blob) App.audio.playSource(blob);
         }
         return;
       }
@@ -927,12 +919,9 @@ function updateStoriesToggleUi() {
         var ss = App.state.session;
         if (ss && ss.queue[ss.idx]) {
           var cur = ss.queue[ss.idx];
-          if (ss.dir === 'reverse') {
-            if (cur.audioBack) App.audio.playSource(cur.audioBack);
-            else App.tts.speak(cur.back, 'back');
-          } else {
-            App.study.playWordAudio(cur);
-          }
+          const reverse = ss.dir === 'reverse';
+          const targetOnPrompt = (cur.direction !== 'n2t') !== !!cur.displaySwapped;
+          App.study.playWordAudio(cur, reverse, targetOnPrompt !== reverse ? 'front' : 'back');
         }
         return;
       }
@@ -940,7 +929,8 @@ function updateStoriesToggleUi() {
       if (t.closest('#backWordAudioBtn')) {
         e.preventDefault();
         var sw = App.state.session;
-        if (sw && sw.queue[sw.idx]) App.study.playWordAudio(sw.queue[sw.idx]);
+        const termCard = sw?.queue[sw.idx];
+        if (termCard) App.study.playWordAudio(termCard, (termCard.direction === 'n2t') !== !!termCard.displaySwapped);
         return;
       }
       /* (+15) إظهار/إخفاء ترجمة المثال */

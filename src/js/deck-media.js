@@ -196,10 +196,10 @@
       return {...m,media};
     });
   }
-  function example(card){
+  function example(card, fallback){
     const m=A.state.meanings?.find(v=>v.id===card?.meaningId);
     if(!m?.media?.audioExample)return false;
-    A.audio.playSource(m.media.audioExample);return true;
+    A.audio.playSource(m.media.audioExample, fallback);return true;
   }
   A.deckMedia={stage,ref,load,portable,restore:data=>scoped(()=>restore(data)),expand,example,scoped,compact};
 })(window.App);

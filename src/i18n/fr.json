@@ -1317,7 +1317,7 @@
  "suggestVocabulary": "Suggérer des mots",
  "selectVocabulary": "Sélectionnez un mot avec sa traduction.",
  "whatsNew": "Nouveautés de Flashki 1.19.7",
- "newsReview": "Les cartes attendent votre évaluation avant de revenir.",
+ "newsReview": "Les cartes attendent votre évaluation avant de revenir. Le son précédent s’arrête au retournement, au changement de carte ou à la sortie.",
  "newsBudget": "Révisions puis nouvelles cartes aléatoires de la sélection avec une limite commune.",
  "newsReader": "Enregistrez les infinitifs, choisissez des mots de vos histoires et réglez les couleurs du lecteur.",
  "newsStats": "Points faibles plus lisibles et recherche de cartes d’entraînement."

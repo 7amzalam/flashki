@@ -1017,7 +1017,7 @@
     if (fwDict) fwDict.style.display = 'none';
     var waitEl = U.getEl('relearnWait');
     if (waitEl) waitEl.style.display = 'none';
-    App.tts.cancel();
+    App.study.cancelAllAudio();
     updateUndoBtn();
 
     /* التقدم يثبت على موضع البطاقة الحالية حتى إنهاء التمرين */
@@ -1128,7 +1128,7 @@
     if (rateRow) rateRow.classList.remove('show');
     var fwReset = U.getEl('flipWrap');
     if (fwReset) fwReset.style.display = '';
-    App.tts.cancel();
+    App.study.cancelAllAudio();
     /* المهمة 03: إخفاء شاشة الانتظار + زر التراجع يظهر فقط لآخر حدث قابل للرجوع */
     var waitEl = U.getEl('relearnWait');
     if (waitEl) waitEl.style.display = 'none';
@@ -1344,9 +1344,9 @@
        لهذه البطاقة في هذه الجلسة (لا إعادة عند التراجع أو إعادة العرض نفسها).
        الاتجاه الإنتاجي (reverse) بلا صوت تلقائي — لا يُكشف الحل بالصوت */
     var shownKey = card.id + ':' + s.idx + ':' + (s.startedAt || 0);
-    if (App.state.settings.autoTts && s.dir !== 'reverse' && App.study && App.study._shownAudioKey !== shownKey) {
+    if (App.state.lastView === 'study' && App.state.settings.autoTts && showPromptAsTerm && App.study._shownAudioKey !== shownKey) {
       App.study._shownAudioKey = shownKey;
-      App.study.playWordAudio(card);
+      App.study.playWordAudio(card, s.dir === 'reverse');
     }
   }
 
