@@ -1722,6 +1722,7 @@
       if (engSel) engSel.value = (s.ttsEngine === 'phone' || s.ttsEngine === 'edge') ? s.ttsEngine : 'auto';
     }
     U.getEl('dailyNewInput').value = s.dailyNew;
+    U.getEl('balanceDaily').checked = s.balanceDaily !== false;
     /* (+24) الوضع التكيفي وميزانية الجلسة */
     var adpT = U.getEl('adaptiveModeToggle');
     if (adpT) adpT.classList.toggle('on', !!s.adaptiveMode);
@@ -2003,23 +2004,7 @@
       if (App.handlers.initReaderSurface) App.handlers.initReaderSurface(textEl, story.id || null);
     }
 
-    var vocabSection = U.getEl('storiesVocabSection');
-    var vocabContainer = U.getEl('storiesViewVocab');
-    if (story.vocabulary && story.vocabulary.length) {
-      if (vocabSection) vocabSection.style.display = 'block';
-      if (vocabContainer) {
-        var isTargetRtlVocab = (p.targetLang === 'ar' || p.targetLang === 'ur' || p.targetLang === 'fa');
-        var isNativeRtlVocab = (p.nativeLang === 'ar' || p.nativeLang === 'ur' || p.nativeLang === 'fa');
-        vocabContainer.innerHTML = story.vocabulary.map(function (w) {
-          return '<div class="story-vocab-card">' +
-            '<div class="vocab-word-target" dir="' + (isTargetRtlVocab ? 'rtl' : 'ltr') + '"><strong>' + U.esc(w.word) + '</strong></div>' +
-            '<div class="vocab-word-meaning" dir="' + (isNativeRtlVocab ? 'rtl' : 'ltr') + '">' + U.esc(w.meaning || '') + '</div>' +
-          '</div>';
-        }).join('');
-      }
-    } else {
-      if (vocabSection) vocabSection.style.display = 'none';
-    }
+    App.reading?.renderVocabulary(story);
 
     if (App.handlers && App.handlers.applyStoriesViewFontSize) {
       App.handlers.applyStoriesViewFontSize();

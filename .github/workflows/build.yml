@@ -45,7 +45,7 @@ jobs:
           python3 -m pip install playwright==1.62.0
           python3 -m playwright install --with-deps chromium
           node tests/task27_tests.cjs --src .
-          for suite in transfer_ui reader_progress reader_bundle update15 import18 learning perf18 landing18 deck_tree192 background193 end193 grammar_stats194 followup_decks smart_grammar; do
+          for suite in transfer_ui reader_progress reader_bundle update15 import18 learning perf18 landing18 deck_tree192 background193 end193 grammar_stats194 followup_decks smart_grammar hotfix197; do
             python3 "tests/$suite.py" || exit 1
           done
       - uses: dtolnay/rust-toolchain@stable
@@ -215,6 +215,9 @@ jobs:
           message="Windows · Linux · Android · macOS Universal"
           if [[ "$MAC_MODE" == preview ]]; then
             message="$message — macOS preview is ad hoc signed, not notarized by Apple, and may be blocked by Gatekeeper. No Mac auto-update."
+          fi
+          if [[ "$GITHUB_REF_NAME" == v1.19.7 ]]; then
+            message="$(jq -r '.notes' publish/latest.json)"$'\n\n'"$message"
           fi
           if gh release view "$GITHUB_REF_NAME" --json isDraft --jq '.isDraft' >draft-state; then
             grep -qx true draft-state || { echo 'Already published. Use a new version.'; exit 1; }

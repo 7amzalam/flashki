@@ -909,6 +909,7 @@ async function buildLegacyDbBytes(T0ms) {
       const t = await bootApp({ freshDb: true });
       const A = t.App, clock = t.clock;
       clock.value = T0MS;
+      A.state.settings.balanceDaily = false; // Independent new-card limit
       await setQuota(A, 6, 20); /* حصة متبقية = 14 */
       await seedDeckWithCards(A, 'dkA', 'ألماني أساسي', new Array(5).fill({}), 10, T0MS);
       await seedDeckWithCards(A, 'dkB', 'ألماني متقدم', new Array(3).fill({}), 14, T0MS + 1000);
@@ -941,6 +942,7 @@ async function buildLegacyDbBytes(T0ms) {
       const t = await bootApp({ freshDb: true });
       const A = t.App, clock = t.clock;
       clock.value = T0MS;
+      A.state.settings.balanceDaily = false; // Independent new-card limit
       await setQuota(A, 17, 20); /* حصة متبقية = 3 */
       const specs = [];
       for (let i = 0; i < 5; i++) specs.push({});

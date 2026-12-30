@@ -16,7 +16,7 @@
 /* اختبار تطويري فقط: ?android=1 يحاكي جسر أندرويد في متصفح سطح المكتب (dev-android-stub.js) */
 if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/dev-android-stub.js"><\/script>');
 </script>
-<link rel="stylesheet" href="css/reading.css?v=77"><link rel="stylesheet" href="css/learn.css?v=77"><link rel="stylesheet" href="css/workspace.css?v=80"></head>
+<link rel="stylesheet" href="css/reading.css?v=77"><link rel="stylesheet" href="css/learn.css?v=77"><link rel="stylesheet" href="css/workspace.css?v=81"></head>
 <body class="sand">
 <script>
 /* إقلاع الثيم وحجم الخط المتزامن — قبل أول رسم (لا وميض): كاش localStorage يُكتب مع كل تغيير،
@@ -83,7 +83,7 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
       <div class="topbar-actions">
         <!-- البحث: أيقونة مكبر فقط — الضغط يفتح صفحة البحث (لا يظهر في عرض القصص) -->
         <!-- أدوات القارئ: تعليقات + إعدادات القارئ — تظهران فقط عند قراءة قصة -->
-        <button type="button" class="btn-ghost btn-sm icon-btn reader-only" id="readerCommentsBtn" data-i18n-title="readerComments" title="تعليقات القصة" aria-label="تعليقات القصة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button>
+        <button type="button" class="btn-ghost btn-sm icon-btn reader-only" id="readerCommentsBtn" data-i18n-title="readerGuide" title="تعليمات القراءة" aria-label="تعليمات القراءة" aria-controls="readerCommentsPanel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.5 12 14M12 17h.01"/></svg></button>
         <button type="button" class="btn-ghost btn-sm icon-btn reader-only" id="readerGearBtn" data-i18n-title="readerSettings" title="إعدادات القارئ — الخط والعرض والترجمة والتعديل" aria-label="إعدادات القارئ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
         <button type="button" class="btn-ghost btn-sm icon-btn" id="focusToggleBtn" title="وضع التركيز (F)" data-i18n-title="focusMode" aria-label="وضع التركيز" data-i18n-aria="focusMode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
         <!-- السمات الثلاث: أبيض عاجي / رملي / أسود ليلي — تظهر في كل العروض -->
@@ -208,6 +208,14 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
         <div class="stories-reader-container" id="viewStoriesReader" style="display:none">
           <!-- (+19) لوحة خيارات القراءة: السمة (عاجي/رملي/ليلي) والخط والتكبير والتباعد وعرض العمود والتركيز وإخفاء السجل -->
           <div class="reader-panel" id="readerPanel" style="display:none">
+            <div class="reader-panel-row"><label for="readerColors" data-i18n="germanColors"></label><input id="readerColors" type="checkbox" role="switch"></div>
+            <div class="reader-panel-row"><label for="readerGrammarMode" data-i18n="grammarMode"></label><select id="readerGrammarMode" class="select-style">
+              <option value="normal" data-i18n="grammarNormal">العادي</option>
+              <option value="learning" data-i18n="grammarLearning">التعلّم</option>
+              <option value="test" data-i18n="grammarTest">الاختبار</option>
+              <option value="progressive" data-i18n="grammarProgressive">التدريجي</option>
+            </select></div>
+            <div class="reader-panel-sep"></div>
             <div id="rxThemes" class="theme-chip-group"></div><div class="reader-panel-title" data-i18n="readerSettings">إعدادات القارئ</div>
             
             
@@ -240,16 +248,28 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
             <div class="reader-panel-row"><button type="button" class="stories-tool-btn wide" id="readerExportBtn" data-i18n-title="exportMd" title="تصدير القصة بصيغة Markdown">
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
               <span data-i18n="exportMd">تصدير MD</span></button></div>
-          </div>
-
-          <!-- (+19) لوحة التعليقات: تُخزن في meta القصة داخل المكتبة الدائمة -->
-          <div class="reader-panel reader-comments" id="readerCommentsPanel" style="display:none">
+            <details class="reader-notes"><summary data-i18n="readerComments"></summary>
             <div class="reader-comments-list" id="readerCommentsList"></div>
             <div class="reader-comment-add">
               <textarea id="readerCommentInput" rows="2" data-i18n-placeholder="readerCommentPh" placeholder="ملاحظة على موضع القراءة الحالي…"></textarea>
               <button type="button" class="stories-tool-btn save" id="readerCommentAddBtn"><span data-i18n="save">حفظ</span></button>
             </div>
+            </details>
           </div>
+          <aside class="reader-panel" id="readerCommentsPanel" style="display:none">
+            <h3 data-i18n="readerGuide"></h3>
+            <p data-i18n="guideWord"></p>
+            <div class="reader-key" dir="ltr">
+              <b class="de-der">der</b><b class="de-die">die</b><b class="de-das">das</b><b class="de-plural">die (Pl.)</b>
+            </div>
+            <p data-i18n="guideArticles"></p>
+            <div class="reader-key" dir="ltr">
+              <span><b class="de-prefix">auf</b>stehen</span><span><b class="de-reflexive">sich</b> freuen</span>
+              <span>warten <b class="de-preposition">auf</b></span><b class="de-modal">kann</b><b class="de-auxiliary">hat</b>
+            </div>
+            <p data-i18n="guideVerbs"></p>
+            <p data-i18n="guidePractice"></p>
+          </aside>
 
           <!-- 1. منطقة القصة الرئيسية (القصة المستهدفة أو الترجمة بالجمل) -->
           <div class="story-read-card reader-surface" id="storiesTargetCard">
@@ -312,6 +332,7 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
           <div class="story-read-card vocab-card" id="storiesVocabSection">
             <div class="story-card-header">
               <span class="story-card-badge vocab" data-i18n="storyVocab">مفردات من القصة</span>
+              <button type="button" class="btn-ghost btn-sm" id="storySuggest" data-i18n="suggestVocabulary"></button>
             </div>
             <div class="story-vocab-grid" id="storiesViewVocab"></div>
           </div>
@@ -341,7 +362,7 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
           <div class="stories-bottom-actions">
             <button type="button" class="btn-primary" id="storiesExtractAllCardsBtn" style="margin-inline-start:auto;">
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20"/></svg>
-              <span data-i18n="storyConvertAll">تحويل القصة بالكامل إلى بطاقات</span>
+              <span data-i18n="storyConvertAll">حفظ الكلمات المحددة كبطاقات</span>
             </button>
           </div>
         </div>
@@ -882,6 +903,7 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
         <div class="settings-block">
           <h3><svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg> <span data-i18n="reviewPrefs">تفضيلات المراجعة</span></h3>
           <div class="settings-row"><div><div class="settings-row-label" data-i18n="dailyNew">حد البطاقات الجديدة يومياً</div></div><input type="number" id="dailyNewInput" value="20" style="width:80px;padding:9px 12px;background:var(--surface-2);border:1px solid var(--border);border-radius:9px;font-size:13px;text-align:center;outline:none;color:var(--text)" /></div>
+          <label class="settings-row"><span><strong data-i18n="balanceDaily"></strong><small class="settings-row-sub" data-i18n="balanceDailyHint"></small></span><input id="balanceDaily" type="checkbox" checked></label>
           <!-- (+24) ميزانية الجلسة الزمنية + الوضع التكيفي -->
           <div class="settings-row"><div><div class="settings-row-label" data-i18n="sessionBudgetMin">ميزانية الجلسة الزمنية (دقائق)</div><div class="settings-row-sub" data-i18n="sessionBudgetMinHint">تُستعمل مع زر «جلسة بميزانية» في الأقسام — التقدير من متوسط زمن نوع السؤال في سجلك، والمؤجّل لا يُسجّل نجاحاً</div></div><input type="number" id="sessionBudgetInput" min="1" max="240" value="20" style="width:80px;padding:9px 12px;background:var(--surface-2);border:1px solid var(--border);border-radius:9px;font-size:13px;text-align:center;outline:none;color:var(--text)" /></div>
           <div class="settings-row"><div><div class="settings-row-label" data-i18n="adaptiveMode">الوضع التكيفي مع القصص</div><div class="settings-row-sub" data-i18n="adaptiveModeHint">اختياري: يقترح تعبيرات ضعيفة مرتبطة بموضوع القصة ويقترح تدريب فراغات في سياق جديد — محلي بلا شبكة ولا صوت ولا مساس بمواعيد البطاقات</div></div><div class="toggle" id="adaptiveModeToggle"></div></div>
@@ -1175,11 +1197,18 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
     <dl id="deVerbFields"></dl>
     <button type="button" id="deVerbTranslate" class="btn-ghost btn-sm" data-i18n="grammarTranslateWord" hidden>ترجمة الكلمة</button>
   </section>
+  <dialog id="whatsNew" aria-labelledby="whatsNewTitle">
+    <img src="assets/app-icon-btn.png" width="56" height="56" alt="">
+    <h2 id="whatsNewTitle" data-i18n="whatsNew"></h2>
+    <ul><li data-i18n="newsReview"></li><li data-i18n="newsBudget"></li><li data-i18n="newsReader"></li><li data-i18n="newsStats"></li></ul>
+    <form method="dialog"><button class="btn-primary" data-i18n="close"></button></form>
+  </dialog>
   <dialog id="startupUpdate" aria-labelledby="startupUpdateTitle" aria-describedby="startupUpdateText">
     <img alt="" src="assets/app-icon-btn.png" width="64" height="64">
     <div dir="ltr" id="startupUpdateVersion"></div>
     <h2 id="startupUpdateTitle" data-i18n="updateAvailable">تحديث متاح</h2>
     <p id="startupUpdateText" data-i18n="updatePromptText"></p>
+    <p id="startupReleaseNotes" dir="auto" hidden></p>
     <div id="updatePackages" hidden>
       <p id="updateDetected"></p>
       <button type="button" class="btn-ghost" id="updateOther" aria-expanded="false" aria-controls="updateChoice" data-i18n="updateDifferentSystem">لدي نظام آخر</button>
@@ -1511,7 +1540,7 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
 
 <script src="vendor/sql-wasm.js"></script>
 <script src="js/util.js?v=77"></script>
-<script src="js/i18n.js?v=77"></script>
+<script src="js/i18n.js?v=81"></script>
 <script src="js/lang.js?v=77"></script>
 <script src="js/lang/de.js?v=77"></script>
 <script src="js/local-disk.js?v=77"></script>
@@ -1520,7 +1549,7 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
 <script src="vendor/ts-fsrs.umd.js?v=1"></script>
 <script src="js/srs.js?v=77"></script>
 <script src="js/fsrs.js?v=77"></script>
-<script src="js/store.js?v=80"></script>
+<script src="js/store.js?v=81"></script>
 <script src="js/txio.js?v=77"></script>
 <script src="js/apkg.js?v=79"></script>
 <script src="js/apkg-export.js?v=77"></script>
@@ -1533,30 +1562,30 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
 <script src="js/ai-models.js?v=77"></script>
 <script src="js/ai.js?v=77"></script>
 <script src="js/md.js?v=77"></script>
-<script src="js/german-colors.js?v=80"></script>
+<script src="js/german-colors.js?v=81"></script>
 <script src="js/german-rules.js?v=77"></script>
 <script src="js/dictation.js?v=77"></script>
 <script src="js/diagnostics.js?v=77"></script>
 <script src="js/adaptive.js?v=77"></script>
 <script src="js/experiments.js?v=77"></script>
-<script src="js/render.js?v=80"></script>
+<script src="js/render.js?v=81"></script>
 <script src="js/handlers-decks.js?v=77"></script>
-<script src="js/handlers-stories.js?v=77"></script>
+<script src="js/handlers-stories.js?v=81"></script>
 <script src="js/handlers-import-export.js?v=79"></script>
-<script src="js/handlers-settings.js?v=79"></script>
-<script src="js/handlers-study.js?v=80"></script>
+<script src="js/handlers-settings.js?v=81"></script>
+<script src="js/handlers-study.js?v=81"></script>
 <script src="js/handlers.js?v=77"></script>
 <script src="js/platform-android.js?v=77"></script>
 <script src="vendor/fzstd.js"></script>
-<script src="js/reading.js?v=80"></script>
-<script src="js/library.js?v=79"></script>
+<script src="js/reading.js?v=81"></script>
+<script src="js/library.js?v=81"></script>
 <script src="js/layout.js?v=77"></script>
 <script src="js/polish.js?v=77"></script>
-<script src="js/learn.js?v=79"></script>
+<script src="js/learn.js?v=81"></script>
 <script src="js/vault.js?v=77"></script>
 <script src="js/story-work.js?v=77"></script>
 <script src="js/deck-media.js?v=77"></script>
 <script src="js/shelf.js?v=77"></script>
-<script src="js/app.js?v=80"></script>
+<script src="js/app.js?v=81"></script>
 </body>
 </html>

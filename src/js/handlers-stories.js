@@ -521,7 +521,7 @@ function generateStoryAi() {
         var card = {
           id: U.uid(),
           deckId: resolvedDeckId,
-          front: res.front || word,
+          front: App.reading?.storyVerb(st,word,sentence||fallbackSentence)?.front || res.front || word,
           back: res.back || '',
           example: res.example || fallbackSentence || sentence || '',
           exampleTranslation: res.exampleTranslation || fallbackTrans || '',
@@ -613,7 +613,10 @@ function generateStoryAi() {
     var p = App.state.profile || {};
     var storyTitle = (story.title || '').trim() || (App.t('storiesTitle') || 'قصة تفاعلية');
 
-    if (story.vocabulary && story.vocabulary.length > 0) {
+    const selected=App.reading?.selectedVocabulary?.(story);
+    if(selected && !selected.length){U.toast(App.t('selectVocabulary'),'info');return;}
+    const vocabulary=selected||story.vocabulary;
+    if (vocabulary?.length) {
       var btn = getEl('storiesExtractAllCardsBtn');
       var oldHtml = btn ? btn.innerHTML : '';
       if (btn) {
@@ -623,7 +626,7 @@ function generateStoryAi() {
 
       S.ensureStoryDeck(storyTitle).then(function (resolvedDeckId) {
         var now = Date.now();
-        var existingFronts = {};
+        var existingFronts = Object.create(null);
         App.state.cards.forEach(function (c) {
           if (c.deckId === resolvedDeckId && !c.deletedAt) {
             existingFronts[(c.front || '').toLowerCase().trim()] = true;
@@ -634,12 +637,12 @@ function generateStoryAi() {
         var pairs = (story.sentences && story.sentences.length) ? story.sentences : (App.render && App.render.pairStorySentences ? App.render.pairStorySentences(story) : []);
 
         var newCards = [];
-        story.vocabulary.forEach(function (v) {
+        vocabulary.forEach(function (v) {
           if (!v || !v.word) return;
           var cleanWord = v.word.trim();
-          if (existingFronts[cleanWord.toLowerCase()]) return;
-
-          var matchPair = S.findBestSentencePair(cleanWord, pairs);
+          var matchPair = v.example ? {target:v.example,native:v.native} : S.findBestSentencePair(cleanWord, pairs);
+          cleanWord=App.reading?.storyVerb(story,cleanWord,matchPair?.target)?.front||cleanWord;
+          if (!v.meaning?.trim() || existingFronts[cleanWord.toLowerCase()]) return;
 
           var card = {
             id: U.uid(),
@@ -649,7 +652,7 @@ function generateStoryAi() {
             example: matchPair ? (matchPair.target || '').trim() : '',
             exampleTranslation: matchPair ? (matchPair.native || '').trim() : '',
             source:'story', tags: ['story', storyTitle],
-            lang: p.targetLang || 'de',
+            lang: story.meta?.targetLang || p.targetLang || 'de',
             cefr: p.cefrLevel || 'B1',
             srs: App.srs.newState(now),
             createdAt: now,
@@ -665,12 +668,8 @@ function generateStoryAi() {
           return;
         }
 
-        var saveOps = newCards.map(function (c) {
-          App.state.cards.push(c);
-          return App.store.saveCard(c);
-        });
-
-        return Promise.all(saveOps).then(function () {
+        return App.store.saveStoryCards(newCards).then(function (saved) {
+          App.state.cards.push(...saved);
           if (App.precache) newCards.forEach(function (nc) { App.precache.enqueueCard(nc); });
           App.render.renderAll();
           closeModal('storyResultModal');
@@ -684,18 +683,9 @@ function generateStoryAi() {
       return;
     }
 
-    /* Fallback if story has no vocabulary array */
-    closeModal('storyResultModal');
-    S.switchView('add');
-    document.querySelector('.add-tab[data-tab="ai"]')?.click();
-    S.setAiMode('cards');
-    getEl('aiText').value = story.story;
-    S.updateAiCount();
-    if (story.title) {
-      if (!App.aiResultMeta) App.aiResultMeta = {};
-      App.aiResultMeta.deckTitle = story.title;
-    }
-    S.generateAi(true);
+    getEl('storySuggest')?.click();
+    getEl('storiesVocabSection')?.scrollIntoView({block:'start'});
+    U.toast(App.t('selectVocabulary'),'info');
   }
  S.storyToCards = storyToCards;
 
@@ -1125,7 +1115,7 @@ var READER_KEY = 'flashki_reader_v1';
     el.style.display = show ? 'block' : 'none';
     var other = getEl(id === 'readerPanel' ? 'readerCommentsPanel' : 'readerPanel');
     if (other && show) other.style.display = 'none';
-    if (show && id === 'readerCommentsPanel') S.refreshReaderComments();
+    if (show && id === 'readerPanel') S.refreshReaderComments();
   }
  S.panelToggle = panelToggle;
 

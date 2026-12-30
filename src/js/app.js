@@ -150,7 +150,14 @@
     if (view === 'study') { if (App.state.session) App.render.renderStudyCard(); }
     else if (view === 'settings') App.render.renderSettings();
     else if (view === 'decks') App.render.renderDecks();
-    else if (view === 'home') App.render.renderHome();
+    else if (view === 'home') {
+      App.render.renderHome();
+      if(App.engine.name()==='fsrs' && App.state.reviewsLoaded===false && App.state.cards.length){
+        App.store.ensureReviews().then(()=>{
+          if(App.state.lastView==='home')App.render.renderHome();
+        }).catch(()=>{});
+      }
+    }
     else if (view === 'browse') App.render.renderBrowse(0);
     else if (view === 'search') App.render.renderSearch();
     else if (view === 'add') App.render.renderDeckSelects();
@@ -199,54 +206,85 @@
       pool = App.state.cards.slice();
     }
     pool = pool.filter(function (c) { return !c.deletedAt && (!opts.source || opts.source === 'all' || App.library.source(c) === opts.source); }); /* استبعاد المحذوف */
-    var active = pool.filter(function (c) {
-      /* استبعاد المعلّق (حالة srs المعلقة أو تعليق مؤقت مستقبلي)
-         والمهمة 04: السؤال المحبوس (أخّرته شقيقته اليوم كي لا تكشف إجابته) */
-      return !(c.srs && c.srs.status === 'suspended') && !(c.suspendedUntil && c.suspendedUntil > now)
-        && !(c.holdUntil && c.holdUntil > now);
-    });
-    const due=[], freshAll=[];
-    for(const c of active){
-      const effective=App.engine.effectiveSrs(c);
-      if(effective.status==='new')freshAll.push(c);
-      else if(effective.due<=now)due.push(c);
-    }
-    var ni = App.state.newIntro || { count: 0 };
-    if (ni.date && ni.date !== U.todayKey(now)) ni = {count:0};
-    var rawQuota = Number(App.state.settings.dailyNew);
-    var quota = (isFinite(rawQuota) && rawQuota >= 0) ? rawQuota : 20;
-    var remaining = Math.max(0, quota - (ni.count || 0));
-    /* (+31b) الملف الأم (شجرة أقسام): الجديدة تُوزَّع بالتبادل الدائري على الأقسام
-       الفرعية قبل حصّة اليوم — جلسة الأم تتعلم مزيجاً عادلاً من كل الجزر، لا جزيرة
-       واحدة أيام متتالية (ترتيب الإنشاء يجمع كل بطاقات الجزيرة 01 أولاً). داخل كل
-       قسم يبقى ترتيب الإنشاء، والقسم المفرد و«المراجعة الموحدة» (all) كما هما. */
-    var orderedFresh = freshAll;
-    var freshAllowed;
-    if (subtree && subtree.length > 1) {
-      var byDeck31 = {};
-      freshAll.forEach(function (c) { (byDeck31[c.deckId] || (byDeck31[c.deckId] = [])).push(c); });
-      var deckOrder31 = App.state.decks.filter(function (d) { return byDeck31[d.id]; }).map(function (d) { return d.id; });
-      var interleaved31 = [], round31 = 0, added31 = true;
-      while (added31) {
-        added31 = false;
-        for (var oi31 = 0; oi31 < deckOrder31.length; oi31++) {
-          var arr31 = byDeck31[deckOrder31[oi31]];
-          if (round31 < arr31.length) { interleaved31.push(arr31[round31]); added31 = true; }
+    const eligible = c => !c.deletedAt && c.srs?.status !== 'suspended' &&
+      !(c.suspendedUntil > now) && !(c.holdUntil > now);
+    const active = pool.filter(eligible);
+    const due = [], freshAll = [], resumed = [];
+    const ni = App.state.newIntro?.date === U.todayKey(now) ? App.state.newIntro : {count:0};
+    const introduced = new Set(ni.ids || []);
+    const rawQuota = Number(App.state.settings.dailyNew);
+    const quota = Number.isFinite(rawQuota) && rawQuota >= 0 ? Math.floor(rawQuota) : 20;
+    const balanced = App.state.settings.balanceDaily !== false;
+    const midnight = new Date(now);
+    midnight.setHours(0,0,0,0);
+    let reserved = 0, listeningDeferred = 0;
+    // Count each previously learned card once, even after grading or switching trees.
+    if (balanced) {
+      for (const card of App.state.cards) {
+        if (card.deletedAt || introduced.has(card.id)) continue;
+        if (card.lastReviewAt >= +midnight && card.lastReviewAt <= now) {
+          reserved++;
+        } else if (eligible(card) && (card.skill !== 'listening' || card.audioFront)) {
+          const state = App.engine.effectiveSrs(card);
+          if (state.status !== 'new' && state.due <= now) reserved++;
         }
-        round31++;
       }
-      orderedFresh = interleaved31;
-      freshAllowed = orderedFresh.slice(0, remaining);
-    } else {
-      freshAllowed = freshAll.slice(0, remaining); /* الأولى بترتيب الإنشاء — حصة الجديد تُحترم حتى لقسم منفرد */
     }
+    const remaining = Math.max(0, quota - (ni.count || 0) - reserved);
+    for (const c of active) {
+      const effective=App.engine.effectiveSrs(c);
+      if (c.skill === 'listening' && !c.audioFront) {
+        if (effective.status === 'new' || effective.due <= now) listeningDeferred++;
+        continue;
+      }
+      if (effective.status === 'new') {
+        if (introduced.has(c.id)) resumed.push(c);
+        else freshAll.push(c);
+      } else if (effective.due <= now) due.push(c);
+    }
+    // Draw across roots first, then across branches, before truncating to today's budget.
+    function distribute(items, groupBy) {
+      const groups = new Map();
+      for (const item of items) {
+        const key = groupBy(item);
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(item);
+      }
+      let buckets = U.shuffle([...groups.values()]);
+      const result = [];
+      while (buckets.length) {
+        for (const bucket of buckets) result.push(bucket.pop());
+        buckets = buckets.filter(bucket => bucket.length);
+      }
+      return result;
+    }
+    let orderedFresh = freshAll;
+    if (opts.randomize && remaining && freshAll.length) {
+      const parents = new Map(App.state.decks.map(d=>[d.id,d.parentId]));
+      const roots = new Map();
+      function rootOf(card) {
+        let id = card.deckId;
+        if (roots.has(id)) return roots.get(id);
+        const seen = new Set();
+        while (parents.get(id) && !seen.has(id)) {
+          seen.add(id);
+          id = parents.get(id);
+        }
+        roots.set(card.deckId,id);
+        return id;
+      }
+      const mixed = distribute(U.shuffle(freshAll), card=>card.deckId);
+      orderedFresh = subtree ? mixed : distribute(mixed,rootOf);
+    }
+    const freshAllowed = resumed.concat(orderedFresh.slice(0, remaining));
     return {
       due: due,
       freshAllowed: freshAllowed,
-      freshDeferred: orderedFresh.slice(freshAllowed.length),
+      freshDeferred: orderedFresh.slice(remaining),
       remaining: remaining,
       quota: quota,
       deckTotal: pool.length,
+      listeningDeferred,
       activeTotal: active.length
     };
   };
@@ -275,15 +313,15 @@
       if (!exists) { U.toast(App.t('noCardsYet')); return Promise.resolve(); }
       if (!sel.deckTotal) { U.toast(App.t('noCardsYet')); return Promise.resolve(); }
 
-      // Budget planning uses global skill averages. Ordinary sessions only need their own histories.
-      const scoped=App.state.reviewsLoaded===false&&!budgetMin&&App.db.reviewsFor;
+      // FSRS and budget planning both need the full history across decks.
+      const scoped=App.engine.name()!=='fsrs' && App.state.reviewsLoaded===false&&!budgetMin&&App.db.reviewsFor;
       const history=scoped?App.db.reviewsFor(sel.due.concat(sel.freshAllowed).map(c=>c.id)).then(rows=>{
         if(App.state.reviewsLoaded===false)App.state.reviews=rows;
       }):App.store.ensureReviews();
       return history.then(function () {
         return App.store.getNewIntro().then(function (ni) {
         App.state.newIntro = ni; /* منتصف الليل؟ يصفّر الحصة */
-        sel = App.selectToday({ deckId: deckId, source:opts.source, ids:opts.ids });
+        sel = App.selectToday({ deckId: deckId, source:opts.source, ids:opts.ids, randomize:true });
 
         var userCefr = (App.state.profile && App.state.profile.cefrLevel) || (App.state.settings.cefrLevel) || 'B1';
         function cefrOrder(list) {
@@ -293,18 +331,12 @@
         }
         /* المستحق الآن أولاً — ثم الجديد المسموح فقط (الحصة تُحترم حتى عند فتح قسم منفرد) */
         var due = U.shuffle(sel.due);
-        var fresh = sel.remaining > 0 ? U.shuffle(sel.freshAllowed) : [];
+        var fresh = sel.freshAllowed;
         /* (+15) بطاقات الاستماع بلا صوت جاهز تُؤجّل ولا تُدخل الجلسة — بلا إخفاق:
            اختبار الاستماع يحتاج صوتاً فعلياً (تسجيل/صوت مُجهّز)؛ إن غاب فالبطاقة
            تنتظر حصة أخرى بدل كسر الجلسة أو عرضها صامتة */
-        var listeningDeferred = 0;
-        function withAudio(list) {
-          return list.filter(function (c) {
-            if (c.skill === 'listening' && !c.audioFront) { listeningDeferred++; return false; }
-            return true;
-          });
-        }
-        var dueOk = withAudio(due), freshOk = withAudio(fresh);
+        const listeningDeferred=sel.listeningDeferred;
+        const dueOk=due, freshOk=fresh;
         /* (+24) الميزانية الزمنية (اختيارية): تقدير لكل بطاقة من متوسط زمن نوع السؤال
            في سجل المستخدم نفسه، ثم حزم أول-وافق: المستحق أولاً بالترتيب القائم، ثم
            الجديد في المتبقي فقط — وعند الضيق يُخفّض الجديد أولاً قبل أي مستحق.
@@ -314,9 +346,9 @@
           var cardsById24 = {};
           (App.state.cards || []).forEach(function (c) { cardsById24[c.id] = c; });
           var est24 = App.adaptive.avgMsBySkill(App.state.reviews || [], cardsById24);
-          plan = App.adaptive.planSession({ due: cefrOrder(dueOk), fresh: cefrOrder(freshOk), budgetMs: budgetMin * 60000, est: est24 });
+          plan = App.adaptive.planSession({ due: cefrOrder(dueOk), fresh: freshOk, budgetMs: budgetMin * 60000, est: est24 });
         }
-        var queue = plan ? plan.queue.slice() : cefrOrder(dueOk).concat(cefrOrder(freshOk));
+        var queue = plan ? plan.queue.slice() : cefrOrder(dueOk).concat(freshOk);
         /* المهمة 04 — الاتجاه الملتبس: كلمة بمعنيين (مثل die Bank) تُعرض تارة من الهدف
            وتارة من الأم — بالتناوب على زوجية التكرارات (حتمي وقابل للاختبار)؛
            قلب العرض فقط لا يغير حالة السؤال ولا اتجاهه المحفوظ */
@@ -361,12 +393,12 @@
     },
 
     /* احتساب الحصة عند العرض الأول — لا عند بدء الجلسة (الخروج المبكر لا يستهلك حصة) */
-    markShown: function () {
+    markShown: function (knownNew = false) {
       var s = App.state.session;
       if (!s) return;
       var card = s.queue[s.idx];
       if (!card) return;
-      if (card.srs && card.srs.status !== 'new') return; /* الحصة للجديدة فقط */
+      if (!knownNew && App.engine.effectiveSrs(card).status !== 'new') return; /* الحصة للجديدة فقط */
       s.countedNew = s.countedNew || {};
       if (s.countedNew[card.id]) return;
       var ni = App.state.newIntro || { date: U.todayKey(), count: 0 };
@@ -374,7 +406,6 @@
       ni.ids = ni.ids || [];
       if (ni.ids.indexOf(card.id) >= 0) { s.countedNew[card.id] = 1; return; } /* عُرضت سابقاً اليوم — بلا عد مزدوج */
       ni.ids.push(card.id);
-      if (ni.ids.length > 500) ni.ids = ni.ids.slice(-500);
       ni.count = (ni.count || 0) + 1;
       App.state.newIntro = ni;
       s.countedNew[card.id] = 1;
@@ -382,9 +413,10 @@
     },
 
     /* إعادة إدراج البطاقة المنسية عند حلول موعدها أثناء الجلسة (ساعة الاختبار تعمل معها) */
-    tick: function () {
+    tick: function (betweenCards = false) {
       var s = App.state.session;
       if (!s) return false;
+      if (!betweenCards && s.queue[s.idx]) return false;
       if (s.rateBusy) return false; /* تقييم قيد الكتابة: شكل الطابور لا يتغير حتى تنجح أو تفشل الكتابة */
       /* المهمة 16: تمرين كتابة نشط — لا تغيير في الطابور حتى إنهائه (المنسية تنتظر) */
       if (s.dictation && s.dictation.active) return false;
@@ -402,7 +434,7 @@
         s.atSummary=false;
         App.study.markShown();
         App.switchView('study');
-      }else if (App.state.lastView === 'study' && App.render.renderStudyCard) App.render.renderStudyCard();
+      }
       return true;
     },
 
@@ -416,7 +448,6 @@
         if (s.budgeted && !s.budgetUp && (Date.now() - s.startedAt) >= s.budgetMs) {
           s.budgetUp = true;
           U.toast(App.t('budgetUpToast') || 'انتهت الميزانية الزمنية — تنهي الجلسة بعد البطاقة الحالية', 'info');
-          if (App.render.renderStudyCard) App.render.renderStudyCard();
           return;
         }
         if(s.atSummary){
@@ -496,7 +527,8 @@
       s.rateBusy = true;
       var prevSrs = card.srs;
       var prevUpdatedAt = card.updatedAt;
-      var wasNewIntro = !!(s.countedNew && s.countedNew[card.id]);
+      const isNew = App.engine.effectiveSrs(card).status === 'new';
+      var wasNewIntro = isNew && !!s.countedNew?.[card.id];
       var dur = now - (s.cardShownAt || now);
       /* تراجع واحد — يُلتقط متزامناً كي يظل متاحاً حتى لو اكتمل الطابور الآن؛
          pending تُرفع بعد نجاح الكتابة وتُلغى عند فشلها (حدث فاشل لا يُتراجَع عنه) */
@@ -532,19 +564,23 @@
             });
           });
           if (App.state.session !== s) return; /* خُرج من الجلسة أثناء الكتابة: التقييم محفوظ، ولا تُحدَّث جلسة مغلقة */
-          if(prevSrs?.status==='new'&&!wasNewIntro){
-            App.study.markShown();
+          if(isNew&&!wasNewIntro){
+            App.study.markShown(true);
             if(s.lastUndo)s.lastUndo.wasNewIntro=!!s.countedNew[card.id];
           }
           card.srs = nextSrs;
           card.updatedAt = now;
+          card.lastReviewAt = now;
+          const original = App.state.cards.find(c=>c.id===card.id);
+          if (original && original !== card) Object.assign(original,{srs:nextSrs,updatedAt:now,lastReviewAt:now});
           App.fsrs.invalidate(card.id); /* (+17) الحالة تُشتق من السجل بعد نجاح الكتابة */
           s.ratings.push(rating);
           s.durations.push(dur);
           /* المنسية تعود عند حلول موعدها أثناء الجلسة — التأخير من المحرك المختار (+17) */
-          if (rating === 'again') {
+          const scheduled = App.engine.effectiveSrs(card);
+          if (scheduled.status === 'learning' && scheduled.due - now < 86400000) {
             s.relearn = s.relearn || [];
-            s.relearn.push({ card: card, dueAt: now + App.engine.againDelayMs(card, now) });
+            s.relearn.push({ card, dueAt: scheduled.due });
           }
           /* المهمة 16 — قرار «اكتب أحياناً»: بعد تثبيت التقييم بنجاح (التقييم قبل
              جدولة سؤال الكتابة حصراً) وقبل التقدم للبطاقة التالية. التمرين يبقى على
@@ -597,11 +633,11 @@
         App.study.finish();
         return;
       }
+      if (!s.budgetUp) App.study.tick(true);
       if (s.idx >= s.queue.length) {
         // The last undo record is not a pending card. Close the study face now.
         App.study.finish(true);
       } else {
-        App.study.tick(); /* المنسية حلّ موعدها؟ تدخل قبل التالية */
         App.study.markShown(); /* احتسب البطاقة المعروضة الآن إن كانت جديدة */
         App.render.renderStudyCard();
       }
@@ -634,7 +670,12 @@
         /* الحالة: البطاقة تعود بموضعها وحالتها السابقة */
         s.idx = u.idx;
         var card = s.queue[s.idx];
-        if (card) { card.srs = u.prevSrs; card.updatedAt = u.prevUpdatedAt; }
+        if (card) {
+          const restored = {srs:u.prevSrs, updatedAt:u.prevUpdatedAt, lastReviewAt:u.cardSnap.lastReviewAt};
+          Object.assign(card,restored);
+          const original = App.state.cards.find(c=>c.id===card.id);
+          if (original && original !== card) Object.assign(original,restored);
+        }
         /* المهمة 04 — الشقيقة تعود بمواعيدها وحبسها السابق: لا أثر للتأخير بعد التراجع */
         (u.siblingSnaps || []).forEach(function (sb) {
           App.state.cards.forEach(function (c2) {
@@ -859,13 +900,29 @@
         }
         if((window.__TAURI__?.core?.invoke && !window.FlashkiAndroid) || (window.FlashkiAndroid?.getAppInfo && App.androidHttp?.get)){
           // One non-blocking check per launch, or when connectivity first returns.
-          const check=()=>App.handlers._internal.checkAppUpdate(true);
+          const check=()=>{
+            const news=document.getElementById('whatsNew');
+            if(news?.open)news.addEventListener('close',()=>App.handlers._internal.checkAppUpdate(true),{once:true});
+            else App.handlers._internal.checkAppUpdate(true);
+          };
           if(navigator.onLine===false)window.addEventListener('online',check,{once:true});
           else setTimeout(check,650);
         }
         /* مزامنة منبه المراجعة بعد اكتمال تحميل البطاقات */
         if (App.syncReminders) setTimeout(function () { App.syncReminders(true); }, 1500);
 
+        // The previous client did not render release notes. Show them once after upgrading.
+        try {
+          const key='flashki.whatsNew.1.19.7';
+          const box=document.getElementById('whatsNew');
+          if (!localStorage.getItem(key) && (window.__TAURI__ || window.FlashkiAndroid)) {
+            if (App.state.profile.onboardingCompletedAt && box?.showModal && !document.querySelector('dialog[open]')) {
+              box.onkeydown=e=>e.stopPropagation();
+              box.showModal();
+            }
+            localStorage.setItem(key,'1');
+          }
+        } catch (_) { /* Optional, including when local storage is unavailable. */ }
         /* Onboarding أول مرة فقط */
         if (!App.state.profile.onboardingCompletedAt) {
           setTimeout(function () { App.handlers.openOnboarding(); }, 350);

@@ -224,6 +224,93 @@
       else if(e.target.closest('.rx-token')) word(st,e.target.closest('.rx-token').textContent,part,e.target.closest('.rx-token').dataset.position);
     };
   }
+  function storyVerb(st,raw,sentence,position,analysis){
+    if(!st||(st.meta?.targetLang||st.targetLang||A.state.profile.targetLang)!=='de')return;
+    return A.germanColors.readerVerb(raw,sentence,position,analysis);
+  }
+
+  function suggestions(st){
+    const found=new Map();
+    const german=(st.meta?.targetLang||A.state.profile.targetLang)==='de';
+    const arabic=(st.meta?.nativeLang||A.state.profile.nativeLang)==='ar';
+    const stopWords=new Set('der die das den dem des ein eine einer einen einem eines ich mich mir du dich dir sie wir uns er ihr sich und oder aber auch ist sind hat war auf mit von für aus bei zum zur nach als noch wie nicht nur dass'.split(' '));
+    for(const pair of A.render.pairStorySentences(st)){
+      const sentence=pair.target||'';
+      const grammar=german?A.germanColors.presentation(sentence):null;
+      let position=0;
+      const tokens=[...sentence.matchAll(/[\p{L}\p{M}\p{N}]+(?:[-’'][\p{L}\p{M}\p{N}]+)*/gu)];
+      if(grammar)grammar.readerTokens=tokens;
+      for(const token of tokens){
+        position++;
+        const raw=token[0], k=key(raw);
+        if(k.length<3||/\d/u.test(raw)||(german&&stopWords.has(k)))continue;
+        const verb=grammar&&storyVerb(st,raw,sentence,position,grammar);
+        const word=verb?.front||raw;
+        const candidate=pair.overrides?.[k+'@'+position]||pair.overrides?.[k]||st.wordTranslations?.[k]||
+          st.wordTranslations?.[raw]||(arabic&&verb?.gloss)||'';
+        const meaning=typeof candidate==='string'?candidate.trim():'';
+        const id=key(word);
+        if(!found.has(id)||(!found.get(id).meaning&&meaning)){
+          found.set(id,{word,meaning,example:sentence,native:pair.native||''});
+        }
+      }
+    }
+    return [...found.values()].sort((a,b)=>Number(!!b.meaning)-Number(!!a.meaning));
+  }
+
+  function renderVocabulary(st){
+    const section=$('storiesVocabSection'), grid=$('storiesViewVocab');
+    const manual=st.meta?.workSource==='manual'||st.source==='manual'||!st.vocabulary?.length;
+    // A background translation may re-render this same story while a learner is editing.
+    if(grid.story===st && grid.storyText===st.story && grid.dirty)return;
+    grid.story=st;
+    grid.storyText=st.story;
+    grid.dirty=false;
+    grid.oninput=()=>{grid.dirty=true;};
+    const suggest=$('storySuggest');
+    section.style.display='block';
+    suggest.hidden=!manual;
+    const show=(items,editable)=>{
+      grid.replaceChildren();
+      for(const item of items){
+        if(!item?.word)continue;
+        const row=document.createElement('div');
+        row.className='story-vocab-card';
+        const check=document.createElement('input');
+        check.type='checkbox';
+        check.setAttribute('aria-label',item.word);
+        check.checked=!!item.meaning;
+        check.disabled=!item.meaning;
+        const front=document.createElement('strong');
+        front.dir='auto';front.textContent=item.word;
+        const back=document.createElement(editable?'input':'span');
+        back.dir='auto';
+        if(editable){
+          back.value=item.meaning||'';
+          back.placeholder=A.t('readtranslation');
+          back.setAttribute('aria-label',item.word+' · '+back.placeholder);
+          back.oninput=()=>{check.disabled=!back.value.trim();check.checked=!check.disabled;};
+        }else back.textContent=item.meaning||'';
+        front.onclick=()=>check.click();
+        row.append(check,front,back);
+        row.item=item;
+        grid.append(row);
+      }
+    };
+    show(st.vocabulary||[],manual);
+    suggest.onclick=()=>{
+      const rows=suggestions(st);
+      if(!rows.length){A.util.toast(A.t('selectVocabulary'),'info');return;}
+      show(rows,true);
+      suggest.hidden=true;
+    };
+    A.reading.selectedVocabulary=story=>{
+      if(st!==story||!grid.children.length)return null;
+      return [...grid.children].filter(row=>row.firstChild.checked).map(row=>({
+        ...row.item,meaning:(row.lastChild.value??row.lastChild.textContent).trim()
+      })).filter(row=>row.meaning);
+    };
+  }
   function pendingLabel(st){
     if(A.storyWork?.running?.(st.id))return label('جارٍ ترجمة هذا الجزء…','Translating this part…');
     if(!A.state.settings.apiKey)return App.t('readnoSavedTranslationConfigure');
@@ -236,6 +323,7 @@
     const pop=document.createElement('dialog');active=pop;pop.className='rx-dialog';pop.dir=document.documentElement.dir;
     document.body.append(pop);
     pop.onclose=()=>{if(active===pop)active=null;pop.remove();};
+    const verb=part.grammar && A.germanColors.readerVerb(raw,part.target,position,part.grammar);
     const vocab=(st.vocabulary||[]).find(v=>key(v.word)===key(raw)||key(v.word).replace(/^(der|die|das) /,'')===key(raw));
     const positionKey=key(raw)+'@'+position;
     const gloss=()=>part.overrides?.[positionKey]||part.overrides?.[key(raw)]||st.wordTranslations?.[key(raw)]||st.wordTranslations?.[raw];
@@ -243,6 +331,7 @@
     const meaning=typeof cached==='string'?cached:'';
     const cacheKey=JSON.stringify(part.overrides?.[positionKey]?[part.target,raw,position]:[part.target,raw]);
     let data=st.wordDetails?.[cacheKey]||{front:vocab?.word||raw,back:meaning||vocab?.meaning||'',grammar:part.overrides?.[key(raw)]?'':vocab?.grammar||'',example:part.target,exampleTranslation:part.native};
+    if(verb) data={...data,front:verb.front,back:data.back||((st.meta?.nativeLang||A.state.profile.nativeLang)==='ar'?verb.gloss:'')||''};
     const bookmark=icon('M6 4q0-1 1-1h10q1 0 1 1v17l-6-4-6 4z');
     const btn=(act,title,pic)=>'<button type="button" class="fk-icon" data-rx="'+act+'" title="'+title+'" aria-label="'+title+'">'+pic+'</button>';
     let saving=false;
@@ -272,7 +361,7 @@
         if(!inbound.has(sig)) inbound.set(sig,A.ai.createCardFromWord(raw,part.target).finally(()=>inbound.delete(sig)));
         const result=await inbound.get(sig);
         if(!result.back || st.story!==text || st!==A.state.lastStory)throw Error();
-        data={...result,back:data.back||result.back};
+        data={...result,front:verb?.front||result.front,back:data.back||result.back};
         st.wordDetails=st.wordDetails||{};st.wordDetails[cacheKey]=data;
         st.wordTranslations=st.wordTranslations||{};
         var rawKey=key(raw);
@@ -308,14 +397,14 @@
         if(A.state.cards.some(c=>c.deckId===id && key(c.front)===key(data.front)&&key(c.back)===key(data.back))){
           status(App.t('readalreadySaved'));return;
         }
-        const now=Date.now(),card={id:A.util.uid(),deckId:id,front:data.front,back:data.back,source:'story',tags:['story',String(st.id||'')],example:part.target,exampleTranslation:part.native||data.exampleTranslation,cefr:data.cefr||A.state.profile.cefrLevel,createdAt:now,updatedAt:now,srs:A.srs.newState(now)};
+        const now=Date.now(),card={id:A.util.uid(),deckId:id,front:data.front,back:data.back,lang:st.meta?.targetLang||A.state.profile.targetLang,source:'story',tags:['story',String(st.id||'')],example:part.target,exampleTranslation:part.native||data.exampleTranslation,cefr:data.cefr||A.state.profile.cefrLevel,createdAt:now,updatedAt:now,srs:A.srs.newState(now)};
         const saved=await A.store.saveCard(card)||card;
         A.state.cards.push(saved);
         if(action!=='save'){
           try{
             const next={...saved,srs:A.engine.apply(saved,action,now)};
             const review=await A.store.rateCard(next,{cardId:saved.id,deckId:id,rating:action,ts:now,durationMs:0,ratingUid:A.util.uid()});
-            A.state.reviews.push(review);Object.assign(saved,next);
+            A.state.reviews.push(review);Object.assign(saved,next,{lastReviewAt:now});
           }catch(_){status(App.t('readsavedWithoutRating'));return;}
         }
         status(App.t('readsavedStoryCards'));
@@ -324,6 +413,18 @@
     };
     show();pop.showModal();
     if(!data.back){
+      if(!A.state.settings.apiKey){
+        const field=document.createElement('input');
+        field.placeholder=A.t('readtranslation');
+        field.setAttribute('aria-label',field.placeholder);
+        field.dir='auto';
+        field.oninput=()=>{
+          data={...data,back:field.value.trim()};
+          pop.querySelectorAll('footer button,[data-rx=save]').forEach(btn=>btn.disabled=!data.back||saving);
+        };
+        pop.querySelector('.rx-meaning').append(field);
+        return;
+      }
       if(!bundled(st)){lookup();return;}
       status(pendingLabel(st));
       pop.updateGloss=()=>{
@@ -333,5 +434,5 @@
       A.storyWork?.prioritize(st,part.id);
     }
   }
-  A.reading={flush:()=>jobs,mount,leave,persist,repair,bundled,gaps,current:()=>lastStory};
+  A.reading={storyVerb,renderVocabulary,flush:()=>jobs,mount,leave,persist,repair,bundled,gaps,current:()=>lastStory};
 })(window.App);

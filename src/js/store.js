@@ -344,7 +344,7 @@
   }
 
   /* ── إنشاء بطاقة جديدة = معنى واحد + سؤال فهم واحد + مرآة (لا توليد بقية المهارات) ── */
-  function createFromCard(card, now) {
+  function newCardRows(card, now) {
     var profile = (App.state && App.state.profile) || {};
     var lang = card.lang || profile.targetLang || 'en';
     var native = profile.nativeLang || 'ar';
@@ -380,12 +380,24 @@
       createdAt: card.createdAt || now, updatedAt: now, deletedAt: card.deletedAt || null
     };
     var mirror = synthesizeCard(meaning, qObj);
-    return App.db.runAtomic([stmtOf('meanings', meaning), stmtOf('questions', qObj), stmtOf('cards', mirror)])
-      .then(function () {
-        const saved=synthesizeCard(meaning,qObj);
-        if(card.source==='story')App.ai?.queueExample?.(saved,meaning,native);
-        return saved;
-      });
+    return {mirror,meaning,native,statements:[stmtOf('meanings',meaning),stmtOf('questions',qObj),stmtOf('cards',mirror)]};
+  }
+
+  function saveStoryCards(cards){
+    const now=Date.now();
+    const rows=cards.map(card=>newCardRows(card,now));
+    return App.db.runAtomic(rows.flatMap(row=>row.statements)).then(()=>{
+      for(const row of rows)App.ai?.queueExample?.(row.mirror,row.meaning,row.native);
+      return rows.map(row=>row.mirror);
+    });
+  }
+
+  function createFromCard(card,now){
+    const {mirror,meaning,native,statements}=newCardRows(card,now);
+    return App.db.runAtomic(statements).then(()=>{
+      if(card.source==='story')App.ai?.queueExample?.(mirror,meaning,native);
+      return mirror;
+    });
   }
 
   /* ── تعديل بطاقة قائمة: المحتوى يذهب للمعنى (المشترك) والمواعيد لا تُلمس ──
@@ -1064,7 +1076,7 @@
     /* المهمة 33: تحميل المراجعات عند الطلب + تجميعات SQL (كاش 30 ثانية) */
     ensureReviews: ensureReviews, statsAggregates: statsAggregates, lastAggregates: lastAggregates,
     deckBranch: deckBranch, saveDeck: saveDeck, deleteDeck: deleteDeck, restoreDeck: restoreDeck, purgeDeck: purgeDeck,
-    saveCard: saveCard, deleteCard: deleteCard, restoreCard: restoreCard, purgeCard: purgeCard,
+    saveStoryCards, saveCard: saveCard, deleteCard: deleteCard, restoreCard: restoreCard, purgeCard: purgeCard,
     saveMeaning: saveMeaning, createQuestion: createQuestion, deleteQuestion: deleteQuestion,
     synthesizeCard: synthesizeCard,
     loadTrash: loadTrash, logReview: logReview, rateCard: rateCard, undoLastReview: undoLastReview,

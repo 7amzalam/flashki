@@ -85,6 +85,108 @@
   add('sein bin bist ist sind seid war warst waren wart gewesen', {category:'auxiliary'});
   add('werden werde wirst wird werdet wurde wurdest wurden geworden worden würde würdest würden würdet', {category:'auxiliary'});
 
+  // Additional forms for reader cards. Keep dictionary lookup separate from visual hints.
+  const readerForms = new Map();
+  for (const forms of [
+    'backen backe bäckst backst bäckt backt backte buk gebacken',
+    'bieten biete bietest bietet bot boten geboten','bitten batest batet bittet',
+    'binden binde bindest bindet band banden gebunden','brechen breche brichst bricht brecht brach brachen gebrochen',
+    'empfehlen empfehle empfiehlst empfiehlt empfehlt empfahl empfahlen empfohlen',
+    'erfahren erfahre erfährst erfährt erfahrt erfuhr erfuhren',
+    'erhalten erhalte erhältst erhält erhaltet erhielt erhielten',
+    'fallen falle fällst fällt fallt fiel fielen gefallen','fangen fange fängst fängt fangt fing fingen gefangen',
+    'gefallen gefalle gefällst gefällt gefiel gefielen','gelingen gelingt gelang gelungen',
+    'genießen genieße genießt genoss genossen','geschehen geschieht geschah',
+    'gießen gieße gießt goss gossen gegossen','hängen hänge hängst hängt hing hingen gehangen',
+    'heben hebe hebst hebt hob hoben gehoben','kennen kannte kanntest kannten kanntet gekannt',
+    'laden lade lädst lädt ladet lud luden geladen','leihen leihe leihst leiht lieh liehen geliehen',
+    'lügen lüge lügst lügt log logen gelogen','messen messe misst messt maß maßen gemessen',
+    'rufen rufe rufst ruft rief riefst riefen gerufen','riechen rieche riechst riecht roch rochen gerochen',
+    'rennen renne rennst rennt rannte rannten gerannt','nennen nenne nennst nennt nannte nannten genannt',
+    'scheinen scheine scheinst scheint schien schienen geschienen','schlagen schlage schlägst schlägt schlug schlugen geschlagen',
+    'schließen schließe schließt schloss schlossen geschlossen','schneiden schneide schneidest schneidet schnitt schnitten geschnitten',
+    'schwimmen schwimme schwimmst schwimmt schwamm schwammen geschwommen','singen singe singst singt sang sangen gesungen',
+    'springen springe springst springt sprang sprangen gesprungen','steigen steige steigst steigt stieg stiegen gestiegen',
+    'sterben sterbe stirbst stirbt starb starben gestorben','wachsen wachse wächst wuchs wuchsen gewachsen',
+    'waschen wasche wäschst wäscht wusch wuschen gewaschen','werfen werfe wirfst wirft warf warfen geworfen',
+    'ziehen zogst zogt','versprechen verspreche versprichst verspricht versprach versprachen versprochen',
+    'verlassen verlasse verlässt verlasst verließ verließen','vergessen vergesst vergaßt',
+    'entsprechen entspreche entsprichst entspricht entsprach entsprachen entsprochen',
+    'fahren fahre fährst fährt fahrt fuhr fuhrst fuhren gefahren',
+    'laufen laufe läufst läuft lauft lief liefst liefen gelaufen',
+    'geben gebe gibst gibt gebt gab gabst gaben gegeben',
+    'nehmen nehme nimmst nimmt nehmt nahm nahmst nahmen genommen',
+    'finden finde findest findet fand fandest fanden gefunden',
+    'treffen treffe triffst trifft trefft traf trafst trafen getroffen',
+    'stehen stehe stehst steht stand standest standen gestanden',
+    'sitzen sitze sitzt saß saßen gesessen','liegen liege liegst liegt lag lagen gelegen',
+    'halten halte hältst hält haltet hielt hielten gehalten',
+    'heißen heiße heißt hieß hießen geheißen','kennen kenne kennst kennt kannte kannten gekannt',
+    'verstehen verstehe verstehst versteht verstand verstanden',
+    'vergessen vergesse vergisst vergesst vergaß vergaßen',
+    'bekommen bekomme bekommst bekommt bekam bekamen',
+    'verlieren verliere verlierst verliert verlor verloren',
+    'gewinnen gewinne gewinnst gewinnt gewann gewannen gewonnen',
+    'beginnen beginne beginnst beginnt begann begannen begonnen',
+    'lassen lasse lässt lasst ließ ließen gelassen','tun tue tust tut tat taten getan',
+    'fliegen fliege fliegst fliegt flog flogen geflogen','ziehen ziehe ziehst zieht zog zogen gezogen',
+    'tragen trage trägst trägt tragt trug trugen getragen','lesen lasest last',
+    'sehen saht sahst','kommen kamt kamst','essen aßt aßest','sprechen sprachst spracht sprecht',
+    'gehen gingt','schreiben schriebst schriebt','helfen halfst halft helft',
+    'sein wäre wärst wären wärt sei seien','haben hätte hättest hätten hättet',
+    'können könnte könntest könnten könntet','müssen müsste müsstest müssten müsstet',
+    'dürfen dürfte dürftest dürften dürftet','laufen lieft','denken dachtest dachtet'
+  ]) {
+    const [lemma,...variants]=forms.split(' ');
+    for (const form of variants) readerForms.set(form,lemma);
+  }
+  const regularVerbs = [
+    'antworten arbeiten bauen benutzen bestellen besuchen bezahlen brauchen diskutieren erklären',
+    'erzählen fehlen folgen fotografieren fragen funktionieren fühlen gehören glauben gratulieren',
+    'hoffen holen hören informieren kaufen kochen kosten lachen leben legen',
+    'lernen lieben malen markieren organisieren packen passieren planen probieren reden',
+    'reisen reparieren reservieren sagen schauen schenken schicken spielen stellen stimmen',
+    'studieren suchen tanzen telefonieren trainieren verdienen verkaufen versuchen warten weinen',
+    'wiederholen wohnen zahlen zeigen zählen öffnen',
+  ].join(' ');
+  for(const lemma of regularVerbs.split(' ')){
+    const stem=lemma.slice(0,-2);
+    const base=stem+(/(?:[td]|[fn]n)$/.test(stem)?'e':'');
+    for(const ending of ['st','t','te','test','ten','tet'])readerForms.set(base+(ending==='st'&&/[szß]$/.test(base)?'t':ending),lemma);
+    readerForms.set(stem+'e',lemma);
+    readerForms.set((/^(?:be|er|ver|wieder|gehör)|ieren$/.test(lemma)?'':'ge')+base+'t',lemma);
+  }
+
+  function readerVerb(raw, sentence, position, analysis) {
+    if(!raw || !sentence || sentence.length>12000 || !/^[\p{L}\p{M}]+$/u.test(raw))return;
+    const tokens=analysis?.readerTokens||[...sentence.matchAll(/[\p{L}\p{M}\p{N}]+(?:[-’'][\p{L}\p{M}\p{N}]+)*/gu)];
+    let token=tokens[Number(position)-1];
+    if(token?.[0]!==raw){
+      const matches=tokens.filter(t=>t[0]===raw);
+      token=matches.length===1?matches[0]:null;
+    }
+    if(!token || (token.index>0 && /^\p{Lu}/u.test(raw)))return;
+    const detail=(analysis||analyze(sentence)).subjectsAt.get(token.index);
+    if(detail){
+      const {verb}=detail;
+      return {front:(verb.reflexive?'sich ':'')+verb.lemma, gloss:principal[verb.lemma]?.[4]};
+    }
+    const form=raw.toLowerCase();
+    const i=tokens[Number(position)-1]===token?Number(position)-1:tokens.indexOf(token);
+    const subject=tokens[i-1]?.[0]||'';
+    const split=splitForms.get(form);
+    if(split && /^\p{Lu}/u.test(subject)){
+      const clause=sentence.slice(token.index+raw.length).split(/[.,;:!?]/u,1)[0].trim();
+      const verb=split.get(clause.split(/\s+/).pop()?.toLowerCase());
+      if(verb)return {front:verb.lemma,gloss:principal[verb.lemma]?.[4]};
+    }
+    const lemma=readerForms.get(form)||verbs.get(form)?.lemma;
+    if(!lemma||/^\p{Lu}/u.test(raw)||['weiß','bitte','soll','liebe','frage','denke','möchte'].includes(form))return;
+    const helper=tokens.slice(Math.max(0,i-7),i).some(t=>conjugationHelpers.has(t[0].toLowerCase()));
+    if(!Object.hasOwn(pronouns,subject.toLowerCase())&&!Object.hasOwn(pronouns,tokens[i+1]?.[0]?.toLowerCase())&&!/^\p{Lu}/u.test(subject)&&!helper)return;
+    return {front:lemma,gloss:principal[lemma]?.[4]};
+  }
+
   // Third-person singular, simple past, participle, Perfekt auxiliary, Arabic gloss.
   const principal = {
     aufstehen:['steht auf','stand auf','aufgestanden','sein','ينهض'], anrufen:['ruft an','rief an','angerufen','haben','يتصل هاتفيًا'],
@@ -475,6 +577,8 @@
     const toggle=document.getElementById('deToggle');
     toggle.setAttribute('aria-pressed',String(enabled&&grammarMode()!=='test'));
     document.getElementById('germanColors').checked=enabled;
+    document.getElementById('readerColors').checked=enabled;
+    document.getElementById('readerGrammarMode').value=grammarMode();
     const mode=document.getElementById('grammarMode');
     if(mode)mode.value=grammarMode();
     for(const name of features){
@@ -506,6 +610,11 @@
       }else setEnabled(App.state.settings.germanColors===false);
     };
     setting.onchange = () => setEnabled(setting.checked);
+    document.getElementById('readerColors').onchange=e=>setEnabled(e.target.checked);
+    document.getElementById('readerGrammarMode').onchange=e=>{
+      App.state.settings.grammarMode=e.target.value;
+      saveSettings();
+    };
     document.getElementById('grammarMode').onchange=e=>{
       App.state.settings.grammarMode=e.target.value;
       saveSettings();
@@ -544,5 +653,5 @@
   document.addEventListener('DOMContentLoaded', bind);
 
   App.germanColors = {analyze, html, badges, nounFields, sync, setEnabled, presentation, tokenMarkup,
-    closePopover, studyHints, streakStage};
+    closePopover, studyHints, streakStage, readerVerb};
 })(window.App);

@@ -320,9 +320,13 @@
     const input=box.firstChild,list=box.lastChild;
     function draw(){
       const found=items.filter(c=>key(term(c)+' '+meaning(c)).includes(key(input.value))).slice(0,50);
-      list.innerHTML=found.map((c,i)=>'<div><button data-lr="p'+i+'"><bdi>'+esc(term(c))+'</bdi></button><small>'+tasks(c).map(a=>{
-        const s=score.get(c.id)?.get(a.mode);return categories()[a.mode]+(s?' '+s.join('/'):'');
-      }).join(' · ')+'</small></div>').join('')||'<p>'+t('لا بطاقات مطابقة للغة التعلّم','No matching cards in the study language')+'</p>';
+      list.classList.add('lr-choices');
+      list.innerHTML=found.map((c,i)=>{
+        const stats=[...(score.get(c.id)||[])].filter(([id])=>mode==null||mode===id)
+          .map(([id,s])=>categories()[id]+' '+s.join('/')).join(' · ');
+        return btn('p'+i,'<bdi>'+esc(term(c))+'</bdi><small dir="auto">'+esc(meaning(c))+'</small>'+
+          (stats?'<small>'+esc(stats)+'</small>':''));
+      }).join('')||'<p>'+t('لا بطاقات مطابقة للغة التعلّم','No matching cards in the study language')+'</p>';
       found.forEach((c,i)=>lookup(list,'p'+i,()=>mode==null?practice(host,()=>picker(host,mode),[c]):practice(host,()=>picker(host,mode),[],null,tasks(c).filter(task=>task.mode===mode).map(task=>({...task,c})))));
     }
     input.oninput=draw;draw();
@@ -442,9 +446,18 @@
     entries.forEach((c,i)=>lookup(box,'d'+i,()=>practice(host,()=>difficult(host),[c])));
   }
 
+  const toolIcons={
+    errors:'M5 4h14v16H5z M9 4v16 M12 9h4m-4 4h3',
+    risks:'M12 3a9 9 0 1 1-9 9M3 5v4h4M12 7v5l3 2',
+    difficult:'M2 19l7-13 4 7 3-5 6 11zM7 10l2 2 2-2',
+    pairs:'M9 8H7a4 4 0 0 0 0 8h2M15 8h2a4 4 0 0 1 0 8h-2M8 12h8',
+    pick:'M3 5h18v14H3zM7 10h10M7 14h6',
+    write:'M4 20l5-1L21 7l-4-4L5 15zM14 6l4 4'
+  };
   function tools(el, entries){
     const host=$(el.id+'Content');
-    el.innerHTML='<div class="lr-tools">'+entries.map(([id,label])=>btn(id,esc(A.t(label)))).join('')+'</div>';
+    el.innerHTML='<div class="lr-tools">'+entries.map(([id,label])=>btn(id,
+      '<svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+toolIcons[id.replace('practice-','')]+'"/></svg>'+esc(A.t(label)))).join('')+'</div>';
     for(const [id,,action] of entries){
       const button=lookup(el,id,()=>{
         for(const candidate of el.querySelectorAll('button')){

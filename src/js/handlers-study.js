@@ -1697,6 +1697,9 @@ function updateStoriesToggleUi() {
       } else if (el.id === 'ttsVoice') {
         App.state.settings.ttsVoiceURI = el.value;
         S.persistSettings();
+      } else if (el.id === 'balanceDaily') {
+        App.state.settings.balanceDaily = el.checked;
+        S.persistSettings();
       } else if (el.id === 'dailyNewInput') {
         App.state.settings.dailyNew = Math.max(0, parseInt(el.value, 10) || 0);
         S.persistSettings();

@@ -75,11 +75,12 @@
     midnight.setHours(24,0,0,0);
     let next=+midnight;
     const available=new Map();
+    const resumed=new Set(all.freshAllowed.map(c=>c.id));
     for(const card of A.state.cards){
       if(card.deletedAt || card.srs?.status==='suspended' || (card.skill==='listening'&&!card.audioFront)) continue;
       const state=A.engine.effectiveSrs(card);
       const unlock=Math.max(card.suspendedUntil||0,card.holdUntil||0,
-        state.status==='new'?(all.remaining>0?0:+midnight):(state.due||0));
+        state.status==='new'?(all.remaining>0||resumed.has(card.id)?0:+midnight):(state.due||0));
       if(unlock>now){next=Math.min(next,unlock);continue;}
       if(!available.has(card.deckId))available.set(card.deckId,new Set());
       available.get(card.deckId).add(source(card));
