@@ -1196,6 +1196,7 @@ async function buildLegacyDbBytes(T0ms) {
     try {
       const t = await bootApp({ freshDb: true });
       const A = t.App, clock = t.clock;
+      A.state.settings.studyHour = 0; // Exercise the configurable midnight boundary.
       /* الوقت المحلي = 23:50 اليوم */
       const base = new Date(); base.setHours(23, 50, 0, 0);
       clock.value = base.getTime();

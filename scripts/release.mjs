@@ -79,7 +79,7 @@ export function manifest(folder,publicKey,requireMac=false){
       platforms['darwin-'+arch+'-app']=mac;
     }
   }
-  return {version,notes:version==='1.19.8'?'استيراد Anki مباشرةً من كل قسم، واختيار الوجهة من شجرة قابلة للطي. أصلحنا تكرار الشجرة الأم، وأضفنا خيارًا لتصحيح التكرار السابق من زر تعديل القسم الداخلي.':'Flashki '+version,pub_date:new Date().toISOString(),platforms};
+  return {version,notes:version==='1.19.9'?'واصل التعلّم بعد الحصة ببطاقات إضافية أو تدريب حر ومراجعة الأخطاء. يبدأ يوم التعلّم الساعة 4 صباحًا ويمكن تغييره. أزرار أوضح للفروع وحصص اختيارية لكل قسم، مع صوت للإشعارات وحساب محلي أبسط.':'Flashki '+version,pub_date:new Date().toISOString(),platforms};
 }
 
 if (process.argv[1] && import.meta.url===pathToFileURL(resolve(process.argv[1])).href){

@@ -71,20 +71,37 @@
       query.value="";A.state.deckSrcFilter=btn.dataset.fkFilter;render();
     };
     const now=Date.now();
-    const midnight=new Date(now);
-    midnight.setHours(24,0,0,0);
-    let next=+midnight;
-    const available=new Map();
-    const resumed=new Set(all.freshAllowed.map(c=>c.id));
+    const rollover=A.util.studyStart(now,true);
+    let next=rollover;
+    const metrics=new Map(),resumed=new Set(all.resumed.map(c=>c.id));
+    const metricKey=(id,origin)=>id+'\0'+origin;
     for(const card of A.state.cards){
       if(card.deletedAt || card.srs?.status==='suspended' || (card.skill==='listening'&&!card.audioFront)) continue;
       const state=A.engine.effectiveSrs(card);
-      const unlock=Math.max(card.suspendedUntil||0,card.holdUntil||0,
-        state.status==='new'?(all.remaining>0||resumed.has(card.id)?0:+midnight):(state.due||0));
+      const unlock=Math.max(card.suspendedUntil||0,card.holdUntil||0);
       if(unlock>now){next=Math.min(next,unlock);continue;}
-      if(!available.has(card.deckId))available.set(card.deckId,new Set());
-      available.get(card.deckId).add(source(card));
+      const key=metricKey(card.deckId,source(card));
+      if(!metrics.has(key))metrics.set(key,{fresh:0,learning:0,due:0,resume:0,next:Infinity});
+      const m=metrics.get(key);
+      if(state.status==='new'){
+        if(resumed.has(card.id))m.resume++;else m.fresh++;
+      }else{
+        if(state.status==='learning')m.learning++;
+        if(state.due<=now)m.due++;
+        else {m.next=Math.min(m.next,state.due);next=Math.min(next,state.due);}
+      }
     }
+    function counts(node,origin){
+      const total={fresh:0,learning:0,due:0,resume:0,next:Infinity};
+      for(const id of node.ids)for(const k of origin==='all'?sources:[origin]){
+        const m=metrics.get(metricKey(id,k));
+        if(!m)continue;
+        total.fresh+=m.fresh;total.learning+=m.learning;total.due+=m.due;total.resume+=m.resume;
+        total.next=Math.min(total.next,m.next);
+      }
+      return total;
+    }
+    banner.querySelector('[data-open-session] span').textContent=A.t(ready.length?'startReview':'continueStudy');
     if(A.state.lastView==='decks'){
       refreshTimer=setTimeout(render,Math.max(50,next-Date.now()+30));
     }
@@ -137,14 +154,18 @@
         const tools=d?'<button type="button" class="fk-icon fk-add-here" data-action="add-here"'+attr+' title="'+cardLabel+'" aria-label="'+cardLabel+'">'+glyph('M3 5h18v14H3z M9 12h6 M12 9v6')+'</button>'+
           '<button type="button" class="fk-icon fk-import-here" data-action="import-here"'+attr+' title="'+importLabel+'" aria-label="'+importLabel+'">'+glyph('M12 3v12 M7 10l5 5 5-5 M3 15v5h18v-5')+'</button>'+
           '<button type="button" class="fk-icon fk-child" data-action="new-deck" data-parent="'+esc(d.id)+'" title="'+subLabel+'" aria-label="'+subLabel+'">'+glyph('M2 6h7l2 3h11v11H2z M9 14h6m-3-3v6')+'</button>':'';
-        const waiting=!preparing&&!n.kids.size&&!hasKids.has(d?.id)&&n.count>0 && ![...n.ids].some(id=>{
-          const origins=available.get(id);
-          return k==='all'?origins?.size:origins?.has(k);
-        });
-        const status=waiting?'<small class="fk-wait-label">'+esc(A.t('deckReviewWaiting'))+'</small>':'';
+        const m=counts(n,k);
+        const waiting=!preparing && n.count>0 && !m.due && !m.resume && !(m.fresh && all.remainingFor(d?.id));
+        const startLabel=esc(A.t(m.due?'startReview':m.fresh||m.resume?'learnNow':'freeStudy'));
+        const details=[[m.fresh,'newLeft'],[m.learning,'inLearning'],[m.due,'dueNow']]
+          .filter(([count])=>count>0).map(([count,key])=>'<span>'+esc(A.t(key))+' <b>'+count+'</b></span>');
+        if(waiting && Number.isFinite(m.next))details.push('<span>'+esc(A.t('nextDue'))+' <bdi>'+esc(A.studyOptions.time(m.next))+'</bdi></span>');
+        const status=n.count&&!preparing?'<small class="study-counts">'+details.join('')+'</small>':'';
+        const study=n.count?'<div class="study-launch"><button type="button" class="fk-play" data-source="'+k+'" data-ids="'+ids+'" data-deck="'+esc(d?.id||'all')+'" data-open-session aria-label="'+startLabel+' · '+esc(n.name)+'">'+play+startLabel+'</button>'+
+          '<button type="button" data-study-more title="'+esc(A.t('customStudy'))+'" aria-label="'+esc(A.t('customStudy'))+' · '+esc(n.name)+'">'+glyph('M6 9l6 6 6-6')+'</button></div>':'';
         const action='<div class="fk-row'+(waiting?' fk-review-waiting':'')+'"><button data-browse-tree data-ids="'+ids+'" class="fk-name"><bdi>'+esc(n.name)+'</bdi>'+(k==='import'&&!depth?'<small dir="auto">'+esc(d?.desc?.startsWith('Anki · ')?d.desc.slice(7):'Anki')+(n.kids.size?' · '+n.kids.size+(ar?' قسم':' decks'):'')+'</small>':'')+status+'</button><span class="fk-count">'+n.count+'</span>'+own+tools+
           (d?'<button class="fk-icon" data-action="edit-deck"'+attr+' title="'+esc(A.t('editDeckTitle'))+'">'+edit+'</button>':'')+
-          (n.count?'<button class="fk-icon fk-play" data-source="'+k+'" data-ids="'+ids+'" data-deck="'+esc(d?.id||'all')+'" data-open-session '+(waiting?'disabled ':'')+'title="'+esc(A.t(waiting?'deckReviewWaiting':'startReview'))+'">'+play+'</button>':'')+'</div>';
+          study+'</div>';
         if(!n.kids.size)return '<div class="fk-leaf">'+action+'</div>';
         const opened=!!q||states.get(n.key)===true;
         return '<details data-key="'+esc(n.key)+'" '+(opened?'open':'')+'><summary>'+down+action+'</summary><div class="fk-branches" tabindex="0">'+[...n.kids.values()].map(child=>row(child,depth+1)).join('')+'</div></details>';

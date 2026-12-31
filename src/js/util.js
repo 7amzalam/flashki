@@ -32,6 +32,17 @@
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
 
+  // The quota follows a local study day. Keep calendar dates on stored reviews intact.
+  function studyStart(ts=Date.now(), next=false) {
+    const d=new Date(ts);
+    const hour=Math.min(23,Math.max(0,Math.floor(Number(App.state?.settings?.studyHour ?? 4)||0)));
+    if(d.getHours()<hour)d.setDate(d.getDate()-1);
+    if(next)d.setDate(d.getDate()+1);
+    d.setHours(hour,0,0,0);
+    return +d;
+  }
+  function studyKey(ts) { return todayKey(studyStart(ts)); }
+
   function dayDiff(a, b) { // a,b = 'YYYY-MM-DD' → whole days
     var da = new Date(a + 'T12:00:00'), db = new Date(b + 'T12:00:00');
     return Math.round((db - da) / 86400000);
@@ -41,7 +52,9 @@
   function toast(msg, type, duration) {
     var el = getEl('toast');
     if (!el) { return; }
+    el.dataset.kind=type||'info';
     el.textContent = msg;
+    if(type==='review' || type==='error' || type==='success') App.studyOptions?.chime(type);
     el.style.borderColor = type === 'error' ? 'rgba(239,68,68,0.55)' : (type === 'success' ? 'rgba(16,185,129,0.55)' : (type === 'warn' ? 'rgba(245,158,11,0.6)' : ''));
     el.classList.add('show');
     if (toastTimer) clearTimeout(toastTimer);
@@ -220,7 +233,7 @@
 
   App.util = {
     getEl: getEl, qsa: qsa, qs: qs, esc: esc, escRe: escRe, fmtInt: fmtInt, fmtTime: fmtTime,
-    todayKey: todayKey, dayDiff: dayDiff, toast: toast, uid: uid, debounce: debounce,
+    todayKey: todayKey, studyStart, studyKey, dayDiff: dayDiff, toast: toast, uid: uid, debounce: debounce,
     ringSvg: ringSvg, shuffle: shuffle, blobToDataURL: blobToDataURL, dataURLToBlob: dataURLToBlob,
     downloadFile: downloadFile,
     compressImage: compressImage,

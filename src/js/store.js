@@ -13,7 +13,7 @@
   'use strict';
   var App = window.App = window.App || {};
   var U = App.util;
-  var DAY = 86400000, MIN = 60000;
+  var MIN = 60000;
 
   var DEFAULT_SETTINGS = {
     lang: 'ar', theme: 'sand', fontSize: 0, animations: true, germanColors: true, grammarMode: 'learning', grammarFeatures: {},
@@ -33,7 +33,7 @@
        الملفات القديمة تحفظ اختيارها كما هو (المصدر: blob الإعدادات المحفوظ).
        الهدف قابل للتغيير (0.70–0.99) وخطوات التعلم/إعادة التعلم نصية مثل Anki */
     algo: 'fsrs', fsrsRetention: 0.9, fsrsLearningSteps: '1m,10m', fsrsRelearningSteps: '10m',
-    autoTwoSided: true, dailyNew: 20, aiCount: 'auto',
+    autoTwoSided: true, dailyNew: 20, studyHour: 4, learnAhead: 20, mixNew: true, notificationSound: true, aiCount: 'auto',
     /* المهمة 03: سقف قابل للضبط للفواصل الجديدة (يوم) — منعاً لتجاوز نطاق التواريخ */
     maxIntervalDays: 36500,
     cefrLevel: 'B1', translationAutoEnabled: true,
@@ -330,11 +330,6 @@
   }
   function stmtOf(table, obj) { return upStmt(table, App.db.buildRow(table, obj)); }
 
-  /* حدود اليوم بالتوقيت المحلي — أخّر الأسئلة الشقيقة إلى «غداً» لا إلى ساعات ليلية */
-  function startOfLocalDay(ts) { var d = new Date(ts); d.setHours(0, 0, 0, 0); return d.getTime(); }
-  function endOfToday(now) { return startOfLocalDay(now) + DAY - 1; }
-  function startOfTomorrow(now) { return startOfLocalDay(now) + DAY; }
-
   /* لغة الموجّه والإجابة حسب الاتجاه: t2n يسأل بلغة الهدف، n2t يسأل بلغة الأم */
   function langsForDir(targetLang, nativeLang, dir) {
     var langs = App.lang.fieldsFor(targetLang, nativeLang);
@@ -533,7 +528,12 @@
       'SELECT c.id,c.deck_id AS deckId,c.front,c.back,c.deleted_at AS deletedAt FROM cards c JOIN decks d ON d.id=c.deck_id WHERE c.deleted_at IS NOT NULL AND d.deleted_at IS NULL');
     return [roots,cards];
   }
-  function saveDeck(deck) { return App.db.put('decks', deck); }
+  function saveDeck(deck, settings) {
+    if(!settings)return App.db.put('decks',deck);
+    return App.db.runAtomic([stmtOf('decks',deck),{
+      sql:'INSERT OR REPLACE INTO settings (key,value) VALUES (?,?)',params:['settings',JSON.stringify(settings)]
+    }]);
+  }
 
   function deckBranch(decks, id, stamp=null) {
     const kids=new Map(), ids=new Set(), queue=[id];
@@ -676,8 +676,8 @@
           return Object.assign({}, review, { id: id, siblings: [], siblingSnaps: [] });
         });
       }
-      var tomorrow = startOfTomorrow(now);
-      var todayEnd = endOfToday(now);
+      var tomorrow = U.studyStart(now,true);
+      var todayEnd = tomorrow - 1;
       return App.db.getAll('questions').then(function (allQ) {
         var sibSnaps = [], sibOps = [];
         (allQ || []).forEach(function (s) {
@@ -758,14 +758,28 @@
     });
   }
 
-  function getNewIntro() {
-    return App.db.kvGet('newIntro').then(function (v) {
-      var today = U.todayKey();
-      if (!v || v.date !== today) return { date: today, count: 0 };
-      return v;
-    });
+  async function getNewIntro() {
+    const v=await App.db.kvGet('newIntro');
+    const date=U.studyKey(), start=U.studyStart();
+    if(!v || (v.date!==date && v.date!==U.todayKey()))return {date,count:0};
+    if(!v.ids?.length)return v.date===date?v:{date,count:0};
+    if(v.dayStart===start && v.date===date)return v;
+    // Old counters started at midnight. Exclude an ID only if its first rating
+    // proves it was introduced before the configured study day.
+    const times=new Map(v.shown||[]);
+    if(v.dayStart==null){
+      for(let i=0;i<v.ids.length;i+=400){
+        const ids=v.ids.slice(i,i+400);
+        const first=await App.db._raw.all('SELECT card_id,MIN(reviewed_at) AS ts FROM reviews WHERE card_id IN ('+
+          ids.map(()=>'?').join(',')+') GROUP BY card_id',ids);
+        for(const row of first)times.set(row.card_id,row.ts);
+      }
+    }
+    const ids=v.ids.filter(id=>(times.get(id)??start)>=start);
+    return {date,dayStart:start,ids,count:Math.max(0,v.count-v.ids.length+ids.length),
+      shown:ids.map(id=>[id,times.get(id)??start])};
   }
-  function saveNewIntro(v) { return App.db.kvSet('newIntro', v); }
+  function saveNewIntro(v) { return App.db.kvSet('newIntro', {...v,dayStart:U.studyStart()}); }
 
   /* ═════════ المهمة 16: سجل الكتابة المتقطعة — kv بنمط سجلات التدريب التكيفي ═════════
      المحاولة الأولى (first) والتلميح (hint) والتصحيح (correction) وأنواع أخرى منفصلة

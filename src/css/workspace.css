@@ -100,7 +100,6 @@ body .lib-command .pack-open{min-height:43px;padding:8px 16px;border-radius:12px
 #deckPicker .pack-list .rx-deck-list>details>summary,#deckPicker .pack-list .rx-deck-list>.fk-leaf{border-top:none;min-height:70px}
 #deckPicker .pack-list .fk-name small{display:block;color:var(--text-2);font-weight:400;font-size:12px;margin-top:3px;unicode-bidi:isolate;text-align:inherit;direction:inherit}
 #deckPicker .pack-list .rx-deck-list>details>.fk-branches{max-height:clamp(170px,32dvh,288px);margin-bottom:10px;padding-inline-end:8px;overflow-y:auto;overscroll-behavior:contain}
-#deckPicker .pack-list .fk-play{background:var(--surface-2);color:var(--primary)}
 body select.fk-native,#apkgModal [hidden]{display:none!important}
 body button.fk-choice,body .fk-options button{display:flex;justify-content:space-between;align-items:center;gap:6px;font:inherit;font-size:14px;min-height:44px;background:var(--surface-2);color:var(--ink);border:1px solid var(--border-2);border-radius:11px;padding:9px 12px;width:100%;text-align:start;cursor:pointer}
 body button.fk-choice:after{content:'';flex:none;width:7px;height:7px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(45deg);margin:0 3px 4px}
@@ -273,9 +272,7 @@ body .session-end{gap:16px;box-sizing:border-box;min-height:100%;height:auto;pad
 #sideDownload { width: auto; min-inline-size: 0; gap: .35rem; padding: 5px 8px; color: var(--tone); }
 #sideDownload img { width: 24px; height: 24px; object-fit: contain; }
 #sideDownload span { font-size: .73rem; white-space: normal; }
-.fk-review-waiting { background: var(--surface-2); border-radius: 9px; }
 .fk-wait-label { display: block; color: var(--text-2); font-weight: 400; }
-.fk-review-waiting .fk-play { cursor: default; opacity: .48; }
 .import-destination { margin: 0 16px 12px; }
 .import-destination [hidden], #flattenDuplicateDeck[hidden] { display:none!important }
 .dest-picker { min-inline-size:0; margin:4px 0 0; padding:0; border:1px solid var(--border-2); border-radius:12px; background:var(--sheet); }
@@ -443,3 +440,92 @@ body[data-grammar-mode=test] .de-hint,
 .rx-dialog .rx-meaning input {width:100%;margin-top:8px;font:inherit;color:var(--ink);border:1px solid var(--border);border-radius:9px;padding:10px;background:var(--sheet)}
 #balanceDaily {accent-color:var(--tone);width:19px;height:19px;flex:none}
 .settings-row:has(#balanceDaily) small {display:block}
+
+/* Study actions keep the same place in a top-level deck and in its branches. */
+#deckPicker .study-launch {
+  display:inline-flex; align-items:stretch; flex:none; border-radius:11px; overflow:hidden;
+  color:white; background:var(--primary); box-shadow:0 2px 4px #0001;
+}
+#deckPicker .study-launch button {
+  display:inline-flex; justify-content:center; align-items:center; gap:6px; cursor:pointer;
+  background:transparent; color:inherit; border:0; border-radius:0; padding:6px 12px;
+  min-height:38px; font:inherit; font-size:14px; font-weight:700; white-space:nowrap;
+}
+#deckPicker .study-launch [data-study-more] { border-inline-start:1px solid #fff5; padding-inline:7px; }
+#deckPicker .study-launch button:hover { background:#0002; }
+#deckPicker .study-launch button:focus-visible { outline:2px solid currentColor; outline-offset:-4px; }
+#deckPicker .study-launch svg { width:16px; height:16px; }
+#deckPicker .study-launch .fk-play svg { fill:currentColor; stroke:none; }
+#deckPicker .fk-row .fk-name .study-counts {display:flex;flex-wrap:wrap;gap:3px 14px;align-items:center;font-size:12px;color:var(--text-2);font-weight:400}
+.study-counts b { color:var(--primary); font-variant-numeric:tabular-nums }
+#deckPicker .fk-row {flex-wrap:wrap}
+#deckPicker .fk-row .fk-name {min-width:145px}
+#deckPicker .fk-row .study-launch {margin-inline-start:4px}
+#accountBlock {display:flex;align-items:center;justify-content:space-between;gap:12px}
+#accountBlock h3 {margin:0}
+#accountBlock .profile {background:var(--surface-2);color:var(--text);border:1px solid var(--border);border-radius:11px;display:inline-flex;gap:14px;align-items:center;max-width:70%;padding:8px 14px;cursor:pointer;font:inherit;flex:none}
+#accountBlock svg {width:18px;height:18px;fill:none;stroke:var(--primary);stroke-width:1.75;flex:none}
+#accountBlock .profile-name {overflow-wrap:anywhere;white-space:normal}
+#installBlock .download-app-btn {width:fit-content;max-width:100%;margin-bottom:14px;justify-content:start}
+#installBlock .download-app-text {display:flex}
+#installBlock .download-app-ext {display:block}
+#accountBlock .profile {min-width:0}
+#accountBlock .profile-name {display:inline}
+#deckPicker .study-launch button {text-decoration:none}
+#deckPicker .study-launch .fk-play {color:white;background:transparent}
+#deckPicker .study-launch .fk-play:hover {background:#0002}
+#deckPicker .fk-review-waiting .study-counts {color:var(--text-2)}
+#learnAhead,#studyHour {width:90px;flex:none;min-height:40px;padding:7px 10px;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;text-align:center;color:var(--text);font:inherit}
+.settings-row input[type=checkbox] {width:19px;height:19px;accent-color:var(--primary);flex:none}
+.today-actions {flex-wrap:wrap}
+.today-actions [data-study-more] {order:1}
+#moreStudy {border:1px solid var(--border); padding:22px; background:var(--sheet);color:var(--text); width:min(480px,94vw); max-height:90dvh; overflow:auto; border-radius:20px; box-shadow:0 18px 70px #0003; margin:auto}
+#moreStudy::backdrop {background:#0b141a80;backdrop-filter:blur(4px)}
+#moreStudy header,.more-info,.more-practice,.more-amounts,.more-amounts form {display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+#moreStudy header {justify-content:space-between;flex-wrap:nowrap;margin-bottom:12px}
+#moreStudy header h2 {margin:0;font-size:1.15rem;overflow-wrap:anywhere}
+#moreClose {font-size:23px;flex:none}
+.study-options {display:grid;gap:12px;text-align:start;width:100%;font-size:14px}
+.more-info {justify-content:space-between;color:var(--text-2);line-height:1.8}
+.more-info b,.more-info bdi {color:var(--primary);font-weight:700}
+.more-new {background:var(--surface-2);border-radius:14px;padding:14px}
+.more-amounts {margin-top:10px;gap:7px}
+.more-amounts button,.more-amounts input {padding:8px 12px;min-height:40px;font:inherit;font-weight:650;border-radius:10px}
+.more-amounts [data-extra],.more-amounts input {border:1px solid var(--border-2);background:var(--sheet);color:var(--primary);text-align:center}
+.more-amounts [data-extra]:hover {border-color:var(--primary);cursor:pointer}
+.more-amounts form {flex:1;gap:6px;min-width:152px}
+.more-amounts input {width:65px;min-width:0;flex:1;color:var(--text)}
+.study-options .btn-ghost {flex:1;display:flex;align-items:center;justify-content:center;gap:9px;font-size:14px;min-height:41px;white-space:normal}
+.study-options [data-more-mode=regular] {color:var(--primary);border-color:var(--primary)}
+.study-options small {font-size:12px;line-height:1.6;color:var(--text-2);text-align:center}
+body .session-end {justify-content:safe center;gap:12px;padding-block:20px}
+body .session-end .session-check {height:44px;width:44px;font-size:23px}
+body .session-end .session-stats {margin:0}
+body .session-end .session-stat {padding:10px}
+body .session-end .session-actions {margin:0}
+body .session-end .session-title {margin:3px 0}
+#endReturn {margin:0}
+#deckPicker .study-launch button svg {transform:none}
+#endOptions {max-width:545px;padding-block:12px;border-block:1px solid var(--border)}
+#toast {display:flex;align-items:center;gap:12px;line-height:1.65;text-align:start;background:var(--sheet);color:var(--text);box-shadow:0 6px 30px #0002;max-width:min(91vw,500px);width:max-content}
+#toast::before {content:'i';border:1px solid currentColor;border-radius:50%;width:21px;height:21px;display:grid;place-items:center;line-height:1;color:var(--primary);flex:none}
+#toast[data-kind=success]::before {content:'✓'}
+#toast[data-kind=review]::before {content:'◷';font-size:20px;border:0}
+#toast:is([data-kind=error],[data-kind=warn])::before {content:'!';color:var(--danger,#d25b49)}
+@media(max-width:720px){
+ #deckPicker .fk-row .fk-name {flex:1 1 calc(100% - 65px);min-width:0}
+ #deckPicker .fk-row .study-launch {margin-inline-start:auto}
+ #deckPicker .study-launch button {padding-inline:8px;font-size:13px}
+ #deckPicker .study-launch [data-study-more] {padding-inline:5px}
+ #deckPicker .fk-row .fk-icon {height:31px;width:31px}
+ #moreStudy {padding:16px}
+ .more-amounts form {flex-basis:100%}
+ .more-amounts [data-extra] {flex:1}
+ .today-actions > button {flex:1 1 auto;justify-content:center}
+ .today-banner .today-info {flex-basis:100%}
+ #endOptions {padding:8px}
+ body .session-end {gap:10px;padding:15px 10px}
+}
+
+#deckPicker .fk-review-waiting {background:color-mix(in srgb,var(--primary) 4%,transparent)}
+@media(max-width:768px){#toast{bottom:calc(78px + env(safe-area-inset-bottom))}}

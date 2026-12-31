@@ -114,6 +114,7 @@ function parentChoices(exclude){
     var d = App.render.deckById(id);
     if (!d) return;
     App.state.editingDeckId = id;
+    getEl('deckLimit').value=App.state.settings.deckLimits?.[id]??'';
     const repair=getEl('flattenDuplicateDeck');
     repair.hidden=!duplicateParent(App.state.decks,d) || App.state.cards.some(c=>c.deckId===id);
     repair.onclick=()=>flattenDuplicate(d,repair);
@@ -136,6 +137,11 @@ function parentChoices(exclude){
     var sel = getEl('colorRowEdit').querySelector('.color-swatch.selected');
     const parent=getEl('editDeckParent').value||null;
     if(!S.validPlacement(name,parent,d.id))return;
+    const input=getEl('deckLimit');
+    if(!input.reportValidity())return;
+    const limits={...App.state.settings.deckLimits};
+    if(input.value==='')delete limits[d.id];
+    else limits[d.id]=input.valueAsNumber;
     const original=d;
     d={...d,parentId:parent};
     d.name = name;
@@ -143,7 +149,8 @@ function parentChoices(exclude){
     if (emoji) d.icon = emoji.getAttribute('data-emoji');
     if (sel) d.color = sel.getAttribute('data-color');
     d.updatedAt = Date.now();
-    App.store.saveDeck(d).then(function () {
+    App.store.saveDeck(d,{...App.state.settings,deckLimits:limits}).then(function () {
+      App.state.settings.deckLimits=limits;
       Object.assign(original,d);
       if(App.state.lastView==='decks')getEl('libQuery').value='';
       closeModal('editDeckModal');

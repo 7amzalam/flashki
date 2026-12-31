@@ -1687,6 +1687,16 @@ function updateStoriesToggleUi() {
       } else if (el.id === 'ttsVoice') {
         App.state.settings.ttsVoiceURI = el.value;
         S.persistSettings();
+      } else if (['studyHour','learnAhead','mixNew','notificationSound'].includes(el.id)) {
+        if(!el.reportValidity() || (el.type==='number'&&!el.value))return App.studyOptions.settings();
+        const value=el.type==='checkbox'?el.checked:Number(el.value);
+        App.state.settings[el.id]=value;
+        S.persistSettings().then(async()=>{
+          if(el.id==='studyHour')App.state.newIntro=await App.store.getNewIntro();
+          if(el.id==='notificationSound'&&value)App.studyOptions.chime('test');
+          App.syncReminders?.(true);
+          App.studyOptions.refresh();
+        }).catch(()=>U.toast(App.t('saveFailed'),'error'));
       } else if (el.id === 'balanceDaily') {
         App.state.settings.balanceDaily = el.checked;
         S.persistSettings();

@@ -592,6 +592,11 @@ public class MainActivity extends Activity {
            تحديث حالة البيانات (يقرأها مستقبل المنبه لحساب نص التذكير) +
            جدولة منبه عند أقرب وقت استحقاق بطاقات + إلغاء عند التعطيل. */
         @JavascriptInterface
+        public void setReminderSound(boolean enabled) {
+            prefs().edit().putBoolean("reminderSound", enabled).apply();
+        }
+
+        @JavascriptInterface
         public void updateReminderState(final int dueCount, final long nextDueTs, final long lastOpenTs) {
             prefs().edit()
                     .putInt("dueCount", Math.max(0, dueCount))
@@ -891,13 +896,20 @@ public class MainActivity extends Activity {
         try {
             NotificationManager nm = (NotificationManager) ctx.getSystemService(android.app.Activity.NOTIFICATION_SERVICE);
             if (nm == null) return;
+            boolean sound = ctx.getSharedPreferences("flashki_reminders", android.content.Context.MODE_PRIVATE)
+                    .getBoolean("reminderSound", true);
+            String channel = sound ? NOTIF_CHANNEL : NOTIF_CHANNEL + "_silent";
             if (Build.VERSION.SDK_INT >= 26) {
                 /* اسم القناة بلغة المستخدم (أرسلها JS عبر saveReminderTexts) — عربي احتياط */
                 SharedPreferences pr = ctx.getSharedPreferences("flashki_reminders", android.content.Context.MODE_PRIVATE);
                 String chName = pr.getString("txt_channel", "مراجعة البطاقات");
                 if (chName == null || chName.isEmpty()) chName = "مراجعة البطاقات";
-                NotificationChannel ch = new NotificationChannel(NOTIF_CHANNEL,
+                NotificationChannel ch = new NotificationChannel(channel,
                         chName, NotificationManager.IMPORTANCE_DEFAULT);
+                if (!sound) {
+                    ch.setSound(null, null);
+                    ch.enableVibration(false);
+                }
                 nm.createNotificationChannel(ch);
             }
             Intent open = new Intent(ctx, MainActivity.class);
@@ -906,7 +918,7 @@ public class MainActivity extends Activity {
             if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
             PendingIntent pi = PendingIntent.getActivity(ctx, 9001, open, flags);
             Notification.Builder b = Build.VERSION.SDK_INT >= 26
-                    ? new Notification.Builder(ctx, NOTIF_CHANNEL)
+                    ? new Notification.Builder(ctx, channel)
                     : new Notification.Builder(ctx);
             b.setSmallIcon(R.mipmap.ic_launcher)
                     .setContentTitle(title)
@@ -915,6 +927,7 @@ public class MainActivity extends Activity {
                     .setAutoCancel(true)
                     .setContentIntent(pi);
             if (Build.VERSION.SDK_INT < 26) b.setPriority(Notification.PRIORITY_DEFAULT);
+            if (Build.VERSION.SDK_INT < 26 && sound) b.setDefaults(Notification.DEFAULT_SOUND);
             nm.notify(5101, b.build());
         } catch (Exception e) {
             android.util.Log.w("Flashki", "notify failed", e);

@@ -30,9 +30,10 @@ with TemporaryDirectory() as tmp, ThreadingHTTPServer(('127.0.0.1',0),functools.
     parent=p.locator('.personal-trees summary .fk-play')
     leaf=p.locator('.personal-trees .fk-leaf [data-deck=completed]')
     assert parent.is_enabled()
-    assert leaf.is_disabled()
-    assert p.locator('[data-deck=standalone].fk-play').is_disabled()
-    p.wait_for_function("!document.querySelector('.personal-trees .fk-leaf [data-deck=completed]').disabled")
+    assert leaf.is_enabled()
+    assert leaf.locator('xpath=../..').evaluate("el=>el.classList.contains('fk-review-waiting')")
+    assert p.locator('[data-deck=standalone].fk-play').is_enabled()
+    p.wait_for_function("!document.querySelector('.personal-trees .fk-leaf [data-deck=completed]').closest('.fk-row').classList.contains('fk-review-waiting')")
     assert p.locator('.personal-trees details').first.get_attribute('open') is not None
     p.evaluate('App._hScope.openApkgModal()')
     p.click('#apkgParentButton')

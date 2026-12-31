@@ -165,6 +165,8 @@
     var now = Date.now();
     const selHome=selection?.due?selection:App.selectToday({});
     App.learn?.todayStrip(selHome);
+    const start=U.qs('.today-start span');
+    if(start)start.textContent=App.t(selHome.due.length||selHome.freshAllowed.length?'todayStart':'continueStudy');
     var avail = totalDueAvailable(selHome);
     var dueTotal = avail.due + avail.fresh;
     var heroEl = U.getEl('dueHeroCount');
@@ -1021,7 +1023,7 @@
     updateUndoBtn();
 
     /* التقدم يثبت على موضع البطاقة الحالية حتى إنهاء التمرين */
-    U.getEl('progressText').textContent = U.fmtInt(s.idx + 1) + ' / ' + U.fmtInt(s.queue.length);
+    U.getEl('progressText').textContent = (s.practice?App.t('freeStudy')+' · ':'')+U.fmtInt(s.idx + 1) + ' / ' + U.fmtInt(s.queue.length);
     U.getEl('progressBar').style.width = ((s.idx + 1) / s.queue.length * 100) + '%';
 
     /* المطلوب: المعنى + نص صريح لطلب الأداة (تُطالَب فقط إذا نصّ السؤال عليها — الملحق) */
@@ -1139,7 +1141,7 @@
     var back = s.dir === 'reverse' ? card.front : card.back;
 
     /* التقدم — بنمط التصميم "1 / 6" */
-    U.getEl('progressText').textContent = U.fmtInt(s.idx + 1) + ' / ' + U.fmtInt(s.queue.length);
+    U.getEl('progressText').textContent = (s.practice?App.t('freeStudy')+' · ':'')+U.fmtInt(s.idx + 1) + ' / ' + U.fmtInt(s.queue.length);
     U.getEl('progressBar').style.width = ((s.idx + 1) / s.queue.length * 100) + '%';
 
     /* (+24) سطر الميزانية الزمنية — يظهر فقط في الجلسة الميزَّنة */
@@ -1327,13 +1329,13 @@
     /* فترات التكرار المتوقعة + الموعد الفعلي المتوقع على أزرار التقييم (+15، +17 عبر المحرك المختار) */
     var area=U.getEl('wordArea');if(area)area.scrollTop=0;
     var backScroll=document.querySelector('#flashCard .fx-back-scroll');if(backScroll)backScroll.scrollTop=0;
-    var prev = App.engine.preview(card);
+    var prev = s.practice?{}:App.engine.preview(card);
     ['again','hard','good','easy'].forEach(function(rating){
       var timing=prev[rating]||{};
       var days=timing.days||0, minutes=timing.minutes||0;
       if(!days && !minutes && rating==='again') minutes=10;
       U.getEl('int'+rating.charAt(0).toUpperCase()+rating.slice(1)).textContent =
-        intervalLabel(days, minutes);
+        s.practice?'':intervalLabel(days, minutes);
     });
     applyRatingOrder();
 
@@ -1412,7 +1414,8 @@
     const parts=[ar?'عدد التقييمات: '+stats.count:stats.count+' ratings',ar?'نسيت: '+stats.forgotten:stats.forgotten+' forgotten'];
     if(stats.ready)parts.push(ar?'متبقية الآن: '+stats.ready:stats.ready+' still due');
     if(stats.deferred)parts.push(ar?'جديدة مؤجّلة بسبب حد اليوم: '+stats.deferred:stats.deferred+' beyond today’s new card limit');
-    U.getEl('endDetails').textContent=parts.join(' · ');
+    if(stats.practice)U.getEl('endTitle').textContent=App.t('freeStudy');
+    U.getEl('endDetails').textContent=stats.practice?App.t('practiceHint'):parts.join(' · ');
     U.getEl('endUndo').hidden=!stats.canUndo;
     updateRelearnSummary(App.state.session);
     U.getEl('endCards').textContent = U.fmtInt(stats.unique);
@@ -1703,12 +1706,7 @@
     var pcT = U.getEl('ttsPrecacheToggle');
     if (pcT) pcT.classList.toggle('on', s.ttsPrecache !== false); /* مفعّل افتراضياً */
     var ntT = U.getEl('notificationsToggle');
-    /* المهمة 36: زر الإشعارات ميت على سطح المكتب (لا plugin-notification مثبت) —
-       يُخفى مع بقاءه عاملاً على أندرويد حيث تنفذه WebView فعلاً */
-    if (ntT) {
-      var notifRow = ntT.closest && ntT.closest('.settings-row');
-      var notifDead = !window.FlashkiAndroid;
-      if (notifRow) notifRow.style.display = notifDead ? 'none' : '';
+    if(ntT){
       ntT.classList.toggle('on', s.notifications !== false);
     } /* مفعّل افتراضياً */
     /* محرك النطق: على أندرويد قائمة فعلية + تشخيص؛ على سطح المكتب صف المحرك فقط يُخفى.
@@ -1722,6 +1720,7 @@
       if (engSel) engSel.value = (s.ttsEngine === 'phone' || s.ttsEngine === 'edge') ? s.ttsEngine : 'auto';
     }
     U.getEl('dailyNewInput').value = s.dailyNew;
+    App.studyOptions?.settings();
     U.getEl('balanceDaily').checked = s.balanceDaily !== false;
     /* (+24) الوضع التكيفي وميزانية الجلسة */
     var adpT = U.getEl('adaptiveModeToggle');

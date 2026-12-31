@@ -36,7 +36,7 @@
     decks: [],
     cards: [],
     reviews: [],
-    newIntro: { date: U.todayKey(), count: 0 }
+    newIntro: { date: U.studyKey(), count: 0 }
   };
 
   App.debouncedSearch = U.debounce(function () {
@@ -211,19 +211,39 @@
       !(c.suspendedUntil > now) && !(c.holdUntil > now);
     const active = pool.filter(eligible);
     const due = [], freshAll = [], resumed = [];
-    const ni = App.state.newIntro?.date === U.todayKey(now) ? App.state.newIntro : {count:0};
+    const ni = App.state.newIntro?.date === U.studyKey(now) ? App.state.newIntro : {count:0};
     const introduced = new Set(ni.ids || []);
     const rawQuota = Number(App.state.settings.dailyNew);
     const quota = Number.isFinite(rawQuota) && rawQuota >= 0 ? Math.floor(rawQuota) : 20;
     const balanced = App.state.settings.balanceDaily !== false;
-    const midnight = new Date(now);
-    midnight.setHours(0,0,0,0);
+    const startOfDay = U.studyStart(now);
+    const limits = App.state.settings.deckLimits || {};
+    const hasLimits = Object.keys(limits).length>0;
+    const parents = new Map((App.state.decks||[]).map(d=>[d.id,d.parentId]));
+    const paths = new Map(), used = new Map();
+    function cappedPath(id) {
+      if(paths.has(id))return paths.get(id);
+      const path=[], seen=new Set();
+      for(let d=id;d && !seen.has(d);d=parents.get(d)){
+        seen.add(d);
+        if(Number.isInteger(limits[d]) && limits[d]>=0)path.push(d);
+      }
+      paths.set(id,path);
+      return path;
+    }
+    // Count each introduction once in its branch and its ancestors, from every entry point.
+    if(hasLimits && introduced.size)for(const card of App.state.cards){
+      if(introduced.has(card.id))for(const id of cappedPath(card.deckId))used.set(id,(used.get(id)||0)+1);
+    }
+    const ahead=[], pending=[], practice=[];
+    const horizon=now+Math.max(0,Number(App.state.settings.learnAhead??20))*60000;
+    let nextDue=Infinity;
     let reserved = 0, listeningDeferred = 0;
     // Count each previously learned card once, even after grading or switching trees.
     if (balanced) {
       for (const card of App.state.cards) {
         if (card.deletedAt || introduced.has(card.id)) continue;
-        if (card.lastReviewAt >= +midnight && card.lastReviewAt <= now) {
+        if (card.lastReviewAt >= startOfDay && card.lastReviewAt <= now) {
           reserved++;
         } else if (eligible(card) && (card.skill !== 'listening' || card.audioFront)) {
           const state = App.engine.effectiveSrs(card);
@@ -231,17 +251,33 @@
         }
       }
     }
-    const remaining = Math.max(0, quota - (ni.count || 0) - reserved);
+    const globalRemaining = Math.max(0, quota - (ni.count || 0) - reserved);
+    // Opening a configured tree directly uses its own new-card allowance.
+    const capFor=id=>Math.max(0,limits[id]-(used.get(id)||0));
+    const remainingFor=id=>{
+      const path=hasLimits?cappedPath(id):[];
+      return path.length?Math.min(...path.map(capFor)):globalRemaining;
+    };
+    const remaining=remainingFor(deckId);
+    const extra=Number.isSafeInteger(opts.extra)&&opts.extra>0 ? opts.extra : 0;
     for (const c of active) {
       const effective=App.engine.effectiveSrs(c);
       if (c.skill === 'listening' && !c.audioFront) {
         if (effective.status === 'new' || effective.due <= now) listeningDeferred++;
         continue;
       }
+      if(opts.practice)practice.push(c);
       if (effective.status === 'new') {
         if (introduced.has(c.id)) resumed.push(c);
         else freshAll.push(c);
       } else if (effective.due <= now) due.push(c);
+      else {
+        nextDue=Math.min(nextDue,effective.due);
+        if(effective.status==='learning'){
+          if(effective.due<=horizon)ahead.push(c);
+          if(opts.randomize && effective.due-now<86400000)pending.push({card:c,dueAt:effective.due});
+        }
+      }
     }
     // Draw across roots first, then across branches, before truncating to today's budget.
     function distribute(items, groupBy) {
@@ -260,8 +296,7 @@
       return result;
     }
     let orderedFresh = freshAll;
-    if (opts.randomize && remaining && freshAll.length) {
-      const parents = new Map(App.state.decks.map(d=>[d.id,d.parentId]));
+    if (opts.randomize && (remaining || extra) && freshAll.length && App.state.settings.mixNew!==false) {
       const roots = new Map();
       function rootOf(card) {
         let id = card.deckId;
@@ -277,11 +312,22 @@
       const mixed = distribute(U.shuffle(freshAll), card=>card.deckId);
       orderedFresh = subtree ? mixed : distribute(mixed,rootOf);
     }
-    const freshAllowed = resumed.concat(orderedFresh.slice(0, remaining));
+    const selected=[], deferred=[], allocated=new Map();
+    for(const card of orderedFresh){
+      const path=hasLimits?cappedPath(card.deckId):[];
+      if(selected.length >= (extra||remaining) || (!extra && path.some(id=>(allocated.get(id)||0)>=capFor(id)))){
+        deferred.push(card);
+      }else{
+        selected.push(card);
+        for(const id of path)allocated.set(id,(allocated.get(id)||0)+1);
+      }
+    }
+    const freshAllowed=resumed.concat(selected);
     return {
       due: due,
       freshAllowed: freshAllowed,
-      freshDeferred: orderedFresh.slice(remaining),
+      freshDeferred: deferred, nextDue, ahead, pending, practice, freshCount:freshAll.length, resumed,
+      introduced:ni.count||0, reserved, remainingFor,
       remaining: remaining,
       quota: quota,
       deckTotal: pool.length,
@@ -315,14 +361,14 @@
       if (!sel.deckTotal) { U.toast(App.t('noCardsYet')); return Promise.resolve(); }
 
       // FSRS and budget planning both need the full history across decks.
-      const scoped=App.engine.name()!=='fsrs' && App.state.reviewsLoaded===false&&!budgetMin&&App.db.reviewsFor;
+      const scoped=!opts.practice&&!opts.extra&&!opts.early&&App.engine.name()!=='fsrs' && App.state.reviewsLoaded===false&&!budgetMin&&App.db.reviewsFor;
       const history=scoped?App.db.reviewsFor(sel.due.concat(sel.freshAllowed).map(c=>c.id)).then(rows=>{
         if(App.state.reviewsLoaded===false)App.state.reviews=rows;
       }):App.store.ensureReviews();
       return history.then(function () {
         return App.store.getNewIntro().then(function (ni) {
-        App.state.newIntro = ni; /* منتصف الليل؟ يصفّر الحصة */
-        sel = App.selectToday({ deckId: deckId, source:opts.source, ids:opts.ids, randomize:true });
+        App.state.newIntro = ni; /* تحديث حصة يوم التعلّم */
+        sel = App.selectToday({ deckId: deckId, source:opts.source, ids:opts.ids, randomize:true, extra:opts.extra, practice:opts.practice });
 
         var userCefr = (App.state.profile && App.state.profile.cefrLevel) || (App.state.settings.cefrLevel) || 'B1';
         function cefrOrder(list) {
@@ -331,8 +377,18 @@
           });
         }
         /* المستحق الآن أولاً — ثم الجديد المسموح فقط (الحصة تُحترم حتى عند فتح قسم منفرد) */
+        const scope={deckId,source:opts.source,ids:opts.ids};
+        const learning=c=>App.engine.effectiveSrs(c).status==='learning';
         var due = U.shuffle(sel.due);
         var fresh = sel.freshAllowed;
+        if(opts.early && !due.length && !fresh.length)due=sel.ahead;
+        if(opts.practice){
+          const since=U.studyStart();
+          const missed=new Set(App.state.reviews.filter(r=>r.ts>=since && r.rating==='again').map(r=>r.cardId));
+          const candidates=opts.practice==='mistakes'?sel.practice.filter(c=>missed.has(c.id)):sel.practice;
+          due=[];fresh=U.shuffle(candidates).slice(0,opts.count||20);
+          if(!fresh.length){U.toast(App.t('noPractice'),'info');return;}
+        }
         /* (+15) بطاقات الاستماع بلا صوت جاهز تُؤجّل ولا تُدخل الجلسة — بلا إخفاق:
            اختبار الاستماع يحتاج صوتاً فعلياً (تسجيل/صوت مُجهّز)؛ إن غاب فالبطاقة
            تنتظر حصة أخرى بدل كسر الجلسة أو عرضها صامتة */
@@ -349,7 +405,7 @@
           var est24 = App.adaptive.avgMsBySkill(App.state.reviews || [], cardsById24);
           plan = App.adaptive.planSession({ due: cefrOrder(dueOk), fresh: freshOk, budgetMs: budgetMin * 60000, est: est24 });
         }
-        var queue = plan ? plan.queue.slice() : cefrOrder(dueOk).concat(freshOk);
+        var queue = plan ? plan.queue.slice() : cefrOrder(dueOk).sort((a,b)=>Number(learning(b))-Number(learning(a))).concat(freshOk);
         /* المهمة 04 — الاتجاه الملتبس: كلمة بمعنيين (مثل die Bank) تُعرض تارة من الهدف
            وتارة من الأم — بالتناوب على زوجية التكرارات (حتمي وقابل للاختبار)؛
            قلب العرض فقط لا يغير حالة السؤال ولا اتجاهه المحفوظ */
@@ -357,24 +413,21 @@
           return (c.ambiguous && c.srs && (c.srs.reps % 2 === 1)) ? App.lang.swapCardSides(c) : c;
         });
         if (!queue.length) {
-          if (listeningDeferred > 0 && (!plan || !plan.queue.length)) {
-            U.toast(App.tf('listeningDeferred', { n: listeningDeferred }), 'info');
-          } else if (sel.freshDeferred.length > 0) {
-            U.toast((App.t('allReviewedForNow') || 'أنهيت المستحق — الجديد المؤجل ينتظر حصة الغد') + ' (' + U.fmtInt(sel.freshDeferred.length) + ')', 'info');
-          } else {
-            U.toast(App.t('allReviewedForNow') || App.t('noDue'), 'info');
-          }
+          if(App.studyOptions)return App.studyOptions.open(scope);
+          else U.toast(App.t('noDue'),'info');
           return;
         }
         /* (+15) بقاء بطاقات استماع مؤجّلة مع استمرار الجلسة — إشعار واحد صريح */
         if (listeningDeferred > 0) U.toast(App.tf('listeningDeferred', { n: listeningDeferred }), 'info');
 
+        App.study._stopTimer();
         App.state.session = {
+          practice:opts.practice||'',
           queue: queue, idx: 0, dir: 'normal',
           startedAt: now, cardShownAt: now,
           ratings: [], durations: [],
           countedNew: {},        /* البطاقات الجديدة المحتسبة عند أول عرض */
-          relearn: [],           /* المنسية (again) تعود عند حلول موعدها أثناء الجلسة */
+          relearn: opts.practice ? [] : sel.pending.filter(item=>!opts.early || !due.includes(item.card)),           /* المنسية (again) تعود عند حلول موعدها أثناء الجلسة */
           lastUndo: null,        /* تراجع واحد — آخر حدث فقط */
           deferredNew: sel.freshDeferred.length,
           deferredListening: listeningDeferred,
@@ -396,17 +449,19 @@
     /* احتساب الحصة عند العرض الأول — لا عند بدء الجلسة (الخروج المبكر لا يستهلك حصة) */
     markShown: function (knownNew = false) {
       var s = App.state.session;
-      if (!s) return;
+      if (!s || s.practice) return;
       var card = s.queue[s.idx];
       if (!card) return;
       if (!knownNew && App.engine.effectiveSrs(card).status !== 'new') return; /* الحصة للجديدة فقط */
       s.countedNew = s.countedNew || {};
       if (s.countedNew[card.id]) return;
-      var ni = App.state.newIntro || { date: U.todayKey(), count: 0 };
-      if (ni.date !== U.todayKey()) ni = { date: U.todayKey(), count: 0, ids: [] }; /* منتصف الليل وسط الجلسة */
+      var ni = App.state.newIntro || { date: U.studyKey(), count: 0 };
+      if (ni.date !== U.studyKey()) ni = { date: U.studyKey(), count: 0, ids: [] }; /* بداية يوم تعلّم جديد وسط الجلسة */
       ni.ids = ni.ids || [];
       if (ni.ids.indexOf(card.id) >= 0) { s.countedNew[card.id] = 1; return; } /* عُرضت سابقاً اليوم — بلا عد مزدوج */
       ni.ids.push(card.id);
+      (ni.shown ||= []).push([card.id,Date.now()]);
+      ni.dayStart=U.studyStart();
       ni.count = (ni.count || 0) + 1;
       App.state.newIntro = ni;
       s.countedNew[card.id] = 1;
@@ -452,6 +507,7 @@
           return;
         }
         if(s.atSummary){
+          if(App.studyOptions?.editing())return;
           if(s.budgetUp){App.study._stopTimer();return;}
           if(!App.study.tick())App.render.updateRelearnSummary?.(s);
           return;
@@ -523,6 +579,14 @@
       var card = s.queue[s.idx];
       if (!card) return;
       var now = Date.now();
+      if(s.practice){
+        // No scheduling, undo log, quota, streak or dictation writes in practice.
+        s.ratings.push(rating);
+        s.durations.push(now-(s.cardShownAt||now));
+        s.idx++;
+        App.study.advanceAfterRate(s);
+        return;
+      }
       var ratingUid = U.uid();
       s.rateBusy = true;
       var prevSrs = card.srs;
@@ -657,10 +721,11 @@
       App.store.undoLastReview(u).then(function () {
         /* العدادات: الحدث الملغى يخرج من التدريب */
         s.ratings.pop(); s.durations.pop();
-        if (u.wasNewIntro) {
-          var ni = App.state.newIntro || { date: U.todayKey(), count: 0 };
+        if (u.wasNewIntro && App.state.newIntro?.date===U.studyKey()) {
+          var ni = App.state.newIntro || { date: U.studyKey(), count: 0 };
           ni.count = Math.max(0, (ni.count || 0) - 1);
           if(ni.ids)ni.ids=ni.ids.filter(id=>id!==u.cardId);
+          if(ni.shown)ni.shown=ni.shown.filter(([id])=>id!==u.cardId);
           App.state.newIntro = ni;
           App.store.saveNewIntro(ni);
           delete s.countedNew[u.cardId];
@@ -730,6 +795,8 @@
         stats.deferredBudgetFresh = s.deferredBudgetFresh;
       }
       const scope=App.selectToday({deckId:s.deckId||'all',source:s.source,ids:s.ids});
+      stats.practice=s.practice;
+      stats.scope={deckId:s.deckId||'all',source:s.source,ids:s.ids};
       stats.label=s.deckLabel||App.t('allDecks');
       stats.scoped=!!(s.deckId&&s.deckId!=='all'||s.source&&s.source!=='all'||s.ids);
       stats.unique=new Set(s.queue.slice(0,s.idx).map(c=>c.id)).size;
@@ -742,10 +809,12 @@
       App.study.cancelAllAudio();
       App.switchView('session-end');
       App.render.renderSessionEnd(stats);
+      App.studyOptions?.summary(stats);
+      if(count)App.studyOptions?.chime('complete');
       if(automatic && s.relearn?.length && !s.budgetUp)App.study._startTimer();
       App.render.renderAll();
       /* الجلسة غيّرت أوقات الاستحقاق — حدّث منبه المراجعة القادم */
-      if (App.syncReminders) setTimeout(function () { App.syncReminders(true); }, 400);
+      if (!s.practice && App.syncReminders) setTimeout(function () { App.syncReminders(true); }, 400);
     },
 
     exit: function () {
@@ -755,6 +824,8 @@
       App.study.cancelAllAudio();
       if (App.render.hideDictation) App.render.hideDictation(); /* المهمة 16: إخفاء لوحة الكتابة إن كانت ظاهرة */
       App.switchView('decks');
+      App.studyOptions?.refresh();
+      App.syncReminders?.(true);
     }
   };
 
@@ -893,6 +964,7 @@
         setTimeout(()=>App.storyWork?.recover?.(),1200);
         /* ترحيل لقطة WASM القديمة إلى القاعدة الأصلية — بانر على سطح المكتب فقط (migrate-legacy.js) */
         if(App.migrateLegacy)App.migrateLegacy.startupCheck();
+        setTimeout(()=>App.studyOptions?.refresh(),1200);
         App.timing.readyMs=Math.round((perf?.now?.()||0)-start);
         App.timing.storage=App.db.backend();
         App.timing.cards=App.state.cards.length;
@@ -918,7 +990,7 @@
 
         // The previous client did not render release notes. Show them once after upgrading.
         try {
-          const key='flashki.whatsNew.1.19.8';
+          const key='flashki.whatsNew.1.19.9';
           const box=document.getElementById('whatsNew');
           if (!localStorage.getItem(key) && (window.__TAURI__ || window.FlashkiAndroid)) {
             if (App.state.profile.onboardingCompletedAt && box?.showModal && !document.querySelector('dialog[open]')) {

@@ -193,17 +193,8 @@
   var lastSync = 0;
   var syncTimer = null;
   function computeDueStats() {
-    var now = Date.now();
-    var due = 0, nextTs = 0;
-    var cards = (App.state && App.state.cards) || [];
-    for (var i = 0; i < cards.length; i++) {
-      var c = cards[i];
-      if (!c || c.deletedAt || !c.srs) continue;
-      if (c.srs.status === 'new' || !c.srs.due) continue;
-      if (c.srs.due <= now) due++;
-      else if (!nextTs || c.srs.due < nextTs) nextTs = c.srs.due;
-    }
-    return { due: due, next: nextTs };
+    const sel=App.selectToday();
+    return {due:sel.due.length,next:Number.isFinite(sel.nextDue)?sel.nextDue:0};
   }
   /* نصوص إشعارات الفحص المسائي — تُخزن في الطبقة الأصلية لأن المنبه قد
      يطلق والتطبيق مغلق، فلا يمكن قراءة i18n حينها. تُرسل بلغة الواجهة
@@ -226,6 +217,11 @@
   function syncReminders() {
     try {
       if (typeof NA.updateReminderState !== 'function') return;
+      if(App.engine.name()==='fsrs'&&App.state.reviewsLoaded===false){
+        App.store.ensureReviews().then(syncReminders).catch(()=>{});
+        return;
+      }
+      NA.setReminderSound?.(App.state.settings.notificationSound!==false);
       var st = computeDueStats();
       NA.updateReminderState(st.due, st.next, Date.now());
       sendReminderTexts();
@@ -234,10 +230,8 @@
       var now = Date.now();
       if (st.next && st.next - now < 7 * 24 * 60 * 60 * 1000) {
         /* نص المنبه بلغة المستخدم — يُمرر جاهزاً للأصل */
-        var count = st.due;
         var title = App.t('notifDueTitle');
-        var text = (count > 0 ? App.t('notifDueTextCount').replace('{n}', App.util.fmtInt(count))
-                              : App.t('notifDueText'));
+        var text = App.t('notifDueText');
         NA.scheduleDueAlarm(st.next + 60000, title, text);
       } else if (typeof NA.cancelDueAlarm === 'function') {
         NA.cancelDueAlarm();

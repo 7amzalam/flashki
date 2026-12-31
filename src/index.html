@@ -16,7 +16,7 @@
 /* اختبار تطويري فقط: ?android=1 يحاكي جسر أندرويد في متصفح سطح المكتب (dev-android-stub.js) */
 if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/dev-android-stub.js"><\/script>');
 </script>
-<link rel="stylesheet" href="css/reading.css?v=77"><link rel="stylesheet" href="css/learn.css?v=77"><link rel="stylesheet" href="css/workspace.css?v=83"></head>
+<link rel="stylesheet" href="css/reading.css?v=77"><link rel="stylesheet" href="css/learn.css?v=77"><link rel="stylesheet" href="css/workspace.css?v=84"></head>
 <body class="sand">
 <script>
 /* إقلاع الثيم وحجم الخط المتزامن — قبل أول رسم (لا وميض): كاش localStorage يُكتب مع كل تغيير،
@@ -109,6 +109,7 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
       <section class="view active" data-view="home">
         <div class="fk-welcome"><div class="hero"><h1 id="homeWelcome">مرحباً 👋</h1><p data-i18n="heroSub">لديك <b id="dueHeroCount">0</b> بطاقة مستحقة اليوم. لنبدأ!</p></div>
         <div class="today-actions">
+          <button type="button" class="btn-ghost" data-study-more data-i18n="customStudy"></button>
           <button class="btn-start today-start" data-deck="all" data-open-session><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg><span data-i18n="todayStart">ابدأ مراجعة اليوم</span></button>
         </div>
         </div>
@@ -137,6 +138,7 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
             <div class="today-title" data-i18n="todayTitle">مراجعة موحّدة لكل ما هو مستحق</div>
             <div class="today-meta" data-i18n="todayMeta"><b id="todayReady">0</b> بطاقة جاهزة من <span id="todayDecks">0</span> أقسام</div>
           </div>
+          <button type="button" class="btn-ghost btn-sm" data-study-more data-i18n="customStudy"></button>
           <button class="btn-start" data-deck="all" data-open-session><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg><span data-i18n="startReview">بدء المراجعة</span></button>
         </div>
         <div class="shelf-bar">
@@ -647,6 +649,7 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
           </div>
           <!-- (+24) متبقي الميزانية الزمنية — يظهر فقط لجلسة ميزانية -->
           <div class="session-remainder" id="sessionRemainder" style="display:none"></div>
+          <div id="endOptions" class="study-options"></div>
           <div class="session-actions">
             <button type="button" class="btn-primary" data-view="home" data-i18n="navHome">الرئيسية</button>
             <button type="button" class="btn-ghost" data-view="decks" data-i18n="backToDecks">الأقسام</button>
@@ -790,17 +793,20 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
       <section class="view" data-view="settings">
         <nav id="settingsShortcuts"></nav>
         <div class="settings-block" id="accountBlock">
-          <h3><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> <span data-i18n="accountBlock">الحساب والتنزيل</span></h3>
-          <p class="settings-desc" data-i18n="accountDesc">ملفك وسلسلة تعلّمك وزر تحميل التطبيق — انتقلت هنا من الشريط الجانبي (المهمة 18)</p>
-          <div class="account-row">
-            <div class="profile profile-inline"><div class="avatar" id="aboutAvatar">أ</div><div class="profile-text"><div class="profile-name" id="aboutProfileName">أحمد</div><div class="profile-sub" data-i18n="planFree">خطة مجانية</div></div></div>
-            <div class="streak-card streak-inline"><div class="streak-flame">🔥</div><div><div class="streak-num" id="aboutStreakNum" data-i18n="streakNum">7 أيام</div><div class="streak-label" data-i18n="streakLabel">سلسلة التعلم</div></div></div>
+          <h3><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> <span data-i18n="accountBlock">الحساب</span></h3>
+          <button type="button" class="profile profile-inline" data-i18n-title="profileEdit">
+            <bdi class="profile-name" id="aboutProfileName"></bdi>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 6l5 5M4 20l5-1L21 7l-4-4L5 15z"/></svg>
+          </button>
+        </div>
+        <div class="settings-block" id="installBlock">
+          <h3 data-i18n="installUpdates">التنزيل والتحديثات</h3>
             <a href="https://7amzalam.github.io/flashki/" target="_blank" rel="noopener noreferrer" class="download-app-btn download-inline" id="downloadAppBtn" title="تحميل التطبيق" data-i18n-title="downloadApp">
               <div class="download-app-icon"><img src="assets/app-icon-btn.png" alt="Flashki" draggable="false" /></div>
               <div class="download-app-text"><div class="download-app-title" data-i18n="downloadApp">تحميل التطبيق</div><div class="download-app-sub" data-i18n="downloadAppSub">GitHub</div></div>
               <svg class="download-app-ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
             </a>
-          </div>
+          <div class="settings-row"><div><div class="settings-row-label" data-i18n="updateCheck">فحص التحديثات</div><div class="settings-row-sub" id="updateStatus" data-i18n="updateSub">تحقق من وجود إصدار أحدث من التطبيق</div></div><span style="display:inline-flex;gap:8px;align-items:center"><button class="btn-primary btn-sm" id="installUpdateBtn" style="display:none" data-i18n="updateInstallNow">تحميل وتثبيت</button><button class="btn-ghost btn-sm" id="checkUpdateBtn" data-i18n="checkNow">فحص الآن</button></span></div>
         </div>
         <div class="settings-block">
           <h3><svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></svg> <span data-i18n="ttsBlock">النطق الصوتي (TTS)</span></h3>
@@ -830,7 +836,6 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
           <div class="settings-row"><div><div class="settings-row-label" data-i18n="connStatus">حالة الاتصال</div></div><span class="status-badge" id="aiStatus" style="display:none"><span class="dot"></span> <span id="aiStatusText">متصل</span></span><span class="status-badge off" id="aiStatusOff"><span class="dot"></span> <span data-i18n="aiOffShort">غير متصل</span></span></div>
           <div class="settings-row"><div><div class="settings-row-label" data-i18n="aiModelsListTitle">النماذج المكتشفة والأدلة</div><div class="settings-row-sub" id="aiModelsListSub"></div></div><button type="button" class="btn-ghost btn-sm" id="aiRefreshModelsBtn" data-i18n="aiModelsRefresh">تحديث القائمة</button></div>
           <div id="aiModelsList" class="aim-modellist" style="display:none"></div>
-          <div class="settings-row"><div><div class="settings-row-label" data-i18n="updateCheck">فحص التحديثات</div><div class="settings-row-sub" id="updateStatus" data-i18n="updateSub">تحقق من وجود إصدار أحدث من التطبيق</div></div><span style="display:inline-flex;gap:8px;align-items:center"><button class="btn-primary btn-sm" id="installUpdateBtn" style="display:none" data-i18n="updateInstallNow">تحميل وتثبيت</button><button class="btn-ghost btn-sm" id="checkUpdateBtn" data-i18n="checkNow">فحص الآن</button></span></div>
           <div class="settings-row"><div><div class="settings-row-label" data-i18n="translateToggle">زر الترجمة التلقائية</div><div class="settings-row-sub" data-i18n="translateToggleSub">زر «ترجم» بجانب حقل الإجابة في الإضافة اليدوية</div></div><div class="toggle on" id="translateToggle"></div></div>
         </div>
 
@@ -904,6 +909,10 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
           <h3><svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg> <span data-i18n="reviewPrefs">تفضيلات المراجعة</span></h3>
           <div class="settings-row"><div><div class="settings-row-label" data-i18n="dailyNew">حد البطاقات الجديدة يومياً</div></div><input type="number" id="dailyNewInput" value="20" style="width:80px;padding:9px 12px;background:var(--surface-2);border:1px solid var(--border);border-radius:9px;font-size:13px;text-align:center;outline:none;color:var(--text)" /></div>
           <label class="settings-row"><span><strong data-i18n="balanceDaily"></strong><small class="settings-row-sub" data-i18n="balanceDailyHint"></small></span><input id="balanceDaily" type="checkbox" checked></label>
+          <label class="settings-row"><span data-i18n="studyHour"></span><select id="studyHour" class="form-select" dir="ltr"></select></label>
+          <label class="settings-row"><span data-i18n="learnAhead"></span><input id="learnAhead" type="number" min="0" max="60" step="1"></label>
+          <label class="settings-row"><span data-i18n="mixNew"></span><input id="mixNew" type="checkbox"></label>
+          <label class="settings-row"><span data-i18n="notificationSound"></span><input id="notificationSound" type="checkbox"></label>
           <!-- (+24) ميزانية الجلسة الزمنية + الوضع التكيفي -->
           <div class="settings-row"><div><div class="settings-row-label" data-i18n="sessionBudgetMin">ميزانية الجلسة الزمنية (دقائق)</div><div class="settings-row-sub" data-i18n="sessionBudgetMinHint">تُستعمل مع زر «جلسة بميزانية» في الأقسام — التقدير من متوسط زمن نوع السؤال في سجلك، والمؤجّل لا يُسجّل نجاحاً</div></div><input type="number" id="sessionBudgetInput" min="1" max="240" value="20" style="width:80px;padding:9px 12px;background:var(--surface-2);border:1px solid var(--border);border-radius:9px;font-size:13px;text-align:center;outline:none;color:var(--text)" /></div>
           <div class="settings-row"><div><div class="settings-row-label" data-i18n="adaptiveMode">الوضع التكيفي مع القصص</div><div class="settings-row-sub" data-i18n="adaptiveModeHint">اختياري: يقترح تعبيرات ضعيفة مرتبطة بموضوع القصة ويقترح تدريب فراغات في سياق جديد — محلي بلا شبكة ولا صوت ولا مساس بمواعيد البطاقات</div></div><div class="toggle" id="adaptiveModeToggle"></div></div>
@@ -1048,6 +1057,7 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
       <div class="modal-header"><div class="modal-title" data-i18n="editDeckTitle">تعديل القسم</div><div class="modal-sub" data-i18n="editDeckSub">عدّل الاسم والوصف والأيقونة واللون</div></div>
       <div class="modal-section">
         <div class="field"><label data-i18n="deckName">اسم القسم</label><input id="editDeckName" type="text" data-i18n-placeholder="deckNamePh" /></div>
+        <div class="field"><label for="deckLimit" data-i18n="deckLimit"></label><input id="deckLimit" type="number" min="0" step="1" data-i18n-placeholder="sharedLimit"></div>
         <button id="flattenDuplicateDeck" class="btn-ghost" type="button" hidden data-i18n="flattenDuplicate"></button>
         <div class="field"><label for="editDeckParent">القسم الأب</label><select class="select-style" id="editDeckParent" dir="auto"></select></div>
         <div class="field"><label data-i18n="deckDesc">وصف قصير (اختياري)</label><input id="editDeckDesc" type="text" data-i18n-placeholder="deckDescPh" /></div>
@@ -1541,15 +1551,19 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
   <!-- نافذة الكلمة التفاعلية في القصة -->
   <div id="storyWordPopover" class="story-word-popover" style="display:none"></div>
 
-  <div id="toast"></div>
+  <dialog id="moreStudy" aria-labelledby="moreScope">
+    <header><h2 id="moreScope" dir="auto"></h2><button type="button" class="fk-icon" id="moreClose" data-i18n-aria="close">×</button></header>
+    <div id="moreContent" class="study-options"></div>
+  </dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
   <input type="file" id="importFile" style="display:none" />
 
 </div>
 
 
 <script src="vendor/sql-wasm.js"></script>
-<script src="js/util.js?v=77"></script>
-<script src="js/i18n.js?v=83"></script>
+<script src="js/util.js?v=84"></script>
+<script src="js/i18n.js?v=84"></script>
 <script src="js/lang.js?v=77"></script>
 <script src="js/lang/de.js?v=77"></script>
 <script src="js/local-disk.js?v=77"></script>
@@ -1558,7 +1572,7 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
 <script src="vendor/ts-fsrs.umd.js?v=1"></script>
 <script src="js/srs.js?v=77"></script>
 <script src="js/fsrs.js?v=77"></script>
-<script src="js/store.js?v=81"></script>
+<script src="js/store.js?v=84"></script>
 <script src="js/txio.js?v=77"></script>
 <script src="js/apkg.js?v=83"></script>
 <script src="js/apkg-export.js?v=77"></script>
@@ -1577,24 +1591,25 @@ if (location.search.indexOf('android=1') >= 0) document.write('<script src="js/d
 <script src="js/diagnostics.js?v=77"></script>
 <script src="js/adaptive.js?v=77"></script>
 <script src="js/experiments.js?v=77"></script>
-<script src="js/render.js?v=82"></script>
-<script src="js/handlers-decks.js?v=83"></script>
+<script src="js/render.js?v=84"></script>
+<script src="js/handlers-decks.js?v=84"></script>
 <script src="js/handlers-stories.js?v=81"></script>
 <script src="js/handlers-import-export.js?v=83"></script>
 <script src="js/handlers-settings.js?v=81"></script>
-<script src="js/handlers-study.js?v=82"></script>
+<script src="js/handlers-study.js?v=84"></script>
 <script src="js/handlers.js?v=77"></script>
-<script src="js/platform-android.js?v=77"></script>
+<script src="js/platform-android.js?v=84"></script>
 <script src="vendor/fzstd.js"></script>
 <script src="js/reading.js?v=81"></script>
-<script src="js/library.js?v=83"></script>
+<script src="js/library.js?v=84"></script>
 <script src="js/layout.js?v=77"></script>
 <script src="js/polish.js?v=77"></script>
-<script src="js/learn.js?v=81"></script>
+<script src="js/learn.js?v=84"></script>
 <script src="js/vault.js?v=77"></script>
 <script src="js/story-work.js?v=77"></script>
 <script src="js/deck-media.js?v=82"></script>
 <script src="js/shelf.js?v=77"></script>
-<script src="js/app.js?v=83"></script>
+<script src="js/study-options.js?v=84"></script>
+<script src="js/app.js?v=84"></script>
 </body>
 </html>
