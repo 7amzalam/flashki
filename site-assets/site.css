@@ -1,0 +1,58 @@
+:root{color-scheme:light;--ink:#172d25;--muted:#456053;--paper:#f8f8ef;--green:#1d614b;--line:#c9d8ca;--mint:#e6efe2;--white:#fffef8;font:17px/1.65 system-ui,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink)}
+a{color:inherit;text-underline-offset:.2em}
+button{font:inherit;cursor:pointer}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #925516;outline-offset:4px}
+[hidden]{display:none!important}
+.wrap{width:min(1200px,calc(100% - 3rem));margin-inline:auto}
+.skip{position:absolute;inset-inline-start:1rem;top:-100px;background:white;padding:.5rem;z-index:2}
+.skip:focus{top:1rem}
+header{border-bottom:1px solid var(--line)}
+.bar{min-height:74px;display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap}
+.brand{font-size:1.3rem;font-weight:800;display:inline-flex;align-items:center;gap:.5rem;text-decoration:none}
+nav,.languages,.actions,.platforms{display:flex;gap:.65rem;align-items:center;flex-wrap:wrap}
+nav a,.languages a{font-size:.87rem;font-weight:650;padding:.25rem .4rem}
+.languages [aria-current]{background:var(--mint);border-radius:.3rem}
+.hero{display:grid;grid-template-columns:1fr 1.15fr;align-items:center;gap:clamp(2rem,4vw,4rem);padding-block:clamp(2.5rem,6vw,5.5rem)}
+h1,h2,h3,p,figure{margin:0}
+h1,h2,h3{line-height:1.16;text-wrap:balance}
+h1{font-size:clamp(2.35rem,5vw,4.4rem);letter-spacing:-.043em;font-weight:800;overflow-wrap:anywhere}
+:lang(ar) h1,:lang(ar) h2{letter-spacing:normal;line-height:1.3}
+h2{font-size:clamp(1.8rem,3.8vw,3rem);letter-spacing:-.035em}
+h3{font-size:1.2rem}
+p{margin-top:1rem;color:var(--muted)}
+.eyebrow{margin:0 0 .65rem;font-weight:750;color:var(--green)}
+.lead{font-size:clamp(1.02rem,1.8vw,1.23rem);max-width:45ch}
+.actions{margin-top:1.6rem}
+.button{display:inline-flex;align-items:center;min-height:46px;padding:.55rem 1rem;border-radius:.54rem;text-decoration:none;background:var(--green);color:white;font-weight:720;border:1px solid var(--green)}
+.button.secondary{color:var(--ink);background:var(--white);border-color:var(--line)}
+.platform-note,figcaption{font-size:.86rem;color:var(--muted)}
+.product{background:#183c30;padding:clamp(.65rem,2vw,1.45rem);border-radius:1.4rem;box-shadow:0 20px 54px #233c261e}
+.product img{display:block;width:100%;height:auto;border-radius:.55rem}
+.product figcaption{color:#e2eee3;padding:.7rem .2rem 0}
+.band{background:var(--mint);border-block:1px solid var(--line)}
+.section{padding-block:clamp(2.6rem,6vw,5rem);scroll-margin-top:1rem}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin-top:1.5rem}
+.tile{border:1px solid var(--line);border-radius:1rem;background:var(--white);padding:clamp(1rem,2.4vw,1.6rem)}
+.tile p{margin-top:.55rem}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:clamp(1.5rem,5vw,4rem);align-items:center}
+ol{padding-inline-start:1.35rem}
+li+li{margin-top:.5rem}
+.download{background:#183c30;color:#f8fff8}
+.download p{color:#dfebe2}
+.platforms{margin-block:1rem}
+.platform-tab{padding:.45rem .8rem;border:1px solid #91aa9c;border-radius:.45rem;background:transparent;color:inherit}
+.platform-tab[aria-pressed=true]{background:#e5f1e4;color:#143426}
+#downloadAssets{display:flex;gap:.65rem;flex-wrap:wrap;margin-block:.8rem}
+#downloadAssets a{display:block;padding:.55rem .8rem;border-radius:.5rem;background:#fffef8;color:#183c30;font-weight:700}
+.download a{display:inline-block}
+.download small{display:block;color:#dfebe2}
+details{border-bottom:1px solid var(--line);padding:.9rem 0}
+summary{font-weight:750;cursor:pointer}
+details p{max-width:75ch;margin:.4rem 0 0}
+footer{border-top:1px solid var(--line);padding-block:1rem}
+@media(max-width:850px){.hero,.split{grid-template-columns:1fr}.lead{max-width:60ch}}
+@media(max-width:580px){.wrap{width:calc(100% - 1.75rem)}.bar{padding-block:.6rem}header nav{order:3;flex-basis:100%}.tiles{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}

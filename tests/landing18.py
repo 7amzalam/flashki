@@ -30,7 +30,7 @@ def run(browser, url):
     page.on('pageerror',lambda e: errors.append(str(e)))
 
     def route(r):
-        if r.request.url.startswith(url):
+        if r.request.url.startswith(url.removesuffix('demo/')):
             r.continue_()
         elif r.request.url == 'https://api.github.com/repos/7amzalam/flashki/releases/latest':
             result = responses.pop(0)
@@ -111,7 +111,7 @@ if __name__ == '__main__':
         threading.Thread(target=server.serve_forever,daemon=True).start()
         browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
         try:
-            run(browser,'http://127.0.0.1:%s/' % server.server_port)
+            run(browser,'http://127.0.0.1:%s/demo/' % server.server_port)
         finally:
             browser.close()
             server.shutdown()
