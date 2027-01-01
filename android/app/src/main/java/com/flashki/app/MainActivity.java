@@ -633,22 +633,63 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public synchronized boolean downloadReleaseApk(String version) {
-            if (version == null || !version.matches("[0-9]{1,8}\\.[0-9]{1,8}\\.[0-9]{1,8}")) return false;
-            DownloadManager manager = getSystemService(DownloadManager.class);
-            if (manager == null) return false;
+            return enqueueReleaseApk(version, "v");
+        }
+
+        @JavascriptInterface
+        public synchronized boolean downloadAndroidReleaseApk(String version) {
+            return enqueueReleaseApk(version, "android-v");
+        }
+
+        private boolean validReleaseVersion(String version) {
+            return version != null && version.matches("[0-9]{1,8}\\.[0-9]{1,8}\\.[0-9]{1,8}");
+        }
+
+        @JavascriptInterface
+        public boolean openReleaseInBrowser(String version, boolean androidOnly) {
+            if (!validReleaseVersion(version)) return false;
+            String tag = (androidOnly ? "android-v" : "v") + version;
+            Uri release = Uri.parse("https://github.com/7amzalam/flashki/releases/tag/" + tag);
             try {
-                if (releaseDownloadId >= 0) manager.remove(releaseDownloadId);
-                releaseDownloadId = -1;
-                String asset = "flashki-android-v" + version + ".apk";
-                releaseFile = "update-" + System.currentTimeMillis() + "-" + asset;
-                Uri url = Uri.parse("https://github.com/7amzalam/flashki/releases/download/v" + version + "/" + asset);
-                releaseDownloadId = manager.enqueue(new DownloadManager.Request(url)
-                        .setTitle(asset)
-                        .setDestinationInExternalFilesDir(MainActivity.this, Environment.DIRECTORY_DOWNLOADS, releaseFile)
-                        .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE));
+                startActivity(new Intent(Intent.ACTION_VIEW, release));
                 return true;
             } catch (RuntimeException error) {
                 return false;
+            }
+        }
+
+        private boolean enqueueReleaseApk(String version, String tagPrefix) {
+            if (!validReleaseVersion(version)) return false;
+            DownloadManager manager = getSystemService(DownloadManager.class);
+            if (manager == null) return false;
+            cancelReleaseApk();
+            try {
+                String asset = "flashki-android-v" + version + ".apk";
+                releaseFile = "update-" + System.currentTimeMillis() + "-" + asset;
+                Uri url = Uri.parse("https://github.com/7amzalam/flashki/releases/download/" +
+                        tagPrefix + version + "/" + asset);
+                releaseDownloadId = manager.enqueue(new DownloadManager.Request(url)
+                        .setTitle(asset)
+                        .setMimeType("application/vnd.android.package-archive")
+                        .setDestinationInExternalFilesDir(MainActivity.this, Environment.DIRECTORY_DOWNLOADS, releaseFile)
+                        .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE));
+                return releaseDownloadId >= 0;
+            } catch (RuntimeException error) {
+                releaseFile = null;
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public synchronized void cancelReleaseApk() {
+            DownloadManager manager = getSystemService(DownloadManager.class);
+            try {
+                if (manager != null && releaseDownloadId >= 0) manager.remove(releaseDownloadId);
+            } catch (RuntimeException error) {
+                android.util.Log.w("Flashki", "Could not cancel APK download", error);
+            } finally {
+                releaseDownloadId = -1;
+                releaseFile = null;
             }
         }
 
@@ -660,6 +701,7 @@ public class MainActivity extends Activity {
                 if (cursor == null || !cursor.moveToFirst()) return "{}";
                 return new org.json.JSONObject()
                         .put("status", cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)))
+                        .put("reason", cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON)))
                         .put("received", cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)))
                         .put("total", cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)))
                         .toString();
@@ -669,10 +711,9 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public synchronized String openReleaseApk(String expectedSha256) {
-            DownloadManager manager = getSystemService(DownloadManager.class);
-            if (manager == null || releaseDownloadId < 0 || releaseFile == null ||
-                    expectedSha256 == null || !expectedSha256.matches("[0-9a-fA-F]{64}")) return "error";
+        public synchronized String verifyReleaseApk(String expectedSha256) {
+            if (releaseDownloadId < 0 || releaseFile == null || expectedSha256 == null ||
+                    !expectedSha256.matches("[0-9a-fA-F]{64}")) return "error";
             File folder = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
             if (folder == null) return "error";
             File file = new File(folder, releaseFile);
@@ -683,7 +724,19 @@ public class MainActivity extends Activity {
                 for (int count; (count = stream.read(buffer)) != -1;) digest.update(buffer, 0, count);
                 StringBuilder hash = new StringBuilder();
                 for (byte value : digest.digest()) hash.append(String.format(Locale.ROOT, "%02x", value & 0xff));
-                if (!expectedSha256.equalsIgnoreCase(hash.toString())) return "error";
+                return expectedSha256.equalsIgnoreCase(hash.toString()) ? "ok" : "checksum";
+            } catch (Exception error) {
+                return "error";
+            }
+        }
+
+        @JavascriptInterface
+        public synchronized String openReleaseApk(String expectedSha256) {
+            String verification = verifyReleaseApk(expectedSha256);
+            if (!"ok".equals(verification)) return verification;
+            DownloadManager manager = getSystemService(DownloadManager.class);
+            if (manager == null) return "error";
+            try {
                 Uri uri = manager.getUriForDownloadedFile(releaseDownloadId);
                 if (uri == null) return "error";
                 if (!getPackageManager().canRequestPackageInstalls()) {

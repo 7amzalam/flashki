@@ -1,6 +1,11 @@
 name: Android APK
 on:
   workflow_dispatch:
+    inputs:
+      android_version:
+        description: Android-only version (leave blank for the repository version)
+        required: false
+        type: string
   workflow_call:
     secrets:
       ANDROID_KEYSTORE_B64:
@@ -20,6 +25,19 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          python-version: '3.12'
+
+      - name: Test Android upgrade and updater
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          python3 -m pip install playwright==1.62.0
+          python3 -m playwright install --with-deps chromium
+          python3 tests/android_large_migration.py
+          python3 tests/android_update.py
 
       - uses: actions/setup-java@v4
         with:
@@ -42,6 +60,7 @@ jobs:
       - name: Build and verify signed APK
         shell: bash
         env:
+          FLASHKI_ANDROID_VERSION: ${{ inputs.android_version }}
           STORE: ${{ secrets.ANDROID_KEYSTORE_B64 }}
           KSPASS: ${{ secrets.ANDROID_KS_PASS }}
           KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}

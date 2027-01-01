@@ -13,7 +13,7 @@
     android: ['apk'],
     macos: ['dmg']
   };
-  let latestRelease;
+  let latestRelease, androidVersion;
   let platform = 'windows';
 
   function isValidInstallerAsset(asset) {
@@ -49,6 +49,20 @@
     buttons.forEach(button => button.setAttribute('aria-pressed', button.dataset.platform === platform));
     list.replaceChildren();
     preview.hidden = true;
+    if (platform === 'android' && androidVersion) {
+      const current = latestRelease?.tag_name.replace(/^v/, '');
+      const delta = current && androidVersion.split('.').map((part,i)=>Number(part)-Number(current.split('.')[i])).find(Boolean);
+      if (!current || delta > 0) {
+        const name = 'flashki-android-v' + androidVersion + '.apk';
+        const link = document.createElement('a');
+        link.href = 'https://github.com/7amzalam/flashki/releases/download/android-v' + androidVersion + '/' + name;
+        link.textContent = name;
+        link.dir = 'ltr';
+        list.append(link);
+        status.textContent = 'v' + androidVersion;
+        return;
+      }
+    }
     if (!latestRelease) return;
     const valid = latestRelease.assets.filter(isValidInstallerAsset);
     for (const extension of order[platform]) {
@@ -80,8 +94,21 @@
       render();
     } catch {
       status.textContent = section.dataset.error;
+      if (platform === 'android' && androidVersion) render();
       retry.hidden = false;
     }
+  }
+
+  async function loadAndroidRelease() {
+    try {
+      const manifest = new URL('../android-update.json', document.currentScript.src);
+      const response = await fetch(manifest, {signal: AbortSignal.timeout(6000), credentials:'omit'});
+      if (!response.ok) return;
+      const {version} = await response.json();
+      if (typeof version !== 'string' || !/^\d{1,8}\.\d{1,8}\.\d{1,8}$/.test(version)) return;
+      androidVersion = version;
+      if (platform === 'android') render();
+    } catch { /* The combined release remains available. */ }
   }
 
   for (const button of buttons) {
@@ -95,5 +122,6 @@
   if (Object.hasOwn(order, detected)) platform = detected;
   controls.hidden = false;
   render();
+  loadAndroidRelease();
   loadRelease();
 }

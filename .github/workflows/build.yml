@@ -45,7 +45,7 @@ jobs:
           python3 -m pip install playwright==1.62.0
           python3 -m playwright install --with-deps chromium
           node tests/task27_tests.cjs --src .
-          for suite in transfer_ui reader_progress reader_bundle update15 import18 learning perf18 landing18 deck_tree192 background193 end193 grammar_stats194 followup_decks smart_grammar hotfix197 study_audio197 import198 study_options; do
+          for suite in transfer_ui reader_progress reader_bundle update15 import18 learning perf18 landing18 deck_tree192 background193 end193 grammar_stats194 followup_decks smart_grammar hotfix197 study_audio197 import198 study_options android_large_migration android_update; do
             python3 "tests/$suite.py" || exit 1
           done
       - uses: dtolnay/rust-toolchain@stable

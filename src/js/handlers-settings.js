@@ -44,14 +44,26 @@ var pendingUpdate = null;
   async function checkRelease(api){
     if(androidUpdates()){
       const current=JSON.parse(window.FlashkiAndroid.getAppInfo()).version;
-      const response=await App.androidHttp.get(releases+'latest/download/latest.json',15000);
-      if(!response||response.status!==200)throw Error('HTTP '+(response?.status||0));
-      const {version,notes}=JSON.parse(response.body);
       const valid=v=>typeof v==='string' && /^\d{1,8}\.\d{1,8}\.\d{1,8}$/.test(v);
-      if(!valid(version)||!valid(current))throw Error('Version');
-      const now=current.split('.').map(Number);
-      const delta=version.split('.').map((v,i)=>Number(v)-now[i]).find(n=>n!==0);
-      return delta>0?{version,notes,manual:true}:null;
+      if(!valid(current))throw Error('Version');
+      const compare=(a,b)=>a.split('.').map((part,i)=>Number(part)-Number(b.split('.')[i])).find(Boolean)||0;
+      const feeds=[
+        {url:releases+'latest/download/latest.json',androidOnly:false}
+      ];
+      if(typeof window.FlashkiAndroid.downloadAndroidReleaseApk==='function'){
+        feeds.push({url:'https://7amzalam.github.io/flashki/android-update.json',androidOnly:true});
+      }
+      const checked=await Promise.allSettled(feeds.map(async ({url,androidOnly})=>{
+        const response=await App.androidHttp.get(url,15000);
+        if(response?.status!==200)throw Error('HTTP '+(response?.status||0));
+        const {version,notes}=JSON.parse(response.body);
+        if(!valid(version))throw Error('Version');
+        return {version,notes,manual:true,androidOnly};
+      }));
+      const available=checked.filter(result=>result.status==='fulfilled').map(result=>result.value);
+      if(!available.length)throw checked[0].reason;
+      const newest=available.sort((a,b)=>compare(b.version,a.version))[0];
+      return compare(newest.version,current)>0?newest:null;
     }
     const T=window.__TAURI__;
     let type='';
@@ -89,11 +101,13 @@ var pendingUpdate = null;
       exe:'Flashki_'+version+'_x64-setup.exe',msi:'Flashki_'+version+'_x64_en-US.msi',
       dmg:'Flashki_'+version+'_universal.dmg',preview:'Flashki_'+version+'_universal_preview.dmg'};
   }
-  async function androidPackages(state){
-    const response=await App.androidHttp.get(releases+'download/v'+state.version+'/SHA256SUMS',15000);
+  const releaseTag=update=>(update.androidOnly?'android-v':'v')+update.version;
+  const downloadBase=update=>releases+'download/'+releaseTag(update)+'/';
+  async function androidPackages(update,state){
+    state.hashes={};
+    const response=await App.androidHttp.get(downloadBase(update)+'SHA256SUMS',15000);
     if(response?.status!==200)return [];
     const named=androidAssetNames(state.version);
-    state.hashes={};
     for(const line of String(response.body||'').split(/\r?\n/)){
       const match=/^([0-9a-f]{64})  (.+)$/i.exec(line);
       if(!match)continue;
@@ -132,6 +146,15 @@ var pendingUpdate = null;
     getEl('startupUpdateStatus').textContent='';
     getEl('startupUpdateText').textContent=App.t('updatePromptText');
     getEl('updateTransfer').hidden=true;
+    const browserLink=getEl('updateAndroidBrowser');
+    browserLink.hidden=!androidUpdates();
+    if(androidUpdates()){
+      browserLink.href=releases+'tag/'+releaseTag(update);
+      browserLink.onclick=event=>{
+        if(typeof window.FlashkiAndroid.openReleaseInBrowser!=='function')return;
+        if(window.FlashkiAndroid.openReleaseInBrowser(update.version,!!update.androidOnly))event.preventDefault();
+      };
+    }
     install.hidden=false;
     install.disabled=true;
     panel.hidden=false;
@@ -160,7 +183,7 @@ var pendingUpdate = null;
     const invoke=window.__TAURI__?.core?.invoke;
     Promise.all([
       recommendedPackage(update),
-      androidUpdates()?androidPackages(state).catch(()=>[]):invoke('release_package_options',{version:update.version}).catch(()=>[]),
+      androidUpdates()?androidPackages(update,state).catch(()=>[]):invoke('release_package_options',{version:update.version}).catch(()=>[]),
     ]).then(([kind,available])=>{
       if(updateDialogState!==state||!box.open)return;
       if(kind==='dmg'&&!available.includes('dmg')&&available.includes('preview'))kind='preview';
@@ -179,6 +202,7 @@ var pendingUpdate = null;
       getEl('updateDetected').textContent=kind&&available.includes(kind)
         ?App.tf('updateDetectedSystem',{system:packageLabels[kind]})
         :App.t('updateChoosePackage');
+      if(androidUpdates()&&!available.length)getEl('startupUpdateStatus').textContent=App.t('updateAndroidManifest');
       renderUpdateAction(state);
     }).catch(()=>{getEl('updateDetected').textContent=App.t('updateCheckFailed');});
   }
@@ -186,11 +210,66 @@ var pendingUpdate = null;
   function renderUpdateAction(state){
     const install=getEl('startupInstall');
     install.disabled=installing||!state.kind;
-    install.textContent=App.t(state.ready===state.kind?'updateOpenInstaller':'updateDownloadPackage');
+    install.textContent=App.t(state.ready===state.kind?'updateOpenInstaller':state.retry?'updateAndroidRetry':'updateDownloadPackage');
   }
 
   async function startUpdate(){
     if(!installing&&S.pendingUpdate)showUpdateDialog(S.pendingUpdate,true);
+  }
+
+  function androidDownloadReason(info){
+    if(info.status===1)return 'updateAndroidQueued';
+    if(info.status===4){
+      if(info.reason===2||info.reason===3)return 'updateAndroidNetwork';
+      if(info.reason===1)return 'updateAndroidWaitingRetry';
+      return 'updateAndroidPaused';
+    }
+    if(info.reason===1006)return 'updateAndroidSpace';
+    if(info.reason===1007)return 'updateAndroidStorage';
+    if(info.reason===1001||info.reason===1008||info.reason===1009)return 'updateAndroidFile';
+    if(info.reason>=400&&info.reason<600)return 'HTTP '+info.reason;
+    return 'updateAndroidInterrupted';
+  }
+
+  async function downloadAndroid(update,state,meter,prompt){
+    const bridge=window.FlashkiAndroid;
+    const enqueue=update.androidOnly?bridge.downloadAndroidReleaseApk:bridge.downloadReleaseApk;
+    if(!state.hashes?.apk)throw Error(App.t('updateAndroidManifest'));
+    try{
+      if(!enqueue?.call(bridge,update.version))throw Error(App.t('updateAndroidStartFailed'));
+      const started=Date.now();
+      let lastChange=started,received=-1;
+      while(true){
+        const info=JSON.parse(bridge.releaseApkProgress());
+        if(info.status===8){
+          if(bridge.verifyReleaseApk?.(state.hashes.apk)!=='ok')
+            throw Error(App.t('updateAndroidChecksum'));
+          return;
+        }
+        const reason=androidDownloadReason(info);
+        const reasonText=reason.startsWith('HTTP ')?reason:App.t(reason);
+        if(![1,2,4].includes(info.status))throw Error(reasonText);
+        const bytes=Math.max(0,Number(info.received)||0), total=Number(info.total)||0;
+        if(bytes>received){received=bytes;lastChange=Date.now();}
+        const size=(bytes/1048576).toFixed(1)+' MB';
+        const label=info.status===2?App.t('updateDownloading'):reasonText;
+        if(total>0){
+          meter.max=total;
+          meter.value=Math.min(bytes,total);
+          prompt.textContent=label+' '+size+' / '+(total/1048576).toFixed(1)+' MB · '+Math.min(100,Math.floor(bytes/total*100))+'%';
+        }else{
+          meter.removeAttribute('value');
+          prompt.textContent=label+' '+size;
+        }
+        const now=Date.now();
+        if(now-started>=300000||now-lastChange>=45000)
+          throw Error(App.t('updateAndroidTimeout')+' — '+(info.status===2?App.t('updateAndroidInterrupted'):reasonText));
+        await new Promise(resolve=>setTimeout(resolve,350));
+      }
+    }catch(error){
+      try{bridge.cancelReleaseApk?.();}catch(_){}
+      throw error;
+    }
   }
 
   async function performUpdateAction(update,state){
@@ -214,21 +293,11 @@ var pendingUpdate = null;
         };
         prompt.textContent=App.t('updateDownloading');
         if(androidUpdates()){
-          const bridge=window.FlashkiAndroid;
-          if(kind!=='apk'||typeof bridge.downloadReleaseApk!=='function'){
-            await openUpdateUrl(releases+'download/v'+update.version+'/'+androidAssetNames(update.version)[kind]);
+          if(kind!=='apk'){
+            await openUpdateUrl(downloadBase(update)+androidAssetNames(update.version)[kind]);
             return;
           }
-          if(!state.hashes?.apk||!bridge.downloadReleaseApk(update.version))throw Error(App.t('updateInstallFailed'));
-          const deadline=Date.now()+300000;
-          while(Date.now()<deadline){
-            const info=JSON.parse(bridge.releaseApkProgress());
-            if(info.status===8)break;
-            if(!info.status||info.status===16)throw Error(App.t('updateInstallFailed'));
-            progress(info.received||0,info.total);
-            await new Promise(resolve=>setTimeout(resolve,300));
-          }
-          if(JSON.parse(bridge.releaseApkProgress()).status!==8)throw Error(App.t('updateInstallFailed'));
+          await downloadAndroid(update,state,meter,prompt);
         }else if(signed){
           const onEvent=ev=>{
             if(ev.event==='Started')total=ev.data?.contentLength||0;
@@ -247,6 +316,7 @@ var pendingUpdate = null;
           await T.core.invoke('download_release_package',{version:update.version,kind,progress:channel});
         }
         state.ready=kind;
+        state.retry=false;
         prompt.textContent=App.t('updatePackageReady');
       }else{
         const handoff=kind===state.recommended ||
@@ -259,7 +329,13 @@ var pendingUpdate = null;
         if(androidUpdates()){
           const result=window.FlashkiAndroid.openReleaseApk(state.hashes.apk);
           if(result==='permission')prompt.textContent=App.t('updateAndroidPermission');
-          else if(result!=='opened')throw Error(App.t('updateInstallFailed'));
+          else if(result==='checksum'){
+            state.ready=null;
+            throw Error(App.t('updateAndroidChecksum'));
+          }else if(result!=='opened'){
+            state.ready=null;
+            throw Error(App.t('updateAndroidInterrupted'));
+          }
         }else if(signed){
           const downloadedUpdate=state.signedUpdate||update;
           if(typeof downloadedUpdate.install==='function')await downloadedUpdate.install();
@@ -275,6 +351,7 @@ var pendingUpdate = null;
         }
       }
     }catch(error){
+      if(androidUpdates()&&!state.ready)state.retry=true;
       prompt.textContent=App.t('updateInstallFailed')+' — '+String(error?.message||error);
     }finally{
       installing=false;

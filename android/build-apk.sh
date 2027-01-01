@@ -31,8 +31,23 @@ JAVA="${JAVA_HOME:+$JAVA_HOME/bin/java}";   JAVA="${JAVA:-java}"
 AAPT2="$BT_DIR/aapt2"; D8="$BT_DIR/d8"; APKSIGNER="$BT_DIR/apksigner"; ZIPALIGN="$BT_DIR/zipalign"
 
 # ── الإصدار من package.json ────────────────────────────────────────
-VN=$(python3 -c "import json;print(json.load(open('$PROJ/package.json'))['version'])")
-VC=$(python3 -c "v='$VN'.split('.');print(int(v[0])*100+int(v[1])*10+int(v[2]))")
+read -r VN VC < <(python3 - "$PROJ/package.json" <<'PYVERSION'
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+version = os.environ.get("FLASHKI_ANDROID_VERSION") or json.loads(Path(sys.argv[1]).read_text())["version"]
+if not re.fullmatch(r"[1-9][0-9]{0,3}\.(?:0|[1-9][0-9]{0,2})\.(?:0|[1-9][0-9]{0,2})", version):
+    sys.exit("Invalid Android release version")
+major, minor, patch = (int(part) for part in version.split("."))
+code = major * 1_000_000 + minor * 1_000 + patch
+if code > 2_100_000_000:
+    sys.exit("Android version code exceeds the packaging limit")
+print(version, code)
+PYVERSION
+)
 echo "► Flashki android v$VN (code $VC) — $MODE"
 
 # ── مزامنة أصول الويب (src → assets/web) ───────────────────────────

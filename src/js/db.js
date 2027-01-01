@@ -546,32 +546,47 @@
       return cols.some(function (c) { return c.name === 'rating_uid'; });
     }).catch(function () { return false; });
   }
-  function makeWasmBackup(report) {
-    /* نسخة احتياطية متسقة قابلة للفتح: تصدير البايتات ← حفظ ← التحقق بفتحها في قاعدة مستقلة
-       والاستعلام عنها ومطابقة أعدادها مع القاعدة الحية قبل أي تعديل */
+  async function makeWasmBackup(report) {
+    let source;
     try {
-      var data = wasmDb.export();
-      var bin = ''; var chunk = 0x8000;
-      for (var i = 0; i < data.length; i += chunk) bin += String.fromCharCode.apply(null, data.subarray(i, i + chunk));
-      localStorage.setItem(MIG_BACKUP_KEY, btoa(bin));
-      restoreConnectionFlags(); /* export() أغلق الاتصال وأعاد فتحه — أعد PRAGMA */
-      /* تحقق قابلية الفتح: قاعدة مستقلة من البايتات + integrity + أعداد مطابقة للقاعدة الحية */
-      if (!sqlFactory || !sqlFactory.Database) return Promise.resolve(false);
-      var db = null;
-      try {
-        db = new sqlFactory.Database(data);
-        var ic = db.exec('PRAGMA integrity_check');
-        if (!ic || !ic.length || !ic[0].values.length || ic[0].values[0][0] !== 'ok') return Promise.resolve(false);
-        var nc = db.exec('SELECT COUNT(*) FROM cards')[0].values[0][0];
-        var nr = db.exec('SELECT COUNT(*) FROM reviews')[0].values[0][0];
-        var ncLive = wasmDb.exec('SELECT COUNT(*) FROM cards')[0].values[0][0];
-        if (nc !== ncLive) return Promise.resolve(false);
-        report.rowsBefore = nc; report.reviewsBefore = nr;
-        report.backupVerified = true;
-        return Promise.resolve(true);
-      } catch (e) { return Promise.resolve(false); }
-      finally { try { if (db) db.close(); } catch (e2) {} }
-    } catch (e) { console.warn('db: backup failed', e); return Promise.resolve(false); }
+      source = wasmDb.export();
+    } finally {
+      restoreConnectionFlags();
+    }
+
+    // Reopen the committed backup, not the in-memory export. The backup has a
+    // separate key in the snapshot store and never changes the active pointer.
+    let saved;
+    if (typeof indexedDB !== 'undefined' && typeof indexedDB.open === 'function') {
+      await snapshotBytes(source, MIG_BACKUP_KEY);
+      saved = await snapshotBytes(undefined, MIG_BACKUP_KEY);
+      report.backupStorage = 'indexedDB';
+    } else {
+      if (window.FlashkiAndroid) throw new Error('IndexedDB migration backup unavailable');
+      let binary = '';
+      for (let offset = 0; offset < source.length; offset += 32768) {
+        binary += String.fromCharCode.apply(null, source.subarray(offset, offset + 32768));
+      }
+      localStorage.setItem(MIG_BACKUP_KEY, btoa(binary));
+      saved = Uint8Array.from(atob(localStorage.getItem(MIG_BACKUP_KEY)), char => char.charCodeAt(0));
+      report.backupStorage = 'localStorage';
+    }
+    if (!saved || saved.length !== source.length || !source.every((byte, i) => byte === saved[i])) {
+      throw new Error('Migration backup differs from the original database');
+    }
+
+    const backup = new sqlFactory.Database(saved);
+    try {
+      const integrity = backup.exec('PRAGMA integrity_check')[0]?.values;
+      if (integrity?.length !== 1 || integrity[0][0] !== 'ok') {
+        throw new Error('Migration backup failed SQLite integrity_check');
+      }
+      report.rowsBefore = backup.exec('SELECT COUNT(*) FROM cards')[0].values[0][0];
+      report.reviewsBefore = backup.exec('SELECT COUNT(*) FROM reviews')[0].values[0][0];
+      report.backupVerified = true;
+    } finally {
+      backup.close();
+    }
   }
   function runWasmMigrationTx(needsCardsRebuild, addUid, report) {
     return new Promise(function (resolve, reject) {
@@ -587,7 +602,7 @@
         /* (+15) لقطات المحتوى قبل البدء — للتحقق داخل المعاملة بعد النسخ بأعمدة مسمّاة */
         var preRows = null;
         if (needsCardsRebuild) {
-          preRows = wasmDb.exec('SELECT ' + CARDS_MIG_COLS.join(',') + ' FROM cards ORDER BY id')[0].values;
+          preRows = wasmDb.exec('SELECT ' + CARDS_MIG_COLS.join(',') + ' FROM cards ORDER BY id')[0]?.values || [];
         }
         wasmDb.run('PRAGMA foreign_keys = OFF'); /* خارج المعاملة */
         wasmDb.run('BEGIN IMMEDIATE');
@@ -614,7 +629,7 @@
             if (report.rowsBefore != null && cntAfter !== report.rowsBefore) throw new Error('عدد البطاقات تغير بعد الترحيل: ' + report.rowsBefore + ' → ' + cntAfter);
             report.rowsAfter = cntAfter;
             /* (+15) تحقق المحتوى: كل صف بقيمه قبل وبعد بنفس ترتيب الأعمدة المسمّاة */
-            var postRows = wasmDb.exec('SELECT ' + CARDS_MIG_COLS.join(',') + ' FROM cards ORDER BY id')[0].values;
+            var postRows = wasmDb.exec('SELECT ' + CARDS_MIG_COLS.join(',') + ' FROM cards ORDER BY id')[0]?.values || [];
             if (preRows.length !== postRows.length) throw new Error('عدد صفوف المحتوى مختلف بعد النسخ');
             for (var ci = 0; ci < preRows.length; ci++) {
               if (JSON.stringify(preRows[ci]) !== JSON.stringify(postRows[ci])) throw new Error('محتوى البطاقة تغيّر في النسخ: ' + preRows[ci][0]);
@@ -624,7 +639,6 @@
           if (addUid) {
             wasmDb.run('ALTER TABLE reviews ADD COLUMN rating_uid TEXT');
             wasmDb.run('CREATE INDEX IF NOT EXISTS idx_reviews_uid ON reviews(rating_uid) WHERE rating_uid IS NOT NULL');
-            report.uidColumnAdded = true;
           }
           /* (+15) تحقق الفهارس بالاسم: كل فهرس كان قبل الترحيل يبقى بعده */
           var namesAfter = wasmDb.exec("SELECT name FROM sqlite_master WHERE type='index'")[0].values.map(function (v) { return v[0]; });
@@ -636,15 +650,16 @@
           if (idxCount < 7) throw new Error('عدد الفهارس بعد الترحيل غير مكتمل: ' + idxCount);
           var chk = wasmDb.exec('PRAGMA foreign_key_check');
           if (chk && chk.length && chk[0].values && chk[0].values.length) throw new Error('foreign_key_check فشل بعد الترحيل');
+          const reviewsAfter = wasmDb.exec('SELECT COUNT(*) FROM reviews')[0].values[0][0];
+          if (reviewsAfter !== report.reviewsBefore) throw new Error('Review count changed during migration');
           wasmDb.run('COMMIT');
         } catch (e) {
           try { wasmDb.run('ROLLBACK'); } catch (e2) {}
-          wasmDb.run('PRAGMA foreign_keys = ON'); /* استعادة إعدادات الاتصال حتى عند الفشل */
           reject(e); return;
         }
-        wasmDb.run('PRAGMA foreign_keys = ON');
         resolve();
       } catch (e) { reject(e); }
+      finally { restoreConnectionFlags(); }
     });
   }
   function ensureUidIndex() {
@@ -657,33 +672,26 @@
     var report = App.db.migrationReport = { backend: 'wasm', ran: false, failed: false };
     return hasRatingUidColumn().then(function (hasUid) {
       if (!needsCardsRebuild && hasUid) return ensureUidIndex(); /* محدثة — الفهرس فقط (أول إقلاع على المخطط الجديد) */
-      /* (+15) فحص مسبق بلا أي تعديل: أعمدة cards يجب أن تطابق الأعمدة المسمّاة للنسخ
-         — أي عمود غير متوقع يرفض الترحيل حمايةً للبيانات (كما في مسار Tauri) */
-      return sqlAll('PRAGMA table_info(cards)').then(function (cols) {
-        var names = cols.map(function (c) { return c.name; }).sort().join(',');
-        var expected = CARDS_MIG_COLS.slice().sort().join(',');
-        if (names !== expected) {
-          report.failed = true;
-          report.error = 'أعمدة cards غير متوقعة — رُفض الترحيل حمايةً للبيانات والقاعدة كما هي';
-          console.warn('db:', report.error, names);
-          return null;
-        }
-        return makeWasmBackup(report).then(function (ok) {
-          if (!ok) {
-            report.failed = true;
-            report.error = 'تعذر إنشاء/التحقق من نسخة احتياطية قابلة للفتح — أُلغي الترحيل والقاعدة كما هي';
-            console.warn('db:', report.error);
-            return null;
+      return (needsCardsRebuild ? sqlAll('PRAGMA table_info(cards)') : Promise.resolve(null)).then(async function (cols) {
+        if (cols) {
+          const names = cols.map(c => c.name).sort().join(',');
+          if (names !== CARDS_MIG_COLS.slice().sort().join(',')) {
+            throw new Error('أعمدة cards غير متوقعة — رُفض الترحيل حمايةً للبيانات');
           }
-          report.ran = true;
-          return runWasmMigrationTx(needsCardsRebuild, !hasUid, report).then(ensureUidIndex);
-        });
+        }
+        await makeWasmBackup(report);
+        report.ran = true;
+        await runWasmMigrationTx(needsCardsRebuild, !hasUid, report);
+        report.committed = true;
+        report.uidColumnAdded = !hasUid;
+        await flush();
       });
     }).catch(function (e) {
-      report.failed = true; report.error = String((e && e.message) || e);
-      console.warn('db: migration failed — القاعدة كما هي ويستمر التطبيق بالمخطط القديم', e);
-      return null;
-    }).then(function () { persistWasm(); });
+      report.failed = true;
+      report.error = String(e?.message || e);
+      console.warn('db: migration or persistence failed', e);
+      if (report.committed) throw e;
+    });
   }
   /* (+31) ترحيل التسلسل الهرمي للأقسام: عمود parent_id للقواعد القديمة.
      ALTER بسيط عبر الجسر نفسه (tauri/wasm) — غير مدمج في migrate_database Rust

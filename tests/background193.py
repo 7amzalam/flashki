@@ -128,6 +128,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),functools.partial(StaticFiles,directory
               getAppInfo:()=>JSON.stringify({version:'1.19.9'}),
               downloadReleaseApk:v=>{events.push(['download',v]);return true},
               releaseApkProgress:()=>JSON.stringify({status:8,received:10,total:10}),
+              verifyReleaseApk:hash=>hash==='a'.repeat(64)?'ok':'checksum',
               openReleaseApk:hash=>{events.push(['open',hash]);return 'opened'}
             };
             App.androidHttp={get:async url=>({status:200,body:url.endsWith('SHA256SUMS')
